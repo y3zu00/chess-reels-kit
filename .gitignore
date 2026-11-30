@@ -1,0 +1,18 @@
+# secrets
+elevenlabs.env
+.env
+.env.*
+# made or downloaded on your machine (npm run setup brings the downloads back)
+node_modules
+out
+videos
+downloads
+voice-cache
+sfx-src
+public/models
+public/hdri
+public/music
+public/sfx
+public/*/vo-*.wav
+src/data
+.DS_Store

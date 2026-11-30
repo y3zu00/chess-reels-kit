@@ -1,0 +1,36 @@
+{
+  "name": "chess-reels-kit",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "description": "Vertical 3D chess videos with Remotion and three.js, plus a skill that teaches an agent to make them",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "doctor": "node scripts/setup.mjs --check",
+    "sfx": "node scripts/sfx.mjs",
+    "line": "node scripts/check-line.mjs",
+    "build": "node scripts/build.mjs",
+    "stills": "node scripts/stills.mjs",
+    "draft": "node scripts/render.mjs --draft",
+    "video": "node scripts/render.mjs",
+    "studio": "remotion studio src/index.ts"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.545",
+    "@remotion/google-fonts": "4.0.545",
+    "@remotion/media": "4.0.545",
+    "chess.js": "^1.4.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "4.0.545",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "@types/three": "0.187.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.9.3"
+  }
+}

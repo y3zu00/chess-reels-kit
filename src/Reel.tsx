@@ -1,0 +1,79 @@
+import { Audio } from "@remotion/media";
+import { loadFont } from "@remotion/google-fonts/Inter";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { AbsoluteFill, Sequence, cancelRender, continueRender, delayRender, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { Anim, ramp } from "./anim";
+import { ChessScene } from "./ChessScene";
+import { Badges, Captions, EndCard, phrases } from "./Overlay";
+import type { Timeline } from "./types";
+
+const inter = loadFont("normal", { weights: ["600", "700", "800", "900"], subsets: ["latin"] }); // the brand's font
+
+export type ReelProps = { tl: Timeline; samples: number };
+
+export const Reel: React.FC<ReelProps> = ({ tl, samples }) => {
+  const frame = useCurrentFrame();
+  const { fps, width, height } = useVideoConfig();
+  const t = frame / fps;
+  const anim = useMemo(() => new Anim(tl), [tl]);
+  const ref = useRef<HTMLCanvasElement>(null);
+  const [scene, setScene] = useState<ChessScene | null>(null);
+  const [handle] = useState(() => delayRender("loading the 3D scene", { timeoutInMilliseconds: 120000 }));
+
+  useEffect(() => {
+    let alive = true, made: ChessScene | undefined;
+    (async () => {
+      await inter.waitUntilDone();
+      await document.fonts.load(`800 84px ${inter.fontFamily}`);
+      made = await ChessScene.load(ref.current!, width, height, anim, staticFile, inter.fontFamily);
+      if (alive) setScene(made);
+    })().catch((e) => cancelRender(e));
+    return () => { alive = false; made?.dispose(); };
+  }, [anim, width, height]);
+
+  useLayoutEffect(() => {
+    if (!scene) return;
+    scene.render(t, samples, 0.5 / fps);
+    continueRender(handle);
+  }, [scene, t, samples, fps, handle]);
+
+  return (
+    <AbsoluteFill style={{ backgroundColor: "#0f1216" }}>
+      <canvas ref={ref} width={width} height={height} style={{ width, height }} />
+      <Captions anim={anim} t={t} font={inter.fontFamily} />
+      <Badges anim={anim} t={t} width={width} height={height} font={inter.fontFamily} />
+      <EndCard anim={anim} t={t} font={inter.fontFamily} />
+      <Soundtrack anim={anim} fps={fps} />
+    </AbsoluteFill>
+  );
+};
+
+/** Narration at full level; every effect sits under it. Times are when the effect's first sample should be heard. */
+const Soundtrack: React.FC<{ anim: Anim; fps: number }> = React.memo(({ anim, fps }) => {
+  const { tl } = anim;
+  const cues: { src: string; t: number; v: number }[] = tl.beats.map((b) => ({ src: b.audio, t: b.t0, v: 1 }));
+  const fx = (name: string, t: number, v: number) => cues.push({ src: `sfx/${name}.wav`, t, v });
+  for (const m of tl.moves) {
+    if (m.captured) fx("capture", m.t1 - (m.t1 - m.t0) * 0.16, 0.5);
+    fx(`place-${(m.ply % 3) + 1}`, m.t1 - 0.02, m.captured ? 0.3 : 0.42);
+    if (m.check && !m.mate) fx("check", m.t1, 0.45);
+    if (m.badge) fx(m.badge.startsWith("!") ? "sparkle" : "check", m.t1 + 0.02, m.badge.startsWith("!") ? 0.32 : 0.35);
+    if (m.mate) { fx("mate", anim.mateFx - 0.04, 0.42); fx("sparkle", anim.mateFx + 0.06, 0.26); }
+  }
+  for (const r of tl.rewinds) fx("rewind", r.t0, 0.28);
+  for (const a of tl.arrows) fx("tick", a.t0 + 0.1, 0.22);
+  for (const m of tl.marks) m.squares.forEach((_, i) => fx("tick", m.t0 + i * 0.13 + 0.05, 0.2));
+  for (const p of phrases(anim)) if (p.stamp) fx("whoosh", p.t0 - 0.12, 0.22);
+  if (anim.mate) { fx("topple", anim.toppleAt + 0.6, 0.4); }
+  // music: under the narration, a little up between lines, a held breath before the checkmate, then out
+  const last = tl.duration;
+  const music = (f: number) => {
+    const t = f / fps;
+    let talk = 0;
+    for (const b of tl.beats) talk = Math.max(talk, ramp(t, b.t0 - 0.2, b.t0) * (1 - ramp(t, b.t1, b.t1 + 0.35)));
+    let v = 0.25 - 0.115 * talk;
+    if (anim.mate) v *= 1 - ramp(t, anim.mateFx - 0.5, anim.mateFx - 0.15) * (1 - ramp(t, anim.mateFx + 0.35, anim.mateFx + 1.1));
+    return v * ramp(t, 0, 0.15) * (1 - ramp(t, last - 1.1, last - 0.05));
+  };
+  return <><Audio src={staticFile(`music/${tl.id}.wav`)} volume={music} />{cues.map((c, i) => <Sequence key={i} from={Math.max(0, Math.round(c.t * fps))} layout="none" name={c.src}><Audio src={staticFile(c.src)} volume={c.v} /></Sequence>)}</>;
+});

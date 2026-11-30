@@ -1,0 +1,26 @@
+export type Color = "w" | "b";
+export type Tone = "white" | "black" | "danger" | "last";
+export type Mood = "idle" | "good" | "great" | "blunder" | "thinking" | "inaccuracy";
+export type Hot = "good" | "bad" | "gold";
+export type Sq = [number, number];
+
+export type Move = {
+  san: string; color: Color; type: string; piece: string; from: string; to: string; captured: string | null;
+  check: boolean; mate: boolean; king?: string; checkers?: string[]; rook?: { piece: string; from: string; to: string };
+  ply: number; beat: number; t0: number; t1: number; lead: number; badge?: "??" | "!!" | "!" | "?";
+};
+export type Arrow = { from: string; to: string; tone: Tone; t0: number; t1: number; beat: number };
+export type Word = { text: string; key: string; t0: number; t1: number };
+export type Beat = { i: number; t0: number; t1: number; audio: string; words: Word[]; mood: Mood; hot: Record<string, Hot>; stamp?: string; card?: boolean };
+export type Shot = { beat: number; t: number; involved: string[]; focus?: string; az?: number; el?: number; d?: number; ease?: number; push?: number };
+export type Timeline = {
+  id: string; title: string; duration: number;
+  pieces: { id: string; type: string; color: Color; home: Sq }[];
+  startState: Record<string, Sq>;
+  beats: Beat[]; moves: Move[]; arrows: Arrow[];
+  marks: { squares: string[]; t0: number; t1: number; beat: number }[];
+  rewinds: { t0: number; t1: number; undo: { piece: string; to: string; hop: boolean; captured: string | null }[] }[];
+  shots: Shot[];
+  greys: { t0: number; t1: number }[];
+  toppleAt?: number;
+};

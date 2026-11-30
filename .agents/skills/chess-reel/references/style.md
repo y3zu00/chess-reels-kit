@@ -1,0 +1,36 @@
+# What makes these videos work
+
+From watching a popular chess channel's five biggest reels frame by frame (168K to 2.3M views on the page):
+
+- **First second: a command or a shock.** "Don't ever take this pawn." "This looks like a blunder, but watch what
+  happens." No title card, no logo, no greeting. Open on the most dramatic position, then rewind.
+- **45 to 60 seconds**, one short sentence per move, and a reason for every move. "You" are the winner; the opponent is
+  "Black". Don't name the opening up front: asking viewers to name it earns comments.
+- **One wow.** A queen given away, then a forced mate. Everything before it is setup, everything after is proof.
+- **Show the move before it happens.** An arrow draws, then the piece follows it (L-shaped for knights). Colour the
+  from and to squares. Attacked pieces and kings in check turn red.
+- **Mark the moments.** "??" on the blunder, "!!" on the brilliancy, colour drains to grey when the queen looks lost,
+  big lettering for DOUBLE CHECK and CHECKMATE. Save these for the two or three real moments.
+- **Prove it.** After mate, show why the king can't escape. If there's another defence, show that it loses too.
+- **Bright and clear beats pretty.** Their frames are bright (median 133 to 152 of 255) and flat: plain background, no
+  props, no blur, whole board in view, action large. A moody wooden set measured 90 and people said it was hard to see.
+- **End card, about 5 seconds:** logo, one promise, the web address.
+- **Sound:** voice on top, music clearly under it (about 18 to 25 dB), final loudness −14 LUFS, peaks under −1 dB.
+
+Build your own look from this. Copying someone's board, caption boxes or logo makes you the cheap version of them.
+
+## Hooks that fit the format
+
+| Kind | Hook |
+|---|---|
+| Queen sacrifice | This looks like a blunder, but watch what happens. |
+| Opening trap | Never fall for this. |
+| Puzzle | Can you find mate in three? |
+| Mistake | This is why you're stuck. |
+| Challenge | Your opponent just blundered. Can you see it? |
+
+## Layout (1080×1920)
+
+- Top 180 px and bottom 380 px belong to the apps' own buttons and text: nothing important there.
+- Captions at y 186 to 450, board roughly y 500 to 1430, the brand's name on the board's front edge at about y 1500.
+- The right edge between y 850 and 1500 sits under TikTok's icons; keep text left of x 960 there.
