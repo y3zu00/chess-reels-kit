@@ -59,4 +59,4 @@ The coach's drawing is `Avatar` in `src/Overlay.tsx`. The example brand is Blund
 
 Remotion is free for individuals and companies of up to three people; larger companies need
 [a licence](https://remotion.dev/license). The code is [MIT](LICENSE); the BlunderRep name, logo and
-Coach Rep aren't part of that. Credits are in [CREDITS.md](CREDITS.md).
+Coach Rep [aren't part of that](NOTICE). Credits are in [CREDITS.md](CREDITS.md).
