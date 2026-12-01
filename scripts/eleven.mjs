@@ -12,7 +12,13 @@ const need = () => {
   return k;
 };
 
+/** Codex's sandbox has no internet; say so at once instead of failing slowly */
+export const online = (cmd) => {
+  if (process.env.CODEX_SANDBOX_NETWORK_DISABLED) throw new Error(`Codex's sandbox blocks the internet here. Ask the owner to run this in their own terminal (it costs no agent usage): ${cmd}`);
+};
+
 export async function eleven(path, body, accept = "json") {
+  online(process.argv[1].endsWith("sfx.mjs") ? "npm run sfx" : `npm run draft -- ${process.argv[2] ?? "<id>"}`);
   for (let attempt = 1; ; attempt++) {
     const res = await fetch(`https://api.elevenlabs.io${path}`, {
       method: body ? "POST" : "GET",

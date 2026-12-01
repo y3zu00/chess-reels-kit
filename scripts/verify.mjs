@@ -8,12 +8,12 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { visibility } from "./visibility.mjs";
 
-const [id, video] = process.argv.slice(2);
+const dry = process.argv.includes("--dry"), [id, video] = process.argv.slice(2).filter((a) => a !== "--dry");
 if (!/^[a-z0-9-]+$/.test(id ?? "")) throw new Error("the id is lowercase letters, numbers and dashes, like queen-blunder");
 const dir = mkdtempSync(join(tmpdir(), "chess-"));
 buildSync({ entryPoints: ["src/anim.ts"], bundle: true, format: "esm", outfile: `${dir}/anim.mjs`, logLevel: "error" });
 const { Anim } = await import(pathToFileURL(`${dir}/anim.mjs`));
-const tl = JSON.parse(readFileSync(`src/data/${id}.json`, "utf8"));
+const tl = JSON.parse(readFileSync(dry ? `out/dry/${id}.json` : `src/data/${id}.json`, "utf8"));
 const script = JSON.parse(readFileSync(`openings/${id}.json`, "utf8")), brand = JSON.parse(readFileSync("brand.json", "utf8"));
 const anim = new Anim(tl);
 let bad = 0, checks = 0;
@@ -76,7 +76,7 @@ if (anim.mate) {
 }
 // 3. timing: narration never overlaps, captions are in order
 tl.beats.forEach((b, i) => {
-  const dur = Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", `public/${b.audio}`], { encoding: "utf8" }));
+  const dur = dry ? b.t1 - b.t0 : Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", `public/${b.audio}`], { encoding: "utf8" }));
   const next = tl.beats[i + 1]?.t0 ?? tl.duration;
   ok(b.t0 + dur <= next + 0.001, `narration ${i} runs ${(b.t0 + dur - next).toFixed(2)}s into the next one`);
   b.words.forEach((w, k) => ok(w.t1 > w.t0 && (!k || w.t0 >= b.words[k - 1].t0 + 0.04) && w.t1 <= b.t0 + dur + 0.35, `caption "${w.text}" in beat ${i}`));
@@ -87,8 +87,13 @@ ok(existsSync(capFile), `there's no ${capFile}`);
 if (existsSync(capFile)) {
   const text = readFileSync(capFile, "utf8");
   const SAN = "(?:O-O(?:-O)?|[KQRBN]?[a-h]?[1-8]?x?[a-h][1-8](?:=[QRBN])?)";
-  let played = [], count = 0;
+  let played = [], count = 0, full = false;
+  const bare = (x) => x.replace(/[+#!?]/g, "");
   const put = (ply, san) => {
+    // a game written out from move 1 must be this game; a later start ("If 10...Ke8") may be a side line
+    if (ply === 0) full = true;
+    else if (played.length !== ply) full = false;
+    if (full) ok(bare(san) === bare(line[ply] ?? ""), `captions: move ${Math.floor(ply / 2) + 1} is written ${san}, the game has ${line[ply]}`);
     if (played.length !== ply) played = line.slice(0, ply);
     const g = new Chess();
     for (const m of played) g.move(m);

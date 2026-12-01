@@ -30,6 +30,7 @@ It also includes a skill that teaches an AI agent (Claude Code, Codex, Cursor, â
 ## Make a video
 
 ```
+npm run check -- queen-blunder     # a second, free: catches wrong moves and typos before any credits are spent
 npm run draft -- queen-blunder     # a minute or two, grainy: check the timing
 npm run video -- queen-blunder     # full quality, 10 to 20 minutes: videos/02 The Queen Blunder.mp4
 ```
@@ -40,6 +41,21 @@ A one-minute narration costs about 800 ElevenLabs credits, and only once: it's c
 **With an agent:** open this folder in it and ask for what you want, for example
 *"Make a video about the Fried Liver. Hook: never fall for this opening trap."*
 It reads [AGENTS.md](AGENTS.md) and the skill in [.agents/skills/chess-reel](.agents/skills/chess-reel/SKILL.md).
+
+**With Codex, or low usage:** the agent only writes and checks two small files. You run the rest yourself in a normal
+terminal in this folder, which uses none of your agent usage:
+
+```
+npm run draft -- <id>     # look at it
+npm run video -- <id>     # the finished one
+```
+
+Codex's sandbox blocks the internet and the browser that renders, so those two (and `setup` and `sfx`) belong in your
+own terminal anyway. Set the key up yourself too, so it never passes through the agent.
+
+**ElevenLabs plan:** the free plan's 10,000 credits cover about a dozen videos a month, but it has no commercial license
+and can't use Voice Library voices (like the example's) through the API: pick one of your account's default voices and
+put its id in the script. Paid plans don't have those limits.
 
 ## Make it yours
 

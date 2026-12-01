@@ -7,6 +7,7 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync 
 
 const args = process.argv.slice(2), id = args.find((a) => !a.startsWith("--")), draft = args.includes("--draft");
 if (!/^[a-z0-9-]+$/.test(id ?? "") || !existsSync(`openings/${id}.json`)) throw new Error(`usage: npm run video -- <id>   (openings/<id>.json), e.g. ${readdirSync("openings").filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -5)).join(", ")}`);
+if (process.env.CODEX_SANDBOX) { console.log(`Codex's sandbox can't open the browser that renders. Ask the owner to run this in their own terminal (it costs no agent usage): npm run ${draft ? "draft" : "video"} -- ${id}`); process.exit(1); }
 const samples = Math.trunc(Number(args.find((a) => a.startsWith("--samples="))?.split("=")[1] ?? (draft ? 5 : 64)));
 if (!(samples >= 1 && samples <= 512)) throw new Error("--samples must be 1 to 512");
 const run = (cmd, a) => { const r = spawnSync(cmd, a, { stdio: "inherit" }); if (r.error) throw r.error; if (r.status) process.exit(r.status); };

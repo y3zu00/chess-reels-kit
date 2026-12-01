@@ -1,4 +1,5 @@
 // A video's script -> voiceover + timeline. node scripts/build.mjs <id>
+// --dry (npm run check) does everything but the voice: no key, no internet, no credits, with made-up word times -> out/dry/<id>.json
 // 1. replays the line with chess.js (any illegal move, or a beat that disagrees with the line, stops the build)
 // 2. generates the narration with ElevenLabs (cached: only a changed text or voice costs credits)
 // 3. places every beat, word, move, arrow and camera shot in time -> src/data/<id>.json
@@ -8,7 +9,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { speak } from "./eleven.mjs";
 
-const id = process.argv[2];
+const id = process.argv[2], dry = process.argv.includes("--dry");
 if (!/^[a-z0-9-]+$/.test(id ?? "")) throw new Error("the id is lowercase letters, numbers and dashes, like queen-blunder");
 const script = JSON.parse(readFileSync(`openings/${id}.json`, "utf8"));
 if (script.id !== id) throw new Error(`openings/${id}.json says its id is ${script.id}`);
@@ -52,11 +53,11 @@ for (const san of script.line.split(/\s+/)) {
 }
 
 // ---- voice
-mkdirSync(`voice-cache/${id}`, { recursive: true });
-mkdirSync(`public/${id}`, { recursive: true });
+if (!dry) for (const d of [`voice-cache/${id}`, `public/${id}`]) mkdirSync(d, { recursive: true });
 const tempo = script.tempo ?? 1;
 if (typeof tempo !== "number" || !(tempo >= 0.5 && tempo <= 2)) fail("tempo must be a number from 0.5 to 2");
 async function take(text) {
+  if (dry) { const n = [...text].length, per = 0.066 / tempo; return { wav: null, silences: [], S: Array.from({ length: n }, (_, i) => i * per), E: Array.from({ length: n }, (_, i) => (i + 1) * per) }; }
   const hash = createHash("sha1").update(JSON.stringify([text, script.voice])).digest("hex").slice(0, 10);
   const cache = `voice-cache/${id}/${hash}`;
   if (!existsSync(`${cache}.json`)) {
@@ -94,7 +95,7 @@ for (const [i, b] of script.beats.entries()) {
   const quiet = silences.filter(([s0, s1]) => s0 > S[last] - 0.25 && s0 < nextStart && s1 > E[last] - 0.2).at(0);
   const a1 = quiet ? Math.min(quiet[0] + 0.1, quiet[1]) : Math.max(E[last], nextStart - 0.02);
   const file = `${id}/vo-${String(i).padStart(2, "0")}.wav`;
-  execFileSync("ffmpeg", ["-v", "error", "-y", "-i", voiceWav, "-af",
+  if (!dry) execFileSync("ffmpeg", ["-v", "error", "-y", "-i", voiceWav, "-af",
     `atrim=${a0}:${a1},asetpts=PTS-STARTPTS,afade=t=in:d=0.012,afade=t=out:st=${Math.max(0, a1 - a0 - 0.05)}:d=0.05`, "-ar", "48000", `public/${file}`]);
 
   const said = b.say.split(" "), shown = (b.show ?? b.say).split(" ");
@@ -159,6 +160,7 @@ if (ply !== plies.length) fail(`the beats stop at ply ${ply} of ${plies.length}`
 const duration = round(t - GAP + TAIL);
 
 const tl = { id, title: script.title, duration, pieces, startState, beats, moves, arrows, marks, rewinds, shots, greys, ...(toppleAt ? { toppleAt } : {}) };
+if (dry) { mkdirSync("out/dry", { recursive: true }); writeFileSync(`out/dry/${id}.json`, JSON.stringify(tl)); console.log(`${id}: about ${Math.round(duration)}s, ${moves.length} moves, ${beats.length} beats, ${script.beats.map((b) => b.say).join(" ").length} characters to speak`); process.exit(0); }
 mkdirSync("src/data", { recursive: true });
 writeFileSync(`src/data/${id}.json`, JSON.stringify(tl, null, 1));
 const all = readdirSync("src/data").filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -5));

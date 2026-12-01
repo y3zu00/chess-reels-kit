@@ -5,9 +5,10 @@ import { copyFileSync, createReadStream, createWriteStream, existsSync, mkdirSyn
 import { dirname, resolve, sep } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
-import { key } from "./eleven.mjs";
+import { key, online } from "./eleven.mjs";
 
 const only = process.argv.includes("--check");
+if (!only) online("npm run setup");
 let missing = 0;
 const line = (good, what, fix) => { if (!good) missing++; console.log(`${good ? "ok     " : "MISSING"} ${what}${good || !fix ? "" : `\n          → ${fix}`}`); };
 const hash = async (f, algo) => { const h = createHash(algo); for await (const c of createReadStream(f)) h.update(c); return h.digest("hex"); };

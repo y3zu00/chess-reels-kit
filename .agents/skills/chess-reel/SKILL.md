@@ -16,15 +16,27 @@ One video is `openings/<id>.json` (script) and `openings/<id>.captions.txt` (pos
    the players and year from two sources before saying them.
 2. **Write the script.** [references/script.md](references/script.md) (format and writing rules) and
    [references/style.md](references/style.md) (what makes these work). Say every line aloud in your head: one idea each.
-3. **Write the post captions.** [references/posting.md](references/posting.md). `verify` checks their moves too.
-4. **Build.** `npm run build -- <id>` makes the voice (costs credits once) and prints the timeline. Then
-   `node scripts/verify.mjs <id>` must say `0 failed`. Voice notes: [references/voice.md](references/voice.md).
-5. **Look.** `npm run stills -- <id> 0.5 2 12 …` at every key moment, then open the sheet. `npm run draft -- <id>` for
-   the whole thing. What to look for: [references/checks.md](references/checks.md).
-6. **Render.** `npm run video -- <id>` (10 to 20 minutes; run it in the background). It stops if a check fails. The
-   result is in `videos/`.
+3. **Write the post captions.** [references/posting.md](references/posting.md).
+4. **Check for free.** `npm run check -- <id>` must print `READY`: no key, no internet, no credits. It catches illegal
+   moves, words that don't match, wrong escape squares and wrong moves in the captions. Only then make the voice.
+5. **Draft.** `npm run draft -- <id>` makes the voice (costs credits once) and a quick video. Then
+   `npm run stills -- <id> 0.5 2 12 …` at the key moments; open the sheet once. What to look for:
+   [references/checks.md](references/checks.md). Voice notes: [references/voice.md](references/voice.md).
+6. **Render.** `npm run video -- <id>` (10 to 20 minutes). It stops if a check fails. The result is in `videos/`.
 7. **Hand over.** Show the video, give ready-to-paste captions, say what was checked and what wasn't (you can't hear
    music: ask the owner to listen once). Don't post it.
+
+## Running it from Codex, or with little usage left
+
+Rendering costs no agent usage at all, so spend yours on the writing:
+
+1. Read this file, [references/script.md](references/script.md) and `openings/queen-blunder.json`. Nothing else is needed
+   for a normal video.
+2. Do steps 1 to 4 yourself. They work inside Codex's sandbox.
+3. Steps 5 and 6 need the internet and a browser, which the sandbox blocks. Give the owner one line to paste into their
+   own terminal: `npm run draft -- <id>`, and once they like it `npm run video -- <id>`. Ask them to paste back only the
+   last line or a `FAIL` line.
+4. Don't run, watch or poll a render, don't print whole files, and look at one contact sheet, not single frames.
 
 ## When changing things
 

@@ -4,6 +4,7 @@ import { mkdirSync } from "node:fs";
 
 const [id, ...times] = process.argv.slice(2);
 if (!/^[a-z0-9-]+$/.test(id ?? "") || !times.length || times.some((t) => !/^\d+(\.\d+)?$/.test(t))) throw new Error("usage: npm run stills -- <id> 1.5 12 30");
+if (process.env.CODEX_SANDBOX) { console.log(`Codex's sandbox can't open the browser that renders. Ask the owner to run this in their own terminal (it costs no agent usage): npm run stills -- ${id} ${times.join(" ")}`); process.exit(1); }
 mkdirSync("out/stills", { recursive: true });
 const files = times.map((t) => {
   const f = `out/stills/${id}-${t}.png`;

@@ -11,6 +11,7 @@
     "doctor": "node scripts/setup.mjs --check",
     "sfx": "node scripts/sfx.mjs",
     "line": "node scripts/check-line.mjs",
+    "check": "node scripts/check.mjs",
     "build": "node scripts/build.mjs",
     "stills": "node scripts/stills.mjs",
     "draft": "node scripts/render.mjs --draft",
