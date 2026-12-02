@@ -27,9 +27,9 @@ const lin = (hex: string) => new THREE.Color(hex);
 const halton = (i: number, b: number) => { let f = 1, r = 0; for (; i > 0; i = Math.floor(i / b)) { f /= b; r += f * (i % b); } return r; };
 const rnd = (n: number) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
-/** the board: H thick, EDGE from the centre to the outside of its printed top (a square is 1), then a 45-degree CHAMFER
- *  down and out to its sides */
-const H = 0.7, EDGE = 4.68, BEVEL = 0.05, CHAMFER = 0.3, BORDER = [4.05, EDGE - BEVEL];
+/** the board, in squares: the printed top runs out to TOP, then a rounded crest, an angled edge out to EDGE, and straight
+ *  sides H down to the table. The print texture covers ±PRINT. */
+const H = 0.95, TOP = 4.45, EDGE = 4.75, PRINT = 4.68, BORDER = [4.05, TOP];
 const NODE: Record<string, string> = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen", k: "king" };
 
 export class ChessScene {
@@ -136,22 +136,28 @@ export class ChessScene {
     this.scene.add(table);
 
     // ---- board: a frame with its coordinates and the brand's site printed on it, an inlay line, the brand's squares
-    const shape = new THREE.Shape(), E = EDGE - BEVEL, R = 0.16;
+    const R = 0.16, shape = new THREE.Shape(), E = TOP;
     shape.moveTo(-E + R, -E); shape.lineTo(E - R, -E); shape.quadraticCurveTo(E, -E, E, -E + R); shape.lineTo(E, E - R); shape.quadraticCurveTo(E, E, E - R, E);
     shape.lineTo(-E + R, E); shape.quadraticCurveTo(-E, E, -E, E - R); shape.lineTo(-E, -E + R); shape.quadraticCurveTo(-E, -E, -E + R, -E);
-    // the top is the shape; a straight bevel makes the angled edge, then the sides go down (the lower bevel is under the table)
-    const slab = new THREE.ExtrudeGeometry(shape, { depth: H - CHAMFER, bevelEnabled: true, bevelThickness: CHAMFER, bevelSize: CHAMFER, bevelSegments: 1, curveSegments: 12 });
-    { // the angled edge a shade lighter than the sides, so it reads as an edge
-      const n = slab.getAttribute("normal"), col = new Float32Array(n.count * 3);
-      for (let i = 0; i < n.count; i++) { const z = Math.abs(n.getZ(i)), k = z > 0.99 ? 1 : z > 0.3 ? 2.3 : 0.75; col.set([k, k, k], i * 3); }
-      slab.setAttribute("color", new THREE.BufferAttribute(col, 3));
-    }
     const print = this.framePrint(logo.image as HTMLImageElement, labelFont);
-    print.anisotropy = aniso; print.repeat.set(1 / (2 * EDGE), 1 / (2 * EDGE)); print.offset.set(0.5, 0.5);
+    print.anisotropy = aniso; print.repeat.set(1 / (2 * PRINT), 1 / (2 * PRINT)); print.offset.set(0.5, 0.5);
     const slate = { color: lin(BRAND.frame), roughness: 0.5, clearcoat: 0.55, clearcoatRoughness: 0.28, envMapIntensity: 0.5, specularIntensity: 0.5 };
-    const frame = new THREE.Mesh(slab, [new THREE.MeshPhysicalMaterial({ ...slate, color: lin("#ffffff"), map: print }), new THREE.MeshPhysicalMaterial({ ...slate, vertexColors: true })]);
-    frame.rotation.x = -Math.PI / 2; frame.position.y = -H - 0.0015; frame.castShadow = frame.receiveShadow = true;
-    this.scene.add(frame);
+    const top = new THREE.Mesh(new THREE.ShapeGeometry(shape, 12), new THREE.MeshPhysicalMaterial({ ...slate, color: lin("#ffffff"), map: print }));
+    top.rotation.x = -Math.PI / 2; top.position.y = -0.0015; top.receiveShadow = true;
+    // the rim: a rounded crest, a 45-degree edge that catches the room's light, straight sides, a small foot that tucks in
+    const r = 0.08, run = EDGE - TOP, crest: [number, number, number][] = [];
+    for (let k = 0; k <= 4; k++) { const a = Math.PI / 2 - (k / 4) * (Math.PI / 4); crest.push([r * Math.cos(a), -r + r * Math.sin(a), a]); }
+    const [cx, cy] = crest[4], down = run - cx; // the angled face, after the crest
+    // how light the slate is along the profile: a polished line on the crest, a lighter angled face, darker sides
+    const shine = [1, 2.6, 3, 2.4, 1.9];
+    const rimGeo = this.sweep(shape, 48, [
+      [...crest.map(([o, y, a], k) => [o, y, Math.cos(a), Math.sin(a), shine[k]] as [number, number, number, number, number]), [run, cy - down, Math.SQRT1_2, Math.SQRT1_2, 1.5]],
+      [[run, cy - down, 1, 0, 1.25], [run, -H + 0.05, 1, 0, 0.8]],
+      [[run, -H + 0.05, 0.78, -0.62, 0.6], [run - 0.04, -H, 0.78, -0.62, 0.5]],
+    ]);
+    const edge = new THREE.Mesh(rimGeo, new THREE.MeshPhysicalMaterial({ ...slate, vertexColors: true, roughness: 0.42, clearcoat: 0.8, clearcoatRoughness: 0.2, envMapIntensity: 1 }));
+    edge.position.y = -0.0015; edge.castShadow = edge.receiveShadow = true;
+    this.scene.add(top, edge);
     const inlay = new THREE.Mesh(new THREE.PlaneGeometry(8.1, 8.1), new THREE.MeshPhysicalMaterial({ color: lin(BRAND.glow), emissive: lin(BRAND.glow), emissiveIntensity: 0.18, roughness: 0.35, clearcoat: 0.6, envMapIntensity: 0.6 }));
     inlay.rotation.x = -Math.PI / 2; inlay.position.y = -0.0008; inlay.receiveShadow = true;
     this.scene.add(inlay);
@@ -224,14 +230,14 @@ export class ChessScene {
 
   /** what's printed on the frame's top: coordinates on the near and left sides, the brand's site up the right side, as seen from the side being played */
   private framePrint(logo: HTMLImageElement, font: string) {
-    const N = 4096, k = N / (2 * EDGE), c = document.createElement("canvas"); c.width = c.height = N;
+    const N = 4096, k = N / (2 * PRINT), c = document.createElement("canvas"); c.width = c.height = N;
     const g = c.getContext("2d")!, mid = ((BORDER[0] + BORDER[1]) / 2) * k, black = this.anim.tl.side === "b";
     g.fillStyle = BRAND.frame; g.fillRect(0, 0, N, N);
     g.translate(N / 2, N / 2);
     if (black) g.rotate(Math.PI); // printed for the player sitting at the other end
     const at = (x: number) => x * k;
     g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = BRAND.framePrint;
-    g.font = `700 ${Math.round(0.3 * k)}px ${font}`;
+    g.font = `700 ${Math.round(0.27 * k)}px ${font}`;
     const files = black ? "HGFEDCBA" : "ABCDEFGH", ranks = black ? "87654321" : "12345678";
     for (let i = 0; i < 8; i++) {
       g.fillText(files[i], at(i - 3.5), mid + 0.02 * k);
@@ -239,7 +245,7 @@ export class ChessScene {
     }
     // the brand, reading up the right-hand side
     g.save(); g.translate(mid, at(1.6)); g.rotate(-Math.PI / 2);
-    const size = Math.round(0.34 * k), L = 0.42 * k, gap = 0.12 * k;
+    const size = Math.round(0.29 * k), L = 0.36 * k, gap = 0.1 * k;
     g.font = `800 ${size}px ${font}`; g.letterSpacing = `${-0.02 * size}px`; g.textAlign = "left"; g.textBaseline = "alphabetic";
     const parts = [...(brand.name as [string, string][]), ...(brand.domain ? [[brand.domain, brand.name[0][1]] as [string, string]] : [])];
     const widths = parts.map(([t]) => g.measureText(t).width);
@@ -250,6 +256,29 @@ export class ChessScene {
     g.restore();
     const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace;
     return map;
+  }
+
+  /** A ring swept around a shape's outline: each strip is a run of [out, y, normal out, normal up] profile points, smooth
+   *  inside a strip, with a hard edge between strips; the fifth number is a brightness for the vertex colour. */
+  private sweep(shape: THREE.Shape, n: number, strips: [number, number, number, number, number][][]) {
+    const pts = shape.getSpacedPoints(n * 4).slice(0, -1), m = pts.length;
+    const outN = pts.map((p, i) => { const a = pts[(i + m - 1) % m], b = pts[(i + 1) % m]; const t = new THREE.Vector2(b.x - a.x, b.y - a.y).normalize(); return new THREE.Vector2(t.y, -t.x); });
+    const pos: number[] = [], nor: number[] = [], col: number[] = [], idx: number[] = [];
+    for (const strip of strips) {
+      const base = pos.length / 3;
+      for (let i = 0; i <= m; i++) {
+        const p = pts[i % m], q = outN[i % m];
+        for (const [o, y, no, nu, c] of strip) { pos.push(p.x + q.x * o, y, -(p.y + q.y * o)); nor.push(q.x * no, nu, -q.y * no); col.push(c, c, c); }
+      }
+      const w = strip.length;
+      for (let i = 0; i < m; i++) for (let j = 0; j < w - 1; j++) {
+        const a = base + i * w + j, b = a + w;
+        idx.push(a, a + 1, b, b, a + 1, b + 1); // counter-clockwise seen from outside
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx);
+    return g;
   }
 
   /** a faint print texture for the squares, so they read as a real surface up close */
