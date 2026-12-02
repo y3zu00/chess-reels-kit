@@ -1,0 +1,27 @@
+{
+  "id": "mate-in-two",
+  "number": 3,
+  "title": "Mate in Two",
+  "voice": { "id": "4N8zjn9tVNuDEBFWVHAq", "name": "Jesse", "model": "eleven_v4", "seed": 7 },
+  "tempo": 1.15,
+  "line": "e4 e5 Nf3 d6 d4 Bg4 dxe5 Bxf3 Qxf3 dxe5 Bc4 Nf6 Qb3 Qe7 Nc3 c6 Bg5 b5 Nxb5 cxb5 Bxb5+ Nbd7 O-O-O Rd8 Rxd7 Rxd7 Rd1 Qe6 Bxd7+ Nxd7 Qb8+ Nxb8 Rd8#",
+  "hookPly": 30,
+  "music": "mountain-king",
+  "beats": [
+    { "say": "Mate in two. White to move. Can you find it?", "show": "Mate in 2. White to move. Can you find it?", "mood": "thinking", "hot": { "2": "gold" },
+      "countdown": 3, "cam": { "focus": "center", "az": -3 } },
+    { "say": "Queen b8, check! Give up your queen!", "mood": "great", "hot": { "queen": "good" },
+      "moves": [{ "san": "Qb8+", "at": "Queen", "badge": "!!" }], "pause": 0.15, "cam": { "focus": "c7", "az": 4 } },
+    { "say": "The knight has to take it.", "mood": "great",
+      "moves": [{ "san": "Nxb8", "at": "take" }] },
+    { "say": "Rook d8. Checkmate!", "mood": "great", "stamp": "Checkmate!",
+      "moves": [{ "san": "Rd8#", "at": "Rook" }], "pause": 0.6, "cam": { "focus": "e7", "az": -4 } },
+    { "say": "The bishop guards the rook, and the king is trapped.", "mood": "good", "hot": { "trapped": "bad" },
+      "arrows": [{ "from": "g5", "to": "d8", "at": "bishop" }],
+      "marks": [{ "squares": ["d7", "d8", "e7"], "at": "trapped" }], "topple": true, "pause": 0.9,
+      "cam": { "focus": "e7", "az": 4, "ease": 1.3 } },
+    { "say": "Paul Morphy played this at the opera, in eighteen-fifty-eight.", "show": "Paul Morphy played this at the opera, in 1858.", "mood": "idle", "hot": { "1858": "gold" },
+      "pause": 0.2, "cam": { "focus": "center", "az": 0, "ease": 1.4 } },
+    { "say": "Turn your own blunders into puzzles, at Blunder Rep dot com.", "card": true, "pause": 0.3 }
+  ]
+}

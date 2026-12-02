@@ -16,3 +16,4 @@ public/sfx
 public/*/vo-*.wav
 src/data
 .DS_Store
+public/textures

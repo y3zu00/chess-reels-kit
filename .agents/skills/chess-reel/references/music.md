@@ -5,6 +5,9 @@
 - `scripts/music.mjs` writes "In the Hall of the Mountain King" as MIDI from the public-domain score and plays it with an
   open soundfont (fluidsynth). The tempo rises from about 130 to 200 bpm so the big chord lands on the word "checkmate",
   then the tune tiptoes back under the last lines and ends on the logo. Nothing is cut or faded to fit.
+- `"music": "turca"` in a script plays Mozart's Rondo alla Turca instead (`scripts/music-turca.mjs`, solo piano, notes
+  from Mutopia's public-domain edition no. 108), fitted the same way: it picks which strains to play so the tempo stays
+  within 0.8 to 1.35 times the score's, and lands the march's closing chord on "checkmate".
 - To add another piece: take the notes from a public-domain score (Mutopia, IMSLP), check them against its MIDI file note
   by note, and keep the phrase lengths exact (the script throws if a phrase isn't four bars).
 - Your own track: put it at `public/music/<id>.wav` and render with `--keep-music`.

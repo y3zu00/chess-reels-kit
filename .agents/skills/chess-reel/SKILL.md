@@ -6,7 +6,8 @@ description: Make a vertical 3D chess video (opening trap, queen sacrifice, chec
 # Making a chess reel
 
 One video is `openings/<id>.json` (script) and `openings/<id>.captions.txt` (post captions). The scripts do the rest.
-`openings/queen-blunder.json` is a complete, checked example: copy its shape.
+`openings/queen-blunder.json` is a complete, checked example: copy its shape. `openings/mate-in-two.json` is a puzzle
+with a "your turn" timer, and `openings/blackburne-trap.json` is filmed from Black's side.
 
 ## Steps
 
@@ -47,5 +48,5 @@ Rendering costs no agent usage at all, so spend yours on the writing:
 
 ## Limits today
 
-Games start from the normal starting position (no FEN), the camera is on White's side, no promotions, one music piece.
-Say so instead of faking it, or add the feature properly with its own check in `verify.mjs`.
+No promotions yet, and two music pieces. Say so instead of faking it, or add the feature properly with its own check in
+`verify.mjs`.

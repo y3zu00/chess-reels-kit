@@ -9,9 +9,9 @@
   "beats": [
     { "say": "This looks like a blunder, but watch what happens.", "mood": "blunder", "hot": { "blunder": "bad" },
       "moves": [{ "san": "Qd8+", "at": "looks", "badge": "??" }], "grey": "blunder", "greyEnd": "happens",
-      "pause": 0.15, "cam": { "focus": "d5", "az": -3, "el": 53, "d": 31, "push": 0.03 } },
+      "pause": 0.15, "cam": { "push": 0.03 } },
     { "say": "It won a real game in nineteen-ten.", "show": "It won a real game in 1910.", "mood": "idle", "rewind": "It", "hot": { "1910": "gold" },
-      "pause": 0.3, "cam": { "focus": "center", "az": 0, "el": 55, "d": 33, "ease": 1.2 } },
+      "pause": 0.3, "cam": { "focus": "center", "az": 0, "ease": 1.2 } },
     { "say": "You open with e4. Black plays c6.", "mood": "idle",
       "moves": [{ "san": "e4", "at": "e4" }, { "san": "c6", "at": "c6" }] },
     { "say": "Take the center with d4. Black strikes back with d5.",
@@ -37,19 +37,18 @@
     { "say": "The king has to take.", "mood": "great",
       "moves": [{ "san": "Kxd8", "at": "has" }] },
     { "say": "Slide the bishop to g5. Double check!", "mood": "great", "stamp": "Double check!",
-      "moves": [{ "san": "Bg5+", "at": "Slide" }], "pause": 0.3, "cam": { "focus": "d5", "az": -3, "el": 53, "d": 31 } },
+      "moves": [{ "san": "Bg5+", "at": "Slide" }], "pause": 0.3 },
     { "say": "Black can't block both. If the king steps back to e8, rook d8 is mate.", "mood": "good", "hot": { "mate": "good" },
-      "arrows": [{ "from": "d8", "to": "e8", "at": "steps", "tone": "black" }, { "from": "d1", "to": "d8", "at": "rook" }],
-      "cam": { "focus": "d5", "az": 3, "el": 54, "d": 31 } },
+      "arrows": [{ "from": "d8", "to": "e8", "at": "steps", "tone": "black" }, { "from": "d1", "to": "d8", "at": "rook" }] },
     { "say": "So it runs to c7.", "mood": "good",
       "moves": [{ "san": "Kc7", "at": "runs" }] },
     { "say": "Bishop d8. Checkmate!", "mood": "great", "stamp": "Checkmate!",
-      "moves": [{ "san": "Bd8#", "at": "Bishop" }], "pause": 0.75, "cam": { "focus": "c6", "az": -3, "el": 53, "d": 30.8 } },
+      "moves": [{ "san": "Bd8#", "at": "Bishop" }], "pause": 0.75, "cam": { "focus": "e6", "d": 25 } },
     { "say": "The rook guards the bishop, and the king has no escape.", "mood": "great", "hot": { "no": "bad", "escape": "bad" },
       "arrows": [{ "from": "d1", "to": "d8", "at": "rook" }],
       "marks": [{ "squares": ["b6", "d6", "d7", "d8"], "at": "no" }], "topple": true, "pause": 1.25,
-      "cam": { "focus": "c6", "az": 3, "el": 54, "d": 30.8, "ease": 1.3 } },
-    { "say": "Turn your own blunders into puzzles, at Blunder Rep dot com.", "card": true, "pause": 0.9,
-      "cam": { "focus": "center", "az": 0, "el": 58, "d": 30, "ease": 1.6 } }
+      "cam": { "focus": "c6", "az": 4, "ease": 1.3 } },
+    { "say": "Turn your own blunders into puzzles, at Blunder Rep dot com.", "card": true, "pause": 0.3,
+      "cam": { "focus": "center", "az": 0, "ease": 1.4 } }
   ]
 }

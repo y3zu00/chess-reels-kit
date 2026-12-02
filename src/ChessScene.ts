@@ -27,13 +27,15 @@ const lin = (hex: string) => new THREE.Color(hex);
 const halton = (i: number, b: number) => { let f = 1, r = 0; for (; i > 0; i = Math.floor(i / b)) { f /= b; r += f * (i % b); } return r; };
 const rnd = (n: number) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
+/** the board: H thick, EDGE from the centre to the outside of its frame (a square is 1) */
+const H = 0.42, EDGE = 4.68, BEVEL = 0.05, BORDER = [4.05, EDGE - BEVEL];
 const NODE: Record<string, string> = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen", k: "king" };
 
 export class ChessScene {
   private r: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
   private cam: THREE.PerspectiveCamera;
-  private key = new THREE.DirectionalLight("#fffefc", 2.5);
+  private key = new THREE.DirectionalLight("#fff3e4", 2.6);
   private dome = new THREE.DirectionalLight("#f3f6ff", 1.75);
   private pieces = new Map<string, { group: THREE.Group; mats: THREE.MeshPhysicalMaterial[]; base: THREE.Color[] }>();
   private squares = new Map<string, { mat: THREE.MeshPhysicalMaterial; base: THREE.Color }>();
@@ -119,72 +121,42 @@ export class ChessScene {
     rim.position.set(7, 7, -16);
     this.scene.add(rim, rim.target);
 
-    // ---- a slate table, with the brand's glow under the board
-    const H = 0.85, TOP = 4.45; // the board's edge slopes at 45 degrees, so its name faces the camera
-    const glow = document.createElement("canvas"); glow.width = glow.height = 1024;
-    {
-      const g = glow.getContext("2d")!, U = 1024 / 60, half = (TOP + H) * U;
-      const bg = g.createRadialGradient(512, 512, 0, 512, 512, 420);
-      bg.addColorStop(0, "#2a3542"); bg.addColorStop(0.4, "#1d252f"); bg.addColorStop(1, "#10151a");
-      g.fillStyle = bg; g.fillRect(0, 0, 1024, 1024);
-      g.globalCompositeOperation = "lighter";
-      for (const [blur, a] of [[64, 0.16], [30, 0.2], [10, 0.22]] as const) { g.shadowColor = `rgba(${BRAND.glowRgb},${a})`; g.shadowBlur = blur; g.fillStyle = "#000"; g.beginPath(); g.roundRect(512 - half, 512 - half, half * 2, half * 2, 0.5 * U); g.fill(); }
-    }
-    const glowMap = new THREE.CanvasTexture(glow); glowMap.colorSpace = THREE.SRGBColorSpace; glowMap.anisotropy = aniso;
-    const table = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshPhysicalMaterial({ map: glowMap, emissiveMap: glowMap, emissive: lin("#ffffff"), emissiveIntensity: 0.3, roughness: 0.8, envMapIntensity: 0.25, specularIntensity: 0.3 }));
-    table.rotation.x = -Math.PI / 2; table.position.y = -H - 0.02; table.receiveShadow = true;
+    // ---- a light oak table, varnished
+    const [oak, oakN, oakR] = await Promise.all(["diff", "nor", "rough"].map((k) => tex.loadAsync(url(`textures/oak_veneer_01_${k}.jpg`))));
+    for (const t of [oak, oakN, oakR]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(60 / 24, 60 / 24); t.anisotropy = aniso; t.rotation = Math.PI / 2; }
+    oak.colorSpace = THREE.SRGBColorSpace;
+    const table = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshPhysicalMaterial({ map: oak, normalMap: oakN, normalScale: new THREE.Vector2(0.5, 0.5), roughnessMap: oakR, roughness: 0.9, color: lin("#fff8ee"), clearcoat: 0.35, clearcoatRoughness: 0.32, envMapIntensity: 0.55, specularIntensity: 0.45 }));
+    // a paler, calmer oak than the photo: captions sit over it
+    (table.material as THREE.MeshPhysicalMaterial).onBeforeCompile = (sh) => {
+      sh.fragmentShader = sh.fragmentShader.replace("#include <map_fragment>", `#include <map_fragment>
+        { float l = dot(diffuseColor.rgb, vec3(.2126,.7152,.0722)); diffuseColor.rgb = mix(vec3(l), diffuseColor.rgb, .42); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.5) * vec3(1.,.95,.88), .3); }`);
+    };
+    table.rotation.x = -Math.PI / 2; table.position.y = -H; table.receiveShadow = true;
     this.scene.add(table);
 
-    // ---- board: a slate slab with sloping edges, a glowing line around the squares, the brand's name on the front
-    const R = 0.34, shape = new THREE.Shape();
-    shape.moveTo(-TOP + R, -TOP); shape.lineTo(TOP - R, -TOP); shape.quadraticCurveTo(TOP, -TOP, TOP, -TOP + R); shape.lineTo(TOP, TOP - R); shape.quadraticCurveTo(TOP, TOP, TOP - R, TOP);
-    shape.lineTo(-TOP + R, TOP); shape.quadraticCurveTo(-TOP, TOP, -TOP, TOP - R); shape.lineTo(-TOP, -TOP + R); shape.quadraticCurveTo(-TOP, -TOP, -TOP + R, -TOP);
-    const slab = new THREE.ExtrudeGeometry(shape, { depth: 0.001, bevelEnabled: true, bevelThickness: H, bevelSize: H, bevelSegments: 1, curveSegments: 28 });
-    const frame = new THREE.Mesh(slab, new THREE.MeshPhysicalMaterial({ color: lin("#212a35"), roughness: 0.7, clearcoat: 0.12, clearcoatRoughness: 0.5, envMapIntensity: 0.12 }));
-    frame.rotation.x = -Math.PI / 2; frame.position.y = -H - 0.006; frame.castShadow = frame.receiveShadow = true;
+    // ---- board: a frame with its coordinates and the brand's site printed on it, an inlay line, the brand's squares
+    const shape = new THREE.Shape(), E = EDGE - BEVEL, R = 0.16;
+    shape.moveTo(-E + R, -E); shape.lineTo(E - R, -E); shape.quadraticCurveTo(E, -E, E, -E + R); shape.lineTo(E, E - R); shape.quadraticCurveTo(E, E, E - R, E);
+    shape.lineTo(-E + R, E); shape.quadraticCurveTo(-E, E, -E, E - R); shape.lineTo(-E, -E + R); shape.quadraticCurveTo(-E, -E, -E + R, -E);
+    const slab = new THREE.ExtrudeGeometry(shape, { depth: H - 2 * BEVEL, bevelEnabled: true, bevelThickness: BEVEL, bevelSize: BEVEL, bevelSegments: 4, curveSegments: 12 });
+    const print = this.framePrint(logo.image as HTMLImageElement, labelFont);
+    print.anisotropy = aniso; print.repeat.set(1 / (2 * EDGE), 1 / (2 * EDGE)); print.offset.set(0.5, 0.5);
+    const slate = { color: lin(BRAND.frame), roughness: 0.5, clearcoat: 0.55, clearcoatRoughness: 0.28, envMapIntensity: 0.5, specularIntensity: 0.5 };
+    const frame = new THREE.Mesh(slab, [new THREE.MeshPhysicalMaterial({ ...slate, color: lin("#ffffff"), map: print }), new THREE.MeshPhysicalMaterial(slate)]);
+    frame.rotation.x = -Math.PI / 2; frame.position.y = -H + BEVEL - 0.0015; frame.castShadow = frame.receiveShadow = true;
     this.scene.add(frame);
-    const line = new THREE.Mesh(new THREE.PlaneGeometry(8.12, 8.12), new THREE.MeshBasicMaterial({ color: lin(BRAND.glow).multiplyScalar(0.95), toneMapped: false }));
-    line.rotation.x = -Math.PI / 2; line.position.y = -0.002;
-    this.scene.add(line);
+    const inlay = new THREE.Mesh(new THREE.PlaneGeometry(8.1, 8.1), new THREE.MeshPhysicalMaterial({ color: lin(BRAND.glow), emissive: lin(BRAND.glow), emissiveIntensity: 0.18, roughness: 0.35, clearcoat: 0.6, envMapIntensity: 0.6 }));
+    inlay.rotation.x = -Math.PI / 2; inlay.position.y = -0.0008; inlay.receiveShadow = true;
+    this.scene.add(inlay);
+    const grain = this.paperGrain(); grain.anisotropy = aniso;
     for (let f = 0; f < 8; f++) for (let r = 0; r < 8; r++) {
       const light = (f + r) % 2 === 1;
       const base = lin(light ? BRAND.lightSquare : BRAND.darkSquare);
-      const mat = new THREE.MeshPhysicalMaterial({ color: base.clone(), roughness: 0.82, clearcoat: 0.12, clearcoatRoughness: 0.5, specularIntensity: 0.35, envMapIntensity: 0.6, emissive: lin("#000000") });
+      const mat = new THREE.MeshPhysicalMaterial({ color: base.clone(), map: grain, roughness: 0.72, clearcoat: 0.22, clearcoatRoughness: 0.4, specularIntensity: 0.35, envMapIntensity: 0.6, emissive: lin("#000000") });
       const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
       m.rotation.x = -Math.PI / 2; m.position.set(f - 3.5, 0, 3.5 - r); m.receiveShadow = true;
       this.scene.add(m);
       this.squares.set(String.fromCharCode(97 + f) + (r + 1), { mat, base });
-    }
-    // coordinates inside the squares
-    const label = (ch: string, x: number, z: number, onLight: boolean) => {
-      const c = document.createElement("canvas"); c.width = c.height = 128;
-      const g = c.getContext("2d")!; g.fillStyle = "#fff"; g.font = `800 104px ${labelFont}`; g.textAlign = "center"; g.textBaseline = "alphabetic"; g.fillText(ch, 64, ch === "g" ? 84 : 100);
-      const map = new THREE.CanvasTexture(c); map.anisotropy = aniso;
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(0.23, 0.23), new THREE.MeshStandardMaterial({ color: lin(onLight ? BRAND.labelOnLight : BRAND.labelOnDark), alphaMap: map, transparent: true, roughness: 0.9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
-      m.rotation.x = -Math.PI / 2; m.position.set(x, 0.001, z); m.receiveShadow = true;
-      this.scene.add(m);
-    };
-    for (let i = 0; i < 8; i++) {
-      label("abcdefgh"[i], i - 3.5 + 0.36, 3.5 + 0.36, i % 2 === 1);
-      label(String(i + 1), -3.5 - 0.37, 3.5 - i - 0.36, i % 2 === 1);
-    }
-    {
-      const c = document.createElement("canvas"); c.width = 2048; c.height = 320;
-      const g = c.getContext("2d")!;
-      g.letterSpacing = "-9px"; g.textBaseline = "alphabetic";
-      const parts = [...(brand.name as [string, string][]), ...(brand.domain ? [[brand.domain, brand.name[0][1]] as [string, string]] : [])];
-      let size = 216;
-      const fit = () => { g.font = `800 ${size}px ${labelFont}`; return parts.reduce((a, [p]) => a + g.measureText(p).width, 0); };
-      while (fit() > 1700) size -= 4; // a longer name gets smaller letters
-      const widths = parts.map(([p]) => g.measureText(p).width), L = 248, gap = 44;
-      let x = (2048 - (L + gap + widths.reduce((a, b) => a + b, 0))) / 2;
-      g.save(); g.beginPath(); g.roundRect(x, 36, L, L, L * brand.logoCorner); g.clip(); g.drawImage(logo.image as HTMLImageElement, x, 36, L, L); g.restore();
-      x += L + gap;
-      parts.forEach(([p, col], i) => { g.fillStyle = col; g.fillText(p, x, 236); x += widths[i]; });
-      const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = aniso;
-      const w = 5.5, name = new THREE.Mesh(new THREE.PlaneGeometry(w, (w * 320) / 2048), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
-      name.rotation.x = -Math.PI / 4; name.position.set(0, -H / 2 + 0.006, TOP + H / 2 + 0.006);
-      this.scene.add(name);
     }
 
     // ---- pieces
@@ -209,7 +181,7 @@ export class ChessScene {
         m.customProgramCacheKey = () => (white ? "edge-w" : "edge-b");
         mesh.material = m; mesh.castShadow = mesh.receiveShadow = true;
         mats.push(m);
-        // an outline keeps every piece readable on every square: dark around white, light around black
+        // the site draws its pieces with an outline; so do we: dark around white, light around black
         const line = new THREE.MeshBasicMaterial({ color: lin(white ? "#2a343d" : "#6a7783"), side: THREE.BackSide, toneMapped: false });
         line.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace("#include <begin_vertex>", `vec3 transformed = position + normal * ${((white ? 0.0145 : 0.011) / SCALE).toFixed(7)};`); };
         line.customProgramCacheKey = () => (white ? "line-w" : "line-b");
@@ -225,8 +197,10 @@ export class ChessScene {
       const end = [...tl.moves.filter((q) => q.t0 > m.t0 + 1e-3).map((q) => q.t0), ...tl.rewinds.filter((q) => q.t0 > m.t0).map((q) => q.t0)].sort((a, b) => a - b)[0] ?? Infinity;
       // the arrow comes first, then the piece follows it
       const s0 = m.t0 - m.lead;
-      this.addRibbon(m.from, m.to, m.color === "w" ? "white" : "black", m.type === "n", true, 0.1, (t) => ({ p: smooth((t - s0) / Math.max(m.lead, 0.22)), a: t < s0 ? 0 : 1 - ramp(t, m.t1 - 0.06, m.t1 + 0.2) }));
-      this.addRing(m.to, m.t1 - 0.03, m.color === "w" ? "white" : "black", !!m.captured);
+      // the viewer's own moves are green, the other side's amber, whichever colour the viewer plays
+      const tone: Tone = m.color === (tl.side ?? "w") ? "white" : "black";
+      this.addRibbon(m.from, m.to, tone, m.type === "n", true, 0.1, (t) => ({ p: smooth((t - s0) / Math.max(m.lead, 0.22)), a: t < s0 ? 0 : 1 - ramp(t, m.t1 - 0.06, m.t1 + 0.2) }));
+      this.addRing(m.to, m.t1 - 0.03, tone, !!m.captured);
       if (m.check) for (const c of m.checkers ?? []) this.addRibbon(c, m.king!, "danger", this.pieceTypeAt(tl, c, m.t1) === "n", true, 0.095, (t) => ({ p: smooth((t - m.t1 - 0.05) / 0.35), a: t < m.t1 ? 0 : m.mate ? 1 - ramp(t, this.anim.toppleAt - 0.4, this.anim.toppleAt) : 1 - ramp(t, end - 0.1, end + 0.2) }));
     }
     for (const a of tl.arrows) this.addRibbon(a.from, a.to, a.tone, this.isKnightHop(a.from, a.to), true, 0.1, (t) => ({ p: smooth((t - a.t0) / 0.45), a: t < a.t0 ? 0 : 1 - ramp(t, a.t1 - 0.25, a.t1) }));
@@ -239,6 +213,46 @@ export class ChessScene {
       this.confetti.frustumCulled = false; this.confetti.castShadow = false;
       this.scene.add(this.confetti);
     }
+  }
+
+  /** what's printed on the frame's top: coordinates on the near and left sides, the brand's site up the right side, as seen from the side being played */
+  private framePrint(logo: HTMLImageElement, font: string) {
+    const N = 4096, k = N / (2 * EDGE), c = document.createElement("canvas"); c.width = c.height = N;
+    const g = c.getContext("2d")!, mid = ((BORDER[0] + BORDER[1]) / 2) * k, black = this.anim.tl.side === "b";
+    g.fillStyle = BRAND.frame; g.fillRect(0, 0, N, N);
+    g.translate(N / 2, N / 2);
+    if (black) g.rotate(Math.PI); // printed for the player sitting at the other end
+    const at = (x: number) => x * k;
+    g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = BRAND.framePrint;
+    g.font = `700 ${Math.round(0.3 * k)}px ${font}`;
+    const files = black ? "HGFEDCBA" : "ABCDEFGH", ranks = black ? "87654321" : "12345678";
+    for (let i = 0; i < 8; i++) {
+      g.fillText(files[i], at(i - 3.5), mid + 0.02 * k);
+      g.fillText(ranks[i], -mid, at(3.5 - i) + 0.02 * k);
+    }
+    // the brand, reading up the right-hand side
+    g.save(); g.translate(mid, at(1.6)); g.rotate(-Math.PI / 2);
+    const size = Math.round(0.34 * k), L = 0.42 * k, gap = 0.12 * k;
+    g.font = `800 ${size}px ${font}`; g.letterSpacing = `${-0.02 * size}px`; g.textAlign = "left"; g.textBaseline = "alphabetic";
+    const parts = [...(brand.name as [string, string][]), ...(brand.domain ? [[brand.domain, brand.name[0][1]] as [string, string]] : [])];
+    const widths = parts.map(([t]) => g.measureText(t).width);
+    let x = 0;
+    g.save(); g.beginPath(); g.roundRect(x, -L / 2, L, L, L * brand.logoCorner); g.clip(); g.drawImage(logo, x, -L / 2, L, L); g.restore();
+    x += L + gap;
+    parts.forEach(([t, col], i) => { g.fillStyle = col; g.fillText(t, x, size * 0.36); x += widths[i]; });
+    g.restore();
+    const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace;
+    return map;
+  }
+
+  /** a faint print texture for the squares, so they read as a real surface up close */
+  private paperGrain() {
+    const N = 512, c = document.createElement("canvas"); c.width = c.height = N;
+    const g = c.getContext("2d")!, img = g.createImageData(N, N);
+    for (let i = 0; i < N * N; i++) { const v = 247 + 8 * rnd(i * 0.731) - 3 * rnd(Math.floor(i / N) * 0.37 + (i % N) * 0.0021); img.data.set([v, v, v, 255], i * 4); }
+    g.putImageData(img, 0, 0);
+    const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.NoColorSpace; map.wrapS = map.wrapT = THREE.RepeatWrapping;
+    return map;
   }
 
   private isKnightHop(a: string, b: string) { const [p, q] = [sq(a), sq(b)], d = [Math.abs(p[0] - q[0]), Math.abs(p[1] - q[1])].sort(); return d[0] === 1 && d[1] === 2; }

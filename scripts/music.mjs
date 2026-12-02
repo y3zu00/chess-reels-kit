@@ -9,6 +9,11 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 const id = process.argv[2];
 if (!/^[a-z0-9-]+$/.test(id ?? "")) throw new Error("the id is lowercase letters, numbers and dashes, like queen-blunder");
 const tl = JSON.parse(readFileSync(`src/data/${id}.json`, "utf8"));
+// a script can ask for another piece: "music": "turca" plays Mozart's Rondo alla Turca instead
+if (JSON.parse(readFileSync(`openings/${id}.json`, "utf8")).music === "turca") {
+  execFileSync(process.execPath, ["scripts/music-turca.mjs", ...process.argv.slice(2)], { stdio: "inherit" });
+  process.exit(0);
+}
 const mate = tl.moves.find((m) => m.mate), said = mate && tl.beats[mate.beat].words.find((w) => w.key.startsWith("checkmate"));
 const big = mate ?? tl.moves.filter((m) => m.badge === "!!").at(-1) ?? tl.moves.at(-1); // no mate: the chord lands on the best move
 const T = Math.max(big.t1, said?.t0 ?? 0), END = tl.duration - 1.15;
@@ -27,7 +32,10 @@ for (const ch in PROG) ev.push([0, [0xc0 | ch, PROG[ch]]], [0, [0xb0 | ch, 10, P
 const B2 = 47, B1 = 35;
 
 // a steady speeding-up from the start to the checkmate
-const PH = [["A", 0], ["A", 1], ["B", 1], ["B", 2], ["A", 3], ["A", 4], ["A", 5], ["AE", 6]], beats = PH.length * 16;
+// a short video plays fewer phrases (the last ones, rising from quiet to full) so the tempo stays musical
+const FULL = [["A", 0], ["A", 1], ["B", 1], ["B", 2], ["A", 3], ["A", 4], ["A", 5], ["AE", 6]];
+const n = Math.max(2, Math.min(8, Math.round((T * 165) / 60 / 16)));
+const PH = n === 8 ? FULL : FULL.slice(-n).map(([k], i) => [k, Math.round(1 + (5 * i) / (n - 1))]), beats = PH.length * 16;
 const avg = (beats / T) * 60, b0 = Math.max(118, avg * 0.8);
 let lo = avg, hi = 400;
 const at = (b1, x) => { const k = (b1 - b0) / beats; return Math.abs(k) < 1e-9 ? (x * 60) / b0 : (60 / k) * Math.log((b0 + k * x) / b0); };

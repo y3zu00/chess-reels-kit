@@ -13,14 +13,14 @@ const id = process.argv[2], dry = process.argv.includes("--dry");
 if (!/^[a-z0-9-]+$/.test(id ?? "")) throw new Error("the id is lowercase letters, numbers and dashes, like queen-blunder");
 const script = JSON.parse(readFileSync(`openings/${id}.json`, "utf8"));
 if (script.id !== id) throw new Error(`openings/${id}.json says its id is ${script.id}`);
-const GAP = 0.14, LEAD = 0.12, TAIL = 1.2, MOVE_GAP = 0.3, ARROW = 0.34; // every move is announced by an arrow first
+const GAP = 0.14, LEAD = 0.12, TAIL = 0.7, MOVE_GAP = 0.3, ARROW = 0.34; // every move is announced by an arrow first
 const round = (x) => Math.round(x * 1000) / 1000;
 const fail = (m) => { throw new Error(`${id}: ${m}`); };
 const norm = (w) => w.toLowerCase().replace(/[^\p{L}\p{N}+#-]/gu, "").replace(/[+#]$/, "");
 const sq = (s) => [s.charCodeAt(0) - 97, Number(s[1]) - 1];
 
 // ---- chess: every ply of the line, with stable piece ids ("wNb1" = the piece that started on b1)
-const game = new Chess();
+const game = new Chess(script.fen); // a puzzle can start from any position
 const ids = {};
 const pieces = [];
 for (const row of game.board()) for (const p of row) if (p) {
@@ -79,7 +79,7 @@ const whole = await take(script.beats.map((b) => b.say).join(" "));
 
 // ---- timeline
 let pos = 0, t = LEAD, ply = script.hookPly ?? 0;
-const beats = [], moves = [], arrows = [], marks = [], rewinds = [], shots = [], greys = [];
+const beats = [], moves = [], arrows = [], marks = [], rewinds = [], shots = [], greys = [], countdowns = [];
 let toppleAt;
 const hook = script.hookPly !== undefined;
 const startState = Object.fromEntries(Object.entries(states[hook ? script.hookPly : 0]).map(([s, p]) => [p, sq(s)]));
@@ -148,19 +148,21 @@ for (const [i, b] of script.beats.entries()) {
   if (b.topple) toppleAt = round(end + 0.1);
   for (const h of Object.keys(b.hot ?? {})) if (!words.some((w) => norm(w.text) === h)) fail(`beat ${i}: no word "${h}" to colour`);
   if (b.stamp && !words.map((w) => w.text).join(" ").includes(b.stamp)) fail(`beat ${i}: "${b.stamp}" isn't in what's shown`);
-  beats.push({ i, t0: round(t), t1: round(end), audio: file, words, mood: b.mood ?? beats.at(-1)?.mood ?? "idle", hot: b.hot ?? {}, ...(b.stamp ? { stamp: b.stamp } : {}), ...(b.card ? { card: true } : {}) });
+  beats.push({ i, t0: round(t), t1: round(end), audio: file, words, mood: b.mood ?? beats.at(-1)?.mood ?? "idle", hot: b.hot ?? {}, ...(b.stamp ? { stamp: b.stamp, ...(b.stampTone ? { stampTone: b.stampTone } : {}) } : {}), ...(b.card ? { card: true } : {}) });
   // a beat that opens with a move needs the camera there first
   const firstMove = moves.find((m) => m.beat === i);
   shots.push({ beat: i, t: round(firstMove ? Math.min(t, firstMove.t0 - 0.5) : t), involved, ...(b.cam ?? {}) });
   t = end + GAP + (b.pause ?? 0);
+  // "your turn": a silent clock after the question, before the answer
+  if (b.countdown) { countdowns.push({ t0: round(t), t1: round(t + b.countdown) }); t += b.countdown + 0.2; }
   for (const a of arrows) if (a.beat === i) a.t1 = round(t - 0.05);
   for (const m of marks) if (m.beat === i) m.t1 = round(t - 0.05);
 }
 if (ply !== plies.length) fail(`the beats stop at ply ${ply} of ${plies.length}`);
-const duration = round(t - GAP + TAIL);
+const duration = round(t - GAP + (script.tail ?? TAIL));
 
-const tl = { id, title: script.title, duration, pieces, startState, beats, moves, arrows, marks, rewinds, shots, greys, ...(toppleAt ? { toppleAt } : {}) };
-if (dry) { mkdirSync("out/dry", { recursive: true }); writeFileSync(`out/dry/${id}.json`, JSON.stringify(tl)); console.log(`${id}: about ${Math.round(duration)}s, ${moves.length} moves, ${beats.length} beats, ${script.beats.map((b) => b.say).join(" ").length} characters to speak`); process.exit(0); }
+const tl = { id, title: script.title, duration, pieces, startState, beats, moves, arrows, marks, rewinds, shots, greys, ...(countdowns.length ? { countdowns } : {}), ...(script.side === "b" ? { side: "b" } : {}), ...(toppleAt ? { toppleAt } : {}) };
+if (dry) { mkdirSync("out/dry", { recursive: true }); writeFileSync(`out/dry/${id}.json`, JSON.stringify(tl)); console.log(`${id} (dry): about ${Math.round(duration)}s, ${moves.length} moves, ${beats.length} beats, ${script.beats.map((b) => b.say).join(" ").length} characters to speak`); process.exit(0); }
 mkdirSync("src/data", { recursive: true });
 writeFileSync(`src/data/${id}.json`, JSON.stringify(tl, null, 1));
 const all = readdirSync("src/data").filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -5));

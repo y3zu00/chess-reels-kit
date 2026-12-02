@@ -8,13 +8,15 @@
 | The fallen king landed inside another piece | it picks the side with the most room, and verify measures it |
 | The move played before the camera got there | the camera leads by 0.5 s |
 | A captured piece was still flying when the next move began | 0.5 s gap after a capture |
-| Corner squares cropped at an angle | azimuth ±3°, `d` 30 or more |
-| Name on the edge hidden by the app's caption area | keep it at about y 1500 |
+| Pieces too small on a phone with the whole board always in view | frame each beat's squares; whole board only for overviews |
+| The name on the board's edge looked pasted on | print it on the frame's top with the coordinates, lit like the frame |
+| A big caption bubble covered the board | word tiles, 2 to 4 words, the board's far edge just under them |
+| Pieces on the far rank hidden under the captions | the far edge drops lower when the action is on the far two ranks |
+| The mated king fell straight away from the camera and looked like it was standing | prefer falling on the board or diagonally |
 | "??" sat between two pieces | pin it above the head of its own piece |
 | Confetti shadows looked like dirt on the board | confetti casts no shadow |
 | Lines inside big letters | stroke overlapping glyph outlines only underneath the fill |
 | Outlines exploded across the screen | child mesh, no copied transform |
-| Coach's mood changed before the caption did | take the mood from the phrase, not the clock |
 | An emoji looked wrong | skip emoji; draw badges |
 | Name mispronounced | real spelling, then a `solo` take |
 | A square behind the king counted as uncovered | remove the king before asking what attacks it |

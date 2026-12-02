@@ -1,7 +1,8 @@
 # Chess reels kit
 
 Makes vertical 3D chess videos (1080×1920, for TikTok, Reels and Shorts) from a short script: real 3D board, narration,
-word-by-word captions, music that lands on the checkmate, and checks that catch mistakes before you post.
+short word-tile captions, a camera that moves close to the action, music that lands on the checkmate, and checks that
+catch mistakes before you post. Openings, traps (from either side of the board) and "your turn" puzzles.
 It also includes a skill that teaches an AI agent (Claude Code, Codex, Cursor, …) to make them.
 
 ![Frames from a finished video](docs/preview.jpg)
@@ -36,6 +37,8 @@ npm run video -- queen-blunder     # full quality, 10 to 20 minutes: videos/02 T
 ```
 
 A video is two files: `openings/<id>.json` (the script) and `openings/<id>.captions.txt` (the post captions).
+Three examples to copy: `queen-blunder` (a queen sacrifice, opening on the dramatic moment and rewinding),
+`mate-in-two` (a puzzle with a "your turn" timer) and `blackburne-trap` (a trap filmed from Black's side).
 A one-minute narration costs about 800 ElevenLabs credits, and only once: it's cached until the words change.
 
 **With an agent:** open this folder in it and ask for what you want, for example
@@ -59,9 +62,10 @@ put its id in the script. Paid plans don't have those limits.
 
 ## Make it yours
 
-Everything that says whose video it is lives in **`brand.json`**: name, colours, web address, tagline, coach name.
+Everything that says whose video it is lives in **`brand.json`**: name, colours (board, frame, captions), web address,
+tagline. The name and address are printed on the board's frame, and the end card shows the logo.
 Put your square logo at `public/img/logo.png` (1024×1024; `logoCorner` is how round its corners are, 0 for square).
-The coach's drawing is `Avatar` in `src/Overlay.tsx`. The example brand is BlunderRep's: please swap it for your own.
+The example brand is BlunderRep's: please swap it for your own.
 
 ## What's inside
 
@@ -74,5 +78,5 @@ The coach's drawing is `Avatar` in `src/Overlay.tsx`. The example brand is Blund
 | `.agents/skills/chess-reel/` | the knowledge: format, writing, voice, look, music, checks, mistakes to avoid |
 
 Remotion is free for individuals and companies of up to three people; larger companies need
-[a licence](https://remotion.dev/license). The code is [MIT](LICENSE); the BlunderRep name, logo and
-Coach Rep [aren't part of that](NOTICE). Credits are in [CREDITS.md](CREDITS.md).
+[a licence](https://remotion.dev/license). The code is [MIT](LICENSE); the BlunderRep name and logo
+[aren't part of that](NOTICE). Credits are in [CREDITS.md](CREDITS.md).

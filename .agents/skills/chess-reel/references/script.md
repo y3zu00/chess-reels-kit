@@ -11,8 +11,12 @@
 }
 ```
 
-`line` is the whole game in exact SAN (checks and mates included). `hookPly` opens the video after that many half-moves,
-then a `rewind` beat takes it back to the start. Leave both out to start from move one.
+`line` is the whole game in exact SAN (checks and mates included). `hookPly` opens the video after that many half-moves:
+either a `rewind` beat takes it back to the start (a hook), or the beats play on from there (a puzzle from a famous
+game). Leave both out to start from move one. Other optional fields: `fen` starts from any position (then `line` is the
+moves from there, and caption move numbers follow the FEN), `side: "b"` films from Black's side (the viewer's moves stay
+green), `music` ("mountain-king", the default, or "turca"), `tail` (seconds after the last line, default 0.7).
+`openings/mate-in-two.json` is a puzzle and `openings/blackburne-trap.json` is played from Black's side.
 
 Each beat is one spoken line:
 
@@ -20,18 +24,18 @@ Each beat is one spoken line:
 |---|---|
 | `say` | the narration, and the captions unless `show` is given |
 | `show` | captions when they should differ ("1910" for "nineteen-ten"); same number of words |
-| `moves` | `[{ "san": "Qd8+", "at": "give", "badge": "!!" }]`: the move starts on the word `at` |
+| `moves` | `[{ "san": "Qd8+", "at": "give", "badge": "!!" }]`: the move starts on the word `at`; badges "!!", "!", "?", "??" |
 | `arrows` | `[{ "from": "d1", "to": "d8", "at": "rook", "tone": "white" }]`: white (you), black (them), danger |
 | `marks` | `[{ "squares": ["b6","d6"], "at": "no" }]`: red squares; after mate, list every escape square |
 | `rewind` | the word on which the board rewinds |
-| `mood` | coach's face: idle, good, great, blunder, thinking, inaccuracy |
 | `hot` | `{ "mistake": "bad" }`: colours a word good, bad or gold |
-| `stamp` | a phrase shown as big lettering ("Checkmate!"); must match what's shown exactly |
+| `stamp` | a phrase shown as a big tilted tile ("Checkmate!"); must match what's shown exactly; `stampTone: "bad"` makes it red |
+| `countdown` | seconds of "YOUR TURN" timer after this beat, before the answer (puzzles: 3) |
 | `grey`, `greyEnd` | colour drains from one word to another |
 | `topple` | the king falls after this beat (give it `"pause": 1.25`) |
 | `card` | the end card shows during this beat (last one) |
 | `pause` | extra silence after, in seconds |
-| `cam` | `focus` (square or "center"), `az`, `el`, `d`, `push`, `ease`: overrides the camera |
+| `cam` | `focus` (square or "center"), `az`, `el`, `d`, `push`, `ease`: overrides the camera; usually leave it out |
 | `solo` | its own voice take, for a name that's mispronounced in the full one |
 
 `at` words are matched in order, ignoring case and punctuation. The build fails loudly on a wrong word, an illegal move,

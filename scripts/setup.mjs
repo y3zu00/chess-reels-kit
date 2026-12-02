@@ -52,11 +52,15 @@ if (!only && !existsSync(done)) {
   }
   writeFileSync(done, "");
 }
+// the oak table's texture: colour, bumps, shine
+const OAK = { diff: "Diffuse", nor: "nor_gl", rough: "Rough" }, oak = (k) => `public/textures/oak_veneer_01_${k}.jpg`;
+if (!only && Object.keys(OAK).some((k) => !existsSync(oak(k)))) { const f = await api("oak_veneer_01"); for (const [k, n] of Object.entries(OAK)) { const j = f[n]["2k"].jpg; await get(j.url, oak(k), "md5", j.md5); } }
 if (!only && !existsSync("public/hdri/lythwood_room.hdr")) { const h = (await api("lythwood_room")).hdri["2k"].hdr; await get(h.url, "public/hdri/lythwood_room.hdr", "md5", h.md5); }
 await get("https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/MuseScore_General.sf3", "downloads/MuseScore_General.sf3", "sha256", "5b85b6c2c61d10b2b91cddd41efcce7b25cd31c8271d511c73afafbef20b6fa3");
 await get("https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en.bin", "downloads/ggml-base.en.bin", "sha256", "a03779c86df3323075f5e796cb2ce5029f00ec8869eee3fdfb897afe36c6d002");
 line(existsSync(done), "3D chess set", "npm run setup");
 line(existsSync("public/hdri/lythwood_room.hdr"), "lighting (HDRI)", "npm run setup");
+line(Object.keys(OAK).every((k) => existsSync(oak(k))), "oak table texture", "npm run setup");
 line(existsSync("downloads/MuseScore_General.sf3"), "soundfont for the music", "npm run setup");
 line(existsSync("downloads/ggml-base.en.bin"), "whisper model for the voice check", "npm run setup");
 line(existsSync("public/sfx") && readdirSync("public/sfx").length >= 11, "sound effects", "npm run sfx   (once, with your key; a few hundred ElevenLabs credits)");

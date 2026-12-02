@@ -39,7 +39,7 @@ const same = (t, g, what) => {
   const diff = [...new Set([...Object.keys(want), ...Object.keys(got)])].filter((k) => want[k] !== got[k]);
   ok(!diff.length, `${what} at ${t.toFixed(2)}s: ${diff.map((k) => `${k} is ${got[k] ?? "empty"}, should be ${want[k] ?? "empty"}`).join("; ")}`);
 };
-const line = script.line.split(" "), fens = [new Chess()];
+const line = script.line.split(" "), fens = [new Chess(script.fen)];
 for (const san of line) { const g = new Chess(fens.at(-1).fen()); g.move(san); fens.push(g); }
 same(0, fens[script.hookPly ?? 0], "opening frame");
 for (const m of tl.moves) {
@@ -51,7 +51,8 @@ for (const m of tl.moves) {
 for (const r of tl.rewinds) same(r.t1 + 0.01, fens[0], "after the rewind");
 // 2. every arrow and mark is true on the board at that moment
 for (const a of tl.arrows) {
-  const ply = tl.moves.filter((m) => m.t0 < a.t0 && !tl.rewinds.some((r) => r.t0 > m.t0 && r.t0 < a.t0)).at(-1)?.ply ?? -1;
+  const rewound = tl.rewinds.some((r) => r.t0 < a.t0); // before the rewind, the board shows the script's first position
+  const ply = tl.moves.filter((m) => m.t0 < a.t0 && !tl.rewinds.some((r) => r.t0 > m.t0 && r.t0 < a.t0)).at(-1)?.ply ?? (rewound ? -1 : (script.hookPly ?? 0) - 1);
   const g = fens[ply + 1], p = g.get(a.from);
   ok(p, `arrow ${a.from}-${a.to} starts on an empty square`);
 }
@@ -88,6 +89,7 @@ if (existsSync(capFile)) {
   const text = readFileSync(capFile, "utf8");
   const SAN = "(?:O-O(?:-O)?|[KQRBN]?[a-h]?[1-8]?x?[a-h][1-8](?:=[QRBN])?)";
   let played = [], count = 0, full = false;
+  const f0 = new Chess(script.fen), BASE = (Number(f0.fen().split(" ")[5]) - 1) * 2 + (f0.turn() === "b" ? 1 : 0);
   const bare = (x) => x.replace(/[+#!?]/g, "");
   const put = (ply, san) => {
     // a game written out from move 1 must be this game; a later start ("If 10...Ke8") may be a side line
@@ -95,12 +97,12 @@ if (existsSync(capFile)) {
     else if (played.length !== ply) full = false;
     if (full) ok(bare(san) === bare(line[ply] ?? ""), `captions: move ${Math.floor(ply / 2) + 1} is written ${san}, the game has ${line[ply]}`);
     if (played.length !== ply) played = line.slice(0, ply);
-    const g = new Chess();
+    const g = new Chess(script.fen);
     for (const m of played) g.move(m);
     try { played = [...played, g.move(san).san]; count++; } catch { ok(false, `captions: ${san} isn't legal at ${Math.floor(ply / 2) + 1}${ply % 2 ? "..." : "."}`); }
   };
   for (const m of text.matchAll(new RegExp(`(\\d+)\\.(\\.\\.)?\\s*(${SAN})[+#]?[!?]*(?:[ ]+(${SAN})[+#]?[!?]*(?![\\w]))?`, "g"))) {
-    const n = (Number(m[1]) - 1) * 2 + (m[2] ? 1 : 0);
+    const n = (Number(m[1]) - 1) * 2 + (m[2] ? 1 : 0) - BASE; // plies after the script's first position
     put(n, m[3]);
     if (m[4] && !m[2]) put(n + 1, m[4]);
   }

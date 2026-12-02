@@ -20,12 +20,18 @@ Needed: black on dark 50, black on light 90, white on light 45, white on dark 70
   piece that's moving.
 - Knights are turned to show their profile: straight on or from behind they read as blobs.
 
-**Camera:** long lens (22°), elevation 53 to 55°, azimuth ±3°, whole board always in view (`d` 30 to 33, written for a
-30° lens and converted). A slow 2 to 5% push while a shot holds. It arrives 0.5 s before the move. Bigger angles crop
-the corner files and tilt the name on the edge.
+**Camera:** long lens (22°), elevation 58 to 62°, azimuth about ±5° (180° more from Black's side). Each beat gets its
+own shot, framed by `autoShots()` in `src/anim.ts`: close on the squares that beat is about (`d` 21 to 26, the pieces read
+big on a phone), the whole board (`d` 31) for overviews and puzzles. The board's far edge is solved to sit just under the
+captions (lower when the action is on the far two ranks, so the pieces' heads have room); the near side may run off the
+bottom, but nothing the beat is about goes under the apps' buttons. `d` is written for a 30° lens and converted. A slow
+2 to 5% push while a shot holds; it arrives 0.5 s before the move. Usually leave `cam` out of scripts.
 
-**Board:** site colours, flat satin squares, coordinates inside the squares, a thin glowing line around them, slate frame
-with 45° edges so the name on the front faces the camera. Table: dark radial gradient with the brand's glow.
+**Board and table:** a pale oak table (Poly Haven's oak veneer, desaturated in the shader so captions sit calmly on it),
+a slate frame with the coordinates and the brand's site printed on its top (a canvas texture, so the print is lit like the
+frame: a flat sticker that ignores the light looks fake), a thin inlay line, satin squares with a faint print grain.
+From Black's side the print is generated for Black (files H to A, ranks 8 to 1).
 
-**Overlay:** everything readable is HTML/SVG over the canvas (crisp). Captions are phrases of up to 28 characters in a
-fixed-size bubble, two lines at most, words brightening as they're spoken. Squares and key words are coloured.
+**Overlay:** everything readable is HTML/SVG over the canvas (crisp). Captions are phrases of up to 24 characters, each
+word on its own dark tile, the whole phrase at once, the key word on a coloured tile (good, bad, gold), squares in the
+square colour. Stamps are a tilted tile. Puzzles get a "YOUR TURN" tile and a ring timer.

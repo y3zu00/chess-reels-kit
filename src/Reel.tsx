@@ -64,6 +64,7 @@ const Soundtrack: React.FC<{ anim: Anim; fps: number }> = React.memo(({ anim, fp
   for (const a of tl.arrows) fx("tick", a.t0 + 0.1, 0.22);
   for (const m of tl.marks) m.squares.forEach((_, i) => fx("tick", m.t0 + i * 0.13 + 0.05, 0.2));
   for (const p of phrases(anim)) if (p.stamp) fx("whoosh", p.t0 - 0.12, 0.22);
+  for (const c of tl.countdowns ?? []) for (let k = 0; k < Math.round(c.t1 - c.t0); k++) fx("tick", c.t0 + k + 0.02, 0.5);
   if (anim.mate) { fx("topple", anim.toppleAt + 0.6, 0.4); }
   // music: under the narration, a little up between lines, a held breath before the checkmate, then out
   const last = tl.duration;

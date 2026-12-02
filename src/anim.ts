@@ -11,7 +11,24 @@ export const world = (s: string | Sq): [number, number] => { const [f, r] = type
 export const FOV = 22; // a longer lens: the near squares don't dwarf the far ones
 const LONG = Math.tan((30 * Math.PI) / 360) / Math.tan((FOV * Math.PI) / 360); // the shots' distances are written for a 30 degree lens
 export const ASPECT = 9 / 16;
-export const SCREEN_LIFT = -0.018; // the board fills the middle: the coach speaks above it, the apps' buttons sit over the table below it
+export const SCREEN_LIFT = -0.018; // the board fills the middle: the captions sit above it, the apps' buttons sit over the table below it
+
+/** the camera for a shot: it looks at a point on the board from az/el degrees, d away (in 30-degree-lens units) */
+export const orbit = (target: [number, number, number], az: number, el: number, d: number): [number, number, number] => {
+  const [a, e, D] = [(az * Math.PI) / 180, (el * Math.PI) / 180, d * LONG];
+  return [target[0] + D * Math.sin(a) * Math.cos(e), target[1] + D * Math.sin(e), target[2] + D * Math.cos(a) * Math.cos(e)];
+};
+/** how far down the 1920-high frame a point lands */
+export const screenY = (p: [number, number, number], pos: [number, number, number], target: [number, number, number]) => {
+  const f = [target[0] - pos[0], target[1] - pos[1], target[2] - pos[2]], fl = Math.hypot(...f);
+  f.forEach((v, i) => (f[i] = v / fl));
+  const r = [-f[2], 0, f[0]], rl = Math.hypot(...r); r.forEach((v, i) => (r[i] = v / rl));
+  const u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
+  const q = [p[0] - pos[0], p[1] - pos[1], p[2] - pos[2]], dot = (a: number[]) => a[0] * q[0] + a[1] * q[1] + a[2] * q[2];
+  return ((1 - dot(u) / (dot(f) * Math.tan((FOV * Math.PI) / 360))) / 2) * 1920 - 1920 * SCREEN_LIFT;
+};
+export const EDGE = 4.68; // the board's outer edge, from its centre
+const FAR_Y = 425, LOW_Y = 1540; // the board's far edge sits just under the captions; nothing that matters goes under the apps' buttons at the bottom
 
 type Pose = { x: number; y: number; z: number; rx: number; rz: number; ry: number; s: number };
 type Seg = { t0: number; t1: number; at: (k: number, t: number) => Pose };
@@ -114,7 +131,14 @@ export class Anim {
       const dx = q.x - a.x, dz = q.z - a.z, along = clamp(dx * ux + dz * uz, 0, L);
       return Math.hypot(dx - ux * along, dz - uz * along);
     }));
-    const [ux, uz] = ([[0, -1], [1, 0], [-1, 0], [0, 1]] as [number, number][]).reduce((m, c) => (room(...c) > room(...m) + 1e-6 ? c : m));
+    // the best way down: clear of other pieces, on the board, and not straight away from the camera (lying that way, it looks like it's standing)
+    const near = this.tl.side === "b" ? -1 : 1, D = Math.SQRT1_2;
+    const ways = ([[0, -1], [1, 0], [-1, 0], [0, 1], [D, D], [D, -D], [-D, D], [-D, -D]] as [number, number][]).filter((c) => room(...c) > 0.62);
+    const score = ([x, z]: [number, number]) => {
+      const onBoard = Math.max(Math.abs(a.x + x * L), Math.abs(a.z + z * L)) < 3.9;
+      return Math.min(room(x, z), 1.4) + (onBoard ? 1 : 0) - (z * near < -0.9 ? 0.6 : 0) + (x && z ? 0.15 : 0);
+    };
+    const [ux, uz] = ways.length ? ways.reduce((m, c) => (score(c) > score(m) + 1e-6 ? c : m)) : [0, -1];
     this.toppleRoom = room(ux, uz);
     this.segs[id].push({ t0, t1: t0 + 1.0, at: (u) => {
       const hit = 0.62;
@@ -203,7 +227,7 @@ export class Anim {
       const k = smooth((t - start) / v.ease);
       cur = { ...v, x: lerp(cur.x, v.x, k), z: lerp(cur.z, v.z, k), y: lerp(cur.y, v.y, k), az: lerp(cur.az, v.az, k), el: lerp(cur.el, v.el, k), d: lerp(cur.d, v.d, k) };
     }
-    const az = ((cur.az + 0.7 * Math.sin(t * 0.42)) * Math.PI) / 180;
+    const az = ((cur.az + 0.7 * Math.sin(t * 0.42) + (this.tl.side === "b" ? 180 : 0)) * Math.PI) / 180;
     const el = ((cur.el + 0.5 * Math.sin(t * 0.31 + 1)) * Math.PI) / 180;
     let d = cur.d * LONG * (1 - 0.012 * Math.sin(t * 0.37));
     let sx = 0, sy = 0;
@@ -213,26 +237,47 @@ export class Anim {
       d *= 1 - 0.03 * Math.exp(-u * 5) * Math.sin(Math.min(u * 9, Math.PI));
     }
     const target: [number, number, number] = [cur.x + sx, cur.y + sy, cur.z];
-    const pos: [number, number, number] = [target[0] + d * Math.sin(az) * Math.cos(el), target[1] + d * Math.sin(el), target[2] + d * Math.cos(az) * Math.cos(el)];
+    const pos: [number, number, number] = [target[0] + d * Math.sin(az) * Math.cos(el), target[1] + d * Math.sin(el), target[2] + d * Math.cos(az) * Math.cos(el)]; // = orbit()
     return { pos, target };
   }
 
   private cached?: { t: number; x: number; y: number; z: number; az: number; el: number; d: number; ease: number; push: number }[];
+  /** One shot per beat: close on the squares the beat is about (the pieces read big on a phone), the whole board when it's about the whole board.
+   *  The board's far edge sits just under the captions, like a page under its heading; the near side may run off the bottom. */
   private autoShots() {
     if (this.cached) return this.cached;
-    const azs = [-3, 3, -2.5, 3, -3, 2.5, -3, 3]; // gentle: the name on the board's edge stays readable
-    let prev = { x: 0, y: 0.2, z: 0, az: 0, el: 54, d: 31, ease: 1, push: 0 };
+    const near = this.tl.side === "b" ? -1 : 1, flip = near < 0 ? 180 : 0; // which way is towards the camera
+    const azs = [-5, 4.5, -4, 5, -4.5, 4, -5, 4.5];
+    const across = (d: number) => 0.3014 * d; // squares visible across the frame at a distance d
+    const solve = (f: (z: number) => number, want: number) => { // the target depth that puts a point at a height on screen
+      let [lo, hi] = [-6, 6];
+      const up = f(hi) > f(lo);
+      for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if ((f(m) < want) === up) lo = m; else hi = m; }
+      return (lo + hi) / 2;
+    };
+    const frame = (cx: number, zs: number[], d: number, az: number, el: number) => {
+      const lim = Math.max(0, EDGE - across(d) / 2 + (d < 28 ? 0.3 : 0)); // never much table beside the board
+      const x = clamp(cx, -lim, lim), y = (pt: number, z: number) => { const tg: [number, number, number] = [x, 0.2, z]; return screenY([x, 0, pt], orbit(tg, az + flip, el, d), tg); };
+      const deep = zs.some((q) => -near * q > 2.4); // action on the far two ranks: room for the pieces' heads under the captions
+      let z = solve((z) => y(-near * EDGE, z), FAR_Y + (deep ? 130 : 0));
+      const front = near > 0 ? Math.max(...zs) + 0.8 : Math.min(...zs) - 0.8;
+      if (zs.length && y(front, z) > LOW_Y) z = solve((z) => y(front, z), LOW_Y);
+      return { x, z };
+    };
+    let prev = { x: 0, y: 0.2, z: 0, az: 0, el: 60, d: 31, ease: 1, push: 0 };
     return (this.cached = this.tl.shots.map((s, i) => {
       let { x, z, d } = prev;
-      if (s.involved.length) {
-        const p = s.involved.map(world);
+      const az = s.az ?? azs[i % azs.length];
+      let el = s.el ?? prev.el;
+      if (s.involved.length || s.focus) {
+        const p = s.focus && s.focus !== "center" ? [world(s.focus)] : s.involved.map(world);
         const xs = p.map((q) => q[0]), zs = p.map((q) => q[1]);
         const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
-        x = clamp(((x0 + x1) / 2) * 0.05, -0.08, 0.08); z = clamp(0.3 + ((z0 + z1) / 2) * 0.12, 0, 0.6);
-        d = clamp(Math.max((x1 - x0 + 6.8) / 0.3014, (z1 - z0 + 6) / 0.42), 30.2, 31);
+        d = s.focus === "center" ? s.d ?? 31 : s.d ?? (s.focus ? 23 : clamp(Math.max(x1 - x0 + 3.4, (z1 - z0 + 2.6) * 0.62) / 0.3014, 21, 31));
+        el = s.el ?? (d < 26 ? 62 : 60);
+        ({ x, z } = s.focus === "center" ? frame(0, [], d, az, el) : frame((x0 + x1) / 2, zs, d, az, el));
       }
-      if (s.focus) { [x, z] = s.focus === "center" ? [0, 0.3] : world(s.focus); if (s.focus !== "center") { x *= 0.05; z = 0.3 + z * 0.2; } }
-      const shot = { t: s.t, x, y: 0.2, z, az: s.az ?? azs[i % azs.length], el: s.el ?? 54, d: s.d ?? d, ease: s.ease ?? 1.1, push: s.push ?? 0.025 };
+      const shot = { t: s.t, x, y: 0.2, z, az, el, d, ease: s.ease ?? 1.1, push: s.push ?? 0.025 };
       prev = shot;
       return shot;
     }));
