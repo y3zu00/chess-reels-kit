@@ -1,6 +1,7 @@
 # Credits
 
-- Chess set model, lighting and the oak table texture: [Poly Haven](https://polyhaven.com) (CC0)
+- Chess set, mantel clock, encyclopedia set and potted plant models, lighting and the walnut desk texture:
+  [Poly Haven](https://polyhaven.com) (CC0)
 - Music: Grieg, "In the Hall of the Mountain King" (public domain), played from the public-domain
   [Mutopia edition 1888](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1888) with
   [MuseScore General](https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/) (MIT); Mozart, Rondo alla Turca

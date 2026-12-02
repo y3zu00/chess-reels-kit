@@ -102,7 +102,8 @@ export class ChessScene {
   private async build(tl: Timeline, url: (p: string) => string, labelFont: string) {
     const tex = new THREE.TextureLoader(), gltf = new GLTFLoader(), hdr = new HDRLoader();
     const aniso = this.r.capabilities.getMaxAnisotropy();
-    const [env, set, logo] = await Promise.all([hdr.loadAsync(url("hdri/lythwood_room.hdr")), gltf.loadAsync(url("models/chess_set/chess_set.gltf")), tex.loadAsync(url(brand.logo))]);
+    const [env, set, logo, clock, books, plant] = await Promise.all([hdr.loadAsync(url("hdri/lythwood_room.hdr")), gltf.loadAsync(url("models/chess_set/chess_set.gltf")), tex.loadAsync(url(brand.logo)),
+      ...["mantel_clock_01", "book_encyclopedia_set_01", "potted_plant_02"].map((m) => gltf.loadAsync(url(`models/${m}/${m}.gltf`)))] as const);
 
     env.mapping = THREE.EquirectangularReflectionMapping;
     const pm = new THREE.PMREMGenerator(this.r);
@@ -112,7 +113,7 @@ export class ChessScene {
     this.scene.background = lin("#0b0e12");
 
     // ---- lights: jittered per sample in render()
-    for (const [l, size, ext] of [[this.key, 2048, 8.5], [this.dome, 1024, 13]] as const) {
+    for (const [l, size, ext] of [[this.key, 2048, 12], [this.dome, 1024, 14]] as const) {
       l.castShadow = true; l.shadow.mapSize.set(size, size);
       Object.assign(l.shadow.camera, { left: -ext, right: ext, top: ext, bottom: -ext, near: 1, far: 70 });
       l.shadow.bias = -0.0004; l.shadow.normalBias = 0.02; l.shadow.radius = 1;
@@ -122,16 +123,36 @@ export class ChessScene {
     rim.position.set(7, 7, -16);
     this.scene.add(rim, rim.target);
 
-    // ---- a light oak table, varnished
-    const [oak, oakN, oakR] = await Promise.all(["diff", "nor", "rough"].map((k) => tex.loadAsync(url(`textures/oak_veneer_01_${k}.jpg`))));
-    for (const t of [oak, oakN, oakR]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(60 / 24, 60 / 24); t.anisotropy = aniso; t.rotation = Math.PI / 2; }
-    oak.colorSpace = THREE.SRGBColorSpace;
-    const table = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshPhysicalMaterial({ map: oak, normalMap: oakN, normalScale: new THREE.Vector2(0.5, 0.5), roughnessMap: oakR, roughness: 0.9, color: lin("#fff8ee"), clearcoat: 0.35, clearcoatRoughness: 0.32, envMapIntensity: 0.55, specularIntensity: 0.45 }));
-    // a paler, calmer oak than the photo: captions sit over it
-    (table.material as THREE.MeshPhysicalMaterial).onBeforeCompile = (sh) => {
-      sh.fragmentShader = sh.fragmentShader.replace("#include <map_fragment>", `#include <map_fragment>
-        { float l = dot(diffuseColor.rgb, vec3(.2126,.7152,.0722)); diffuseColor.rgb = mix(vec3(l), diffuseColor.rgb, .42); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.5) * vec3(1.,.95,.88), .3); }`);
+    // ---- the studio light: a soft pool on the board that falls off towards the edges of the desk, on the desk and everything on it
+    const near = tl.side === "b" ? -1 : 1;
+    const pool = (m: THREE.Material, grade = "") => {
+      m.onBeforeCompile = (sh) => {
+        sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec2 vPool;")
+          .replace("#include <begin_vertex>", "#include <begin_vertex>\nvPool = (modelMatrix * vec4(transformed, 1.)).xz;");
+        sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec2 vPool;").replace("#include <map_fragment>", `#include <map_fragment>
+          { ${grade} diffuseColor.rgb *= mix(1., .42, smoothstep(5., 11.5, length(vPool - vec2(0., ${(0.6 * near).toFixed(2)})))); }`);
+      };
+      m.customProgramCacheKey = () => (grade ? "pool-graded" : "pool");
     };
+
+    // ---- a lacquered walnut desk (the raw veneer photo, oiled: warmer, deeper, a little more grain)
+    const [wood, woodN, woodR] = await Promise.all(["diff", "nor", "rough"].map((k) => tex.loadAsync(url(`textures/walnut_veneer_02_${k}.jpg`))));
+    for (const t of [wood, woodN, woodR]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(60 / 22, 60 / 22); t.anisotropy = aniso; }
+    wood.colorSpace = THREE.SRGBColorSpace;
+    const table = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshPhysicalMaterial({ map: wood, normalMap: woodN, normalScale: new THREE.Vector2(0.45, 0.45), roughnessMap: woodR, roughness: 0.85, clearcoat: 0.55, clearcoatRoughness: 0.22, envMapIntensity: 0.6, specularIntensity: 0.45 }));
+    pool(table.material, "vec3 c = diffuseColor.rgb; float l = dot(c, vec3(.2126,.7152,.0722)); diffuseColor.rgb = mix(vec3(l), c, 1.1) * vec3(.8, .56, .4);");
+
+    // ---- on the desk, behind the board (behind it from whichever side is playing), soft in the depth of field
+    const prop = (g: { scene: THREE.Object3D }, x: number, z: number, ry: number, s = 1) => {
+      const o = g.scene;
+      o.scale.setScalar(SCALE * 0.95 * s); o.rotation.y = ry + (near < 0 ? Math.PI : 0); o.position.set(x * near, -H, z * near);
+      o.traverse((c) => { const m = c as THREE.Mesh; if (!m.isMesh) return; m.castShadow = m.receiveShadow = true; for (const mat of [m.material].flat()) pool(mat); });
+      this.scene.add(o);
+    };
+    // in the top corners, so the captions sit over plain wood
+    prop(clock, -5.0, -6.7, 0.25, 0.8);
+    prop(books, 3.1, -6.9, -0.3);
+    prop(plant, 7.6, -9.6, 0.4, 0.6);
     table.rotation.x = -Math.PI / 2; table.position.y = -H; table.receiveShadow = true;
     this.scene.add(table);
 
