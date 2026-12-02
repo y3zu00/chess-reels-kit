@@ -28,7 +28,8 @@ bottom, but nothing the beat is about goes under the apps' buttons. `d` is writt
 2 to 5% push while a shot holds; it arrives 0.5 s before the move. Usually leave `cam` out of scripts.
 
 **Board and table:** a pale oak table (Poly Haven's oak veneer, desaturated in the shader so captions sit calmly on it),
-a slate frame with the coordinates and the brand's site printed on its top (a canvas texture, so the print is lit like the
+a thick slate board (`H` 0.7) whose edges slope down at 45° in a lighter shade (`CHAMFER`), with the coordinates and
+the brand's site printed on its top (a canvas texture, so the print is lit like the
 frame: a flat sticker that ignores the light looks fake), a thin inlay line, satin squares with a faint print grain.
 From Black's side the print is generated for Black (files H to A, ranks 8 to 1).
 

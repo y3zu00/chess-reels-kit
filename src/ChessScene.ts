@@ -27,8 +27,9 @@ const lin = (hex: string) => new THREE.Color(hex);
 const halton = (i: number, b: number) => { let f = 1, r = 0; for (; i > 0; i = Math.floor(i / b)) { f /= b; r += f * (i % b); } return r; };
 const rnd = (n: number) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
-/** the board: H thick, EDGE from the centre to the outside of its frame (a square is 1) */
-const H = 0.42, EDGE = 4.68, BEVEL = 0.05, BORDER = [4.05, EDGE - BEVEL];
+/** the board: H thick, EDGE from the centre to the outside of its printed top (a square is 1), then a 45-degree CHAMFER
+ *  down and out to its sides */
+const H = 0.7, EDGE = 4.68, BEVEL = 0.05, CHAMFER = 0.3, BORDER = [4.05, EDGE - BEVEL];
 const NODE: Record<string, string> = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen", k: "king" };
 
 export class ChessScene {
@@ -138,12 +139,18 @@ export class ChessScene {
     const shape = new THREE.Shape(), E = EDGE - BEVEL, R = 0.16;
     shape.moveTo(-E + R, -E); shape.lineTo(E - R, -E); shape.quadraticCurveTo(E, -E, E, -E + R); shape.lineTo(E, E - R); shape.quadraticCurveTo(E, E, E - R, E);
     shape.lineTo(-E + R, E); shape.quadraticCurveTo(-E, E, -E, E - R); shape.lineTo(-E, -E + R); shape.quadraticCurveTo(-E, -E, -E + R, -E);
-    const slab = new THREE.ExtrudeGeometry(shape, { depth: H - 2 * BEVEL, bevelEnabled: true, bevelThickness: BEVEL, bevelSize: BEVEL, bevelSegments: 4, curveSegments: 12 });
+    // the top is the shape; a straight bevel makes the angled edge, then the sides go down (the lower bevel is under the table)
+    const slab = new THREE.ExtrudeGeometry(shape, { depth: H - CHAMFER, bevelEnabled: true, bevelThickness: CHAMFER, bevelSize: CHAMFER, bevelSegments: 1, curveSegments: 12 });
+    { // the angled edge a shade lighter than the sides, so it reads as an edge
+      const n = slab.getAttribute("normal"), col = new Float32Array(n.count * 3);
+      for (let i = 0; i < n.count; i++) { const z = Math.abs(n.getZ(i)), k = z > 0.99 ? 1 : z > 0.3 ? 2.3 : 0.75; col.set([k, k, k], i * 3); }
+      slab.setAttribute("color", new THREE.BufferAttribute(col, 3));
+    }
     const print = this.framePrint(logo.image as HTMLImageElement, labelFont);
     print.anisotropy = aniso; print.repeat.set(1 / (2 * EDGE), 1 / (2 * EDGE)); print.offset.set(0.5, 0.5);
     const slate = { color: lin(BRAND.frame), roughness: 0.5, clearcoat: 0.55, clearcoatRoughness: 0.28, envMapIntensity: 0.5, specularIntensity: 0.5 };
-    const frame = new THREE.Mesh(slab, [new THREE.MeshPhysicalMaterial({ ...slate, color: lin("#ffffff"), map: print }), new THREE.MeshPhysicalMaterial(slate)]);
-    frame.rotation.x = -Math.PI / 2; frame.position.y = -H + BEVEL - 0.0015; frame.castShadow = frame.receiveShadow = true;
+    const frame = new THREE.Mesh(slab, [new THREE.MeshPhysicalMaterial({ ...slate, color: lin("#ffffff"), map: print }), new THREE.MeshPhysicalMaterial({ ...slate, vertexColors: true })]);
+    frame.rotation.x = -Math.PI / 2; frame.position.y = -H - 0.0015; frame.castShadow = frame.receiveShadow = true;
     this.scene.add(frame);
     const inlay = new THREE.Mesh(new THREE.PlaneGeometry(8.1, 8.1), new THREE.MeshPhysicalMaterial({ color: lin(BRAND.glow), emissive: lin(BRAND.glow), emissiveIntensity: 0.18, roughness: 0.35, clearcoat: 0.6, envMapIntensity: 0.6 }));
     inlay.rotation.x = -Math.PI / 2; inlay.position.y = -0.0008; inlay.receiveShadow = true;
