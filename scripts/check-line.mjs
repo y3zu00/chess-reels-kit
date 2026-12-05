@@ -1,5 +1,5 @@
 // Checks an opening script's chess before anything is rendered: every move is legal, and Stockfish's view of each one.
-// usage: node scripts/check-line.mjs "e4 e5 Nf3 ..." [depth]
+// usage: node scripts/check-line.mjs "e4 e5 Nf3 ..." [depth] [--fen "<FEN>"]   (--fen: a puzzle that starts from that position)
 import { Chess } from "chess.js";
 import { spawn } from "node:child_process";
 
@@ -40,20 +40,22 @@ const fmt = (l, turn) => {
   return l.kind === "mate" ? `#${v}` : (v / 100).toFixed(2);
 };
 
-const line = process.argv[2].split(/\s+/);
-const depth = Number(process.argv[3] ?? 20);
+const args = process.argv.slice(2), f = args.indexOf("--fen"), fen = f >= 0 ? args.splice(f, 2)[1] : undefined;
+if (!args[0]) throw new Error('usage: node scripts/check-line.mjs "e4 e5 Nf3 ..." [depth] [--fen "<FEN>"]');
+const line = args[0].trim().split(/\s+/);
+const depth = Number(args[1] ?? 20);
 send("uci");
-const game = new Chess();
+const game = new Chess(fen);
 let before = await evaluate(game.fen(), depth);
-for (const [i, san] of line.entries()) {
-  const turn = game.turn();
+for (const san of line) {
+  const turn = game.turn(), n = game.moveNumber();
   const best = before["1"]?.pv[0];
   const legal = game.moves().length;
   const m = game.move(san); // throws on an illegal move
   const over = game.isGameOver();
   const after = over ? {} : await evaluate(game.fen(), depth);
   console.log(
-    `${Math.floor(i / 2) + 1}${turn === "w" ? "." : "..."}${m.san}`.padEnd(10),
+    `${n}${turn === "w" ? "." : "..."}${m.san}`.padEnd(10),
     `legal=${legal}`.padEnd(10),
     `engine best=${best}`.padEnd(20),
     `played=${m.from}${m.to}`.padEnd(14),

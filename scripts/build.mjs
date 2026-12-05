@@ -19,6 +19,21 @@ const fail = (m) => { throw new Error(`${id}: ${m}`); };
 const norm = (w) => w.toLowerCase().replace(/[^\p{L}\p{N}+#-]/gu, "").replace(/[+#]$/, "");
 const sq = (s) => [s.charCodeAt(0) - 97, Number(s[1]) - 1];
 
+// ---- the script's fields, checked before any voice is made (a typo here would otherwise only show up as a broken render)
+const one = (v, allowed, what) => { if (v !== undefined && !allowed.includes(v)) fail(`${what} is ${allowed.map((x) => `"${x}"`).join(" or ")}, not "${v}"`); };
+one(script.format, ["coach", "duel"], "format");
+one(script.side, ["w", "b"], "side");
+one(script.music, ["mountain-king", "turca"], "music");
+for (const [i, b] of script.beats.entries()) {
+  one(b.mood, Object.keys(JSON.parse(readFileSync("brand.json", "utf8")).moods), `beat ${i}: mood`);
+  one(b.stampTone, ["good", "bad"], `beat ${i}: stampTone`);
+  for (const m of b.moves ?? []) one(m.badge, ["??", "!!", "!", "?"], `beat ${i}: badge`);
+  for (const a of b.arrows ?? []) one(a.tone, ["white", "black", "danger"], `beat ${i}: arrow tone`);
+  for (const [w, h] of Object.entries(b.hot ?? {})) one(h, ["good", "bad", "gold"], `beat ${i}: hot "${w}"`);
+  if (b.grey && !b.greyEnd) fail(`beat ${i}: grey needs a greyEnd word`);
+  for (const w of (b.show ?? b.say).split(" ")) if (w.length > 24) fail(`beat ${i}: "${w}" is too long for a caption line`);
+}
+
 // ---- chess: every ply of the line, with stable piece ids ("wNb1" = the piece that started on b1)
 const game = new Chess(script.fen); // a puzzle can start from any position
 const ids = {};
@@ -161,7 +176,7 @@ for (const [i, b] of script.beats.entries()) {
 if (ply !== plies.length) fail(`the beats stop at ply ${ply} of ${plies.length}`);
 const duration = round(t - GAP + (script.tail ?? TAIL));
 
-const tl = { id, title: script.title, duration, pieces, startState, beats, moves, arrows, marks, rewinds, shots, greys, ...(countdowns.length ? { countdowns } : {}), ...(script.side === "b" ? { side: "b" } : {}), ...(toppleAt ? { toppleAt } : {}) };
+const tl = { id, title: script.title, duration, pieces, startState, beats, moves, arrows, marks, rewinds, shots, greys, ...(countdowns.length ? { countdowns } : {}), ...(script.side === "b" ? { side: "b" } : {}), ...(script.format === "duel" ? { format: "duel" } : {}), ...(toppleAt ? { toppleAt } : {}) };
 if (dry) { mkdirSync("out/dry", { recursive: true }); writeFileSync(`out/dry/${id}.json`, JSON.stringify(tl)); console.log(`${id} (dry): about ${Math.round(duration)}s, ${moves.length} moves, ${beats.length} beats, ${script.beats.map((b) => b.say).join(" ").length} characters to speak`); process.exit(0); }
 mkdirSync("src/data", { recursive: true });
 writeFileSync(`src/data/${id}.json`, JSON.stringify(tl, null, 1));

@@ -7,15 +7,18 @@ description: Make a vertical 3D chess video (opening trap, queen sacrifice, chec
 
 One video is `openings/<id>.json` (script) and `openings/<id>.captions.txt` (post captions). The scripts do the rest.
 `openings/queen-blunder.json` is a complete, checked example: copy its shape. `openings/mate-in-two.json` is a puzzle
-with a "your turn" timer, and `openings/blackburne-trap.json` is filmed from Black's side.
+with a "your turn" timer, `openings/blackburne-trap.json` is filmed from Black's side, and
+`openings/fishing-pole-trap.json` is the second format, a duel.
 
 ## Steps
 
 1. **Pick the line.** A short forced finish (7 to 12 moves) with one shocking moment beats a deep theory line.
-   `npm run line -- "e4 c6 d4 …"` proves every move is legal and shows Stockfish's view. Read it: know which move is the
+   `npm run line -- "e4 c6 d4 …"` proves every move is legal and shows Stockfish's view (from a position: add
+   `--fen "<FEN>"`). Read it: know which move is the
    mistake, which replies are forced (`legal=1`), and what happens on every other reply. If the game is famous, confirm
    the players and year from two sources before saying them.
-2. **Write the script.** [references/script.md](references/script.md) (format and writing rules) and
+2. **Write the script.** Pick the format first: the coach (the default) or a duel ("you against him", word tiles, a wide
+   shot of the desk); [references/script.md](references/script.md) has both, the fields and the writing rules and
    [references/style.md](references/style.md) (what makes these work). Say every line aloud in your head: one idea each.
 3. **Write the post captions.** [references/posting.md](references/posting.md).
 4. **Check for free.** `npm run check -- <id>` must print `READY`: no key, no internet, no credits. It catches illegal
@@ -35,7 +38,8 @@ Rendering costs no agent usage at all, so spend yours on the writing:
    for a normal video.
 2. Do steps 1 to 4 yourself. They work inside Codex's sandbox.
 3. Steps 5 and 6 need the internet and a browser, which the sandbox blocks. Give the owner one line to paste into their
-   own terminal: `npm run draft -- <id>`, and once they like it `npm run video -- <id>`. Ask them to paste back only the
+   own terminal: `npm run draft -- <id>`, then `npm run stills -- <id> <seconds…>` for the sheet you look at, and once they
+   like it `npm run video -- <id>`. Ask them to paste back only the
    last line or a `FAIL` line.
 4. Don't run, watch or poll a render, don't print whole files, and look at one contact sheet, not single frames.
 

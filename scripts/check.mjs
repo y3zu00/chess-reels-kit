@@ -1,10 +1,12 @@
 // The free check: npm run check -- <id>. No key, no internet, no credits, a second or two.
 // Everything that can be wrong before the voice exists: the JSON, every move, every "at" word, arrows, marks, captions.
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const id = process.argv[2];
 if (!/^[a-z0-9-]+$/.test(id ?? "")) throw new Error("usage: npm run check -- <id>");
+// a fresh clone has no built videos yet: an empty list lets the app (and tsc) start
+if (!existsSync("src/data/index.ts")) { mkdirSync("src/data", { recursive: true }); writeFileSync("src/data/index.ts", 'import type { Timeline } from "../types";\nexport const timelines: Timeline[] = [];\n'); }
 for (const a of [["scripts/build.mjs", id, "--dry"], ["scripts/verify.mjs", id, "--dry"]]) {
   const r = spawnSync(process.execPath, a, { encoding: "utf8" });
   const err = r.stderr.match(/^\w*Error: .*$/m)?.[0] ?? r.stderr.trim();

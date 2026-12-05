@@ -3,8 +3,8 @@
 `verify` (runs inside `npm run video`, twice) covers:
 1. the 3D board equals the real position after every move and after the rewind, every piece at rest on a square
 2. nothing is still moving when the next thing starts; check and mate flags are right; the fallen king has room
-3. arrows start on a piece; after mate the marked squares are exactly the king's escape squares and all are covered
-4. the narration never overlaps; captions are in order
+3. arrows start on a piece; marks from the mating beat on are exactly the king's escape squares, and all are covered
+4. the narration never overlaps; captions are in order; every stamp shows as its own tile; every caption line fits
 5. every move written in the post captions is legal in that position; title lengths
 6. in the finished video: what's heard against the captions, the sync, loudness, and how clearly pieces read
 

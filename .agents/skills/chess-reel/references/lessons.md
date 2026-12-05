@@ -3,7 +3,7 @@
 | What went wrong | Fix |
 |---|---|
 | White specks all over | the dome light had highlights: diffuse only (look.md) |
-| Dark, moody, hard to see | measure contrast; bright board, plain background, outlined pieces |
+| Dark, moody, hard to see | measure contrast; a bright board under the light, a calm desk (props only in the corners), outlined pieces |
 | White pieces vanished on cream | outline, plus slightly darker cream |
 | The fallen king landed inside another piece | it picks the side with the most room, and verify measures it |
 | The move played before the camera got there | the camera leads by 0.5 s |
@@ -16,8 +16,11 @@
 | "??" sat between two pieces | pin it above the head of its own piece |
 | The thumbnail showed the first line faded | the hook's line is lit from the first frame |
 | The last line flashed back for a moment after the "your turn" timer | a line ends where a timer starts |
+| A rook's arrow down the whole file went under the word tiles | a duel steps back until the whole file fits |
+| The wide shot showed the desk's edge and a black void | the desk fades into a dark room far out |
+| A typo in a mood or a tone passed the check and crashed the render | the build checks every field before the voice is made |
+| A stamp passed the check but never showed | verify cuts the captions with the video's own code and looks for it |
 | Confetti shadows looked like dirt on the board | confetti casts no shadow |
-| Lines inside big letters | stroke overlapping glyph outlines only underneath the fill |
 | Outlines exploded across the screen | child mesh, no copied transform |
 | An emoji looked wrong | skip emoji; draw badges |
 | Name mispronounced | real spelling, then a `solo` take |

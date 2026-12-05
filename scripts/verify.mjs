@@ -13,6 +13,8 @@ if (!/^[a-z0-9-]+$/.test(id ?? "")) throw new Error("the id is lowercase letters
 const dir = mkdtempSync(join(tmpdir(), "chess-"));
 buildSync({ entryPoints: ["src/anim.ts"], bundle: true, format: "esm", outfile: `${dir}/anim.mjs`, logLevel: "error" });
 const { Anim } = await import(pathToFileURL(`${dir}/anim.mjs`));
+buildSync({ entryPoints: ["src/phrases.ts"], bundle: true, format: "esm", outfile: `${dir}/phrases.mjs`, logLevel: "error" });
+const { phrases, maxLine } = await import(pathToFileURL(`${dir}/phrases.mjs`)); // the captions exactly as the video cuts them
 const tl = JSON.parse(readFileSync(dry ? `out/dry/${id}.json` : `src/data/${id}.json`, "utf8"));
 const script = JSON.parse(readFileSync(`openings/${id}.json`, "utf8")), brand = JSON.parse(readFileSync("brand.json", "utf8"));
 const anim = new Anim(tl);
@@ -39,7 +41,7 @@ const same = (t, g, what) => {
   const diff = [...new Set([...Object.keys(want), ...Object.keys(got)])].filter((k) => want[k] !== got[k]);
   ok(!diff.length, `${what} at ${t.toFixed(2)}s: ${diff.map((k) => `${k} is ${got[k] ?? "empty"}, should be ${want[k] ?? "empty"}`).join("; ")}`);
 };
-const line = script.line.split(" "), fens = [new Chess(script.fen)];
+const line = script.line.trim().split(/\s+/), fens = [new Chess(script.fen)];
 for (const san of line) { const g = new Chess(fens.at(-1).fen()); g.move(san); fens.push(g); }
 same(0, fens[script.hookPly ?? 0], "opening frame");
 for (const m of tl.moves) {
@@ -56,7 +58,13 @@ for (const a of tl.arrows) {
   const g = fens[ply + 1], p = g.get(a.from);
   ok(p, `arrow ${a.from}-${a.to} starts on an empty square`);
 }
-if (anim.mate) for (const m of tl.marks) for (const s of m.squares) {
+// the captions: every stamp shows as its own big tile, and every line fits
+const captionLines = phrases(tl);
+for (const b of tl.beats) if (b.stamp) ok(captionLines.some((p) => p.stamp && p.beat.i === b.i), `beat ${b.i}: the stamp "${b.stamp}" never shows (it has to be a whole phrase, cut at . , ! or ?)`);
+for (const p of captionLines) { const s = p.words.map((w) => w.text).join(" "); ok(s.length <= maxLine(tl), `the caption "${s}" is too long for one line`); }
+// marks from the mating beat on are the king's escape squares
+const mateMarks = anim.mate ? tl.marks.filter((m) => m.beat >= anim.mate.beat) : [];
+if (anim.mate) for (const m of mateMarks) for (const s of m.squares) {
   const g = new Chess(fens.at(-1).fen());
   g.remove(anim.mate.king); // a line attack reaches the squares behind the king too
   const attackers = g.attackers(s, anim.mate.color);
@@ -71,7 +79,7 @@ if (anim.mate) {
     const p = fens.at(-1).get(c + n);
     if (!p || p.color === anim.mate.color) open.push(c + n);
   }
-  const marked = tl.marks.flatMap((m) => m.squares);
+  const marked = mateMarks.flatMap((m) => m.squares);
   if (marked.length) ok(open.sort().join() === [...marked].sort().join(), `escape squares are ${open}, the video marks ${marked}`);
   ok(anim.toppleRoom > 0.62, `the fallen king has only ${anim.toppleRoom.toFixed(2)} of room`);
 }
@@ -107,7 +115,8 @@ if (existsSync(capFile)) {
     if (m[4] && !m[2]) put(n + 1, m[4]);
   }
   ok(count > 0, "captions: no moves found to check");
-  for (const h of text.match(/TIKTOK\n(.+)/)?.slice(1) ?? []) ok(h.length <= 2200, "the TikTok caption is too long");
+  const tiktok = text.split("INSTAGRAM / FACEBOOK REELS")[0].replace(/^[\s\S]*?TIKTOK\n/, "").trim(); // the whole section, not just its first line
+  ok(tiktok.length <= 2200, `the TikTok caption is ${tiktok.length} characters (limit 2200)`);
   const yt = text.match(/YOUTUBE SHORTS TITLE\n(.+)/)?.[1] ?? "";
   ok(yt.length > 0 && yt.length <= 100, `the YouTube title is ${yt.length} characters (limit 100)`);
   console.log(`captions: ${count} written moves checked`);

@@ -3,8 +3,9 @@ import { loadFont } from "@remotion/google-fonts/Inter";
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AbsoluteFill, Sequence, cancelRender, continueRender, delayRender, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { Anim, ramp } from "./anim";
-import { ChessScene } from "./ChessScene";
-import { Badges, Captions, EndCard, phrases } from "./Overlay";
+import { BRAND, ChessScene } from "./ChessScene";
+import { Badges, Captions, EndCard } from "./Overlay";
+import { phrases } from "./phrases";
 import type { Timeline } from "./types";
 
 const inter = loadFont("normal", { weights: ["600", "700", "800", "900"], subsets: ["latin"] }); // the brand's font
@@ -38,7 +39,7 @@ export const Reel: React.FC<ReelProps> = ({ tl, samples }) => {
   }, [scene, t, samples, fps, handle]);
 
   return (
-    <AbsoluteFill style={{ backgroundColor: "#0f1216" }}>
+    <AbsoluteFill style={{ backgroundColor: BRAND.bg }}>
       <canvas ref={ref} width={width} height={height} style={{ width, height }} />
       <Captions anim={anim} t={t} font={inter.fontFamily} />
       <Badges anim={anim} t={t} width={width} height={height} font={inter.fontFamily} />
@@ -63,7 +64,7 @@ const Soundtrack: React.FC<{ anim: Anim; fps: number }> = React.memo(({ anim, fp
   for (const r of tl.rewinds) fx("rewind", r.t0, 0.28);
   for (const a of tl.arrows) fx("tick", a.t0 + 0.1, 0.22);
   for (const m of tl.marks) m.squares.forEach((_, i) => fx("tick", m.t0 + i * 0.13 + 0.05, 0.2));
-  for (const p of phrases(anim)) if (p.stamp) fx("whoosh", p.t0 - 0.12, 0.22);
+  for (const p of phrases(anim.tl)) if (p.stamp) fx("whoosh", p.t0 - 0.12, 0.22);
   for (const c of tl.countdowns ?? []) for (let k = 0; k < Math.round(c.t1 - c.t0); k++) fx("tick", c.t0 + k + 0.02, 0.5);
   if (anim.mate) { fx("topple", anim.toppleAt + 0.6, 0.4); }
   // music: under the narration, a little up between lines, a held breath before the checkmate, then out

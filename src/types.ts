@@ -12,7 +12,9 @@ export type Move = {
 export type Arrow = { from: string; to: string; tone: Tone; t0: number; t1: number; beat: number };
 export type Word = { text: string; key: string; t0: number; t1: number };
 export type Beat = { i: number; t0: number; t1: number; audio: string; words: Word[]; mood: Mood; hot: Record<string, Hot>; stamp?: string; stampTone?: "good" | "bad"; card?: boolean };
-export type Shot = { beat: number; t: number; involved: string[]; focus?: string; az?: number; el?: number; d?: number; ease?: number; push?: number };
+export type Shot = { beat: number; t: number; involved: string[]; focus?: string; az?: number; el?: number; d?: number; ease?: number; push?: number; wide?: boolean };
+/** how the video is told: "coach" (Coach Rep explains it in his speech bubble) or "duel" (you against him: word tiles, a wide shot of the desk to open and close) */
+export type Format = "coach" | "duel";
 export type Timeline = {
   id: string; title: string; duration: number;
   pieces: { id: string; type: string; color: Color; home: Sq }[];
@@ -25,6 +27,8 @@ export type Timeline = {
   toppleAt?: number;
   /** whose side of the board the camera is on (White's unless the script says "b") */
   side?: Color;
+  /** the format ("coach" when it's left out) */
+  format?: Format;
   /** "your turn" pauses: a timer counts down while the viewer looks for the move */
   countdowns?: { t0: number; t1: number }[];
 };

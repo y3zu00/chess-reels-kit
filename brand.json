@@ -30,6 +30,7 @@
     "bubble": "#232933",
     "bubbleEdge": "#3a4350",
     "bubbleInk": "#e6edf3",
+    "bubbleText": "#f8fafc",
     "hotGood": "#4ade80",
     "hotBad": "#ff6b62",
     "tile": "rgba(13,16,21,0.94)",
@@ -42,6 +43,13 @@
     "goldInk": "#2b1d04",
     "square": "#8ff0bd",
     "blunderBadge": "#b72830",
-    "confetti": ["#57e6a5", "#22c55e", "#eafff4", "#17a673", "#ffd16f"]
+    "badgeGood": ["#7dfbc0", "#17b47c"],
+    "badgeGoodInk": "#05261b",
+    "badgeGoodGlow": "#3ceb9b",
+    "confetti": ["#57e6a5", "#22c55e", "#eafff4", "#17a673", "#ffd16f"],
+    "card": ["#1d4a3c", "#14231f", "#11161b", "#0c0f13"],
+    "logoGlow": "#3ce69b",
+    "taglineInk": "#c9d4df",
+    "rimLight": "#c4ffe2"
   }
 }

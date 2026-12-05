@@ -9,9 +9,9 @@ This knight move is checkmate on move 7 ♟️
 2.Nf3 Nc6
 3.Bc4 Nd4
 4.Nxe5? Qg5
-5.Nxf7?? Qxg2
+5.Nxf7?? Qxg2!
 6.Rf1 Qxe4+
-7.Be2 Nf3#
+7.Be2?? Nf3#
 
 The bishop on e2 is pinned to the king, so nothing can take the knight.
 

@@ -4,49 +4,17 @@ import * as THREE from "three";
 import brand from "../brand.json";
 import { Anim, FOV, SCREEN_LIFT, clamp, ramp } from "./anim";
 import { BRAND } from "./ChessScene";
-import type { Beat, Hot, Mood, Word } from "./types";
+import { key, phrases, type Phrase } from "./phrases";
+import type { Hot, Mood } from "./types";
 
 const clampOpt = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 const HOT: Record<Hot, string> = { good: BRAND.hotGood, bad: BRAND.hotBad, gold: BRAND.gold };
 const MOOD = brand.moods as Record<Mood, { ring: string; label: string }>; // the coach's faces: ring colour and tag
-const key = (w: string) => w.toLowerCase().replace(/[^\p{L}\p{N}+#-]/gu, "").replace(/[+#]$/, "");
-
-export type Phrase = { words: Word[]; t0: number; t1: number; beat: Beat; stamp: boolean };
-/** what the coach says, a few words at a time: cut at punctuation, and in half when a piece is still too long to read at a glance */
-export const phrases = (anim: Anim): Phrase[] => {
-  const out: Phrase[] = [];
-  anim.tl.beats.forEach((beat) => {
-    if (beat.card) return;
-    const cut: Word[][] = [[]];
-    for (const w of beat.words) { cut.at(-1)!.push(w); if (/[.,!?…]$/.test(w.text)) cut.push([]); }
-    const len = (ws: Word[]) => ws.map((w) => w.text).join(" ").length;
-    const split = (ws: Word[]): Word[][] => {
-      if (len(ws) <= 28) return [ws];
-      // halves of about the same length, but a line doesn't end on a little word ("This knight move / is checkmate…")
-      const cost = (i: number) => Math.abs(len(ws.slice(0, i)) - len(ws.slice(i))) + (/^(a|an|the|is|to|on|of|in|at|and|but|or|with|your|his|her|its|so|if|that)$/i.test(ws[i - 1].text) ? 8 : 0);
-      let best = 1;
-      for (let i = 1; i < ws.length; i++) if (cost(i) < cost(best)) best = i;
-      return [...split(ws.slice(0, best)), ...split(ws.slice(best))];
-    };
-    // a lone word joins its neighbour: "Now, give up your queen!", "Queen a5, check"
-    const segs: Word[][] = [];
-    const text = (ws: Word[]) => ws.map((w) => w.text).join(" ");
-    for (const ws of cut.filter((c) => c.length)) {
-      const prev = segs.at(-1);
-      if (prev && /,$/.test(prev.at(-1)!.text) && (prev.length === 1 || ws.length === 1) && text(ws) !== beat.stamp && text([...prev, ...ws]).length <= 28) prev.push(...ws);
-      else segs.push(ws);
-    }
-    for (const ws of segs.flatMap(split)) out.push({ words: ws, t0: ws[0].t0 - 0.05, t1: 0, beat, stamp: beat.stamp === ws.map((w) => w.text).join(" ") });
-  });
-  if (out[0]) out[0].t0 = 0; // the hook is on screen from the first frame
-  const card = anim.tl.beats.find((b) => b.card)?.t0 ?? anim.tl.duration;
-  out.forEach((p, i) => { p.t1 = Math.min(out[i + 1]?.t0 ?? Infinity, card - 0.1); if (p.stamp) p.t1 = Math.min(p.t1, p.words.at(-1)!.t1 + 1.1); }); // each line stays up until the next one
-  for (const c of anim.tl.countdowns ?? []) for (const p of out) if (p.t0 < c.t0 && p.t1 > c.t0) p.t1 = c.t0; // ...or until a "your turn" timer, so it doesn't flash back after it
-  return out;
-};
+/** a brand colour ("#22c55e") as rgba, for glows */
+const rgba = (hex: string, a: number) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
 
 export const Captions: React.FC<{ anim: Anim; t: number; font: string }> = ({ anim, t, font }) => {
-  const all = React.useMemo(() => phrases(anim), [anim]);
+  const all = React.useMemo(() => phrases(anim.tl), [anim]);
   const cd = anim.tl.countdowns?.find((c) => t >= c.t0 && t < c.t1);
   const i = all.findIndex((q) => t >= q.t0 && t < q.t1), p = all[i];
   // when the bubble came up (after a gap, a stamp or the timer) and when his face last changed
@@ -55,7 +23,7 @@ export const Captions: React.FC<{ anim: Anim; t: number; font: string }> = ({ an
   while (face > up && all[face - 1].beat.mood === p.beat.mood) face--;
   return (
     <AbsoluteFill style={{ fontFamily: font }}>
-      {cd ? <Countdown t={t} c={cd} /> : p?.stamp ? <Stamp text={p.words.map((w) => w.text).join(" ").replace(/[.]$/, "")} u={t - p.t0} left={p.t1 - t} tone={p.beat.stampTone ?? "good"} /> : p ? <Coach mood={p.beat.mood} phrase={p} t={t} up={all[up].t0} face={face > up ? all[face].t0 : all[up].t0} /> : null}
+      {cd ? <Countdown t={t} c={cd} /> : p?.stamp ? <Stamp text={p.words.map((w) => w.text).join(" ").replace(/[.]$/, "")} u={t - p.t0} left={p.t1 - t} tone={p.beat.stampTone ?? "good"} /> : p && anim.tl.format === "duel" ? <Line phrase={p} t={t} /> : p ? <Coach mood={p.beat.mood} phrase={p} t={t} up={all[up].t0} face={face > up ? all[face].t0 : all[up].t0} /> : null}
     </AbsoluteFill>
   );
 };
@@ -81,7 +49,7 @@ const Coach: React.FC<{ mood: Mood; phrase: Phrase; t: number; up: number; face:
         {brand.coach}<span style={{ background: BRAND.bg, color: MOOD[mood].ring, borderRadius: 999, padding: "3px 18px 5px", fontSize: 27 }}>{MOOD[mood].label}</span>
       </div>
       <div style={{ height: 186, display: "flex", alignItems: "center" }}>
-        <div style={{ fontWeight: 800, fontSize: 74, lineHeight: 1.1, letterSpacing: "-0.035em", color: "#f8fafc", textWrap: "balance" }}>
+        <div style={{ fontWeight: 800, fontSize: 74, lineHeight: 1.1, letterSpacing: "-0.035em", color: BRAND.bubbleText, textWrap: "balance" }}>
           {phrase.words.map((w, i) => {
             const a = lit ? 1 : ramp(t, w.t0 - 0.06, w.t0 + 0.06), hot = phrase.beat.hot[key(w.text)], square = /^[a-h][1-8][.,!?]*$/.test(w.text);
             return <span key={i} style={{ display: "inline-block", whiteSpace: "pre", opacity: 0.3 + 0.7 * a, color: hot ? HOT[hot] : square ? BRAND.square : undefined, transform: `translateY(${(1 - a) * 5}px)` }}>{w.text.replace(/'/g, "’").replace(/[.]$/, "") + (i < phrase.words.length - 1 ? " " : "")}</span>;
@@ -113,6 +81,24 @@ const Avatar: React.FC<{ mood: Mood; size: number }> = ({ mood, size }) => {
   );
 };
 
+/** a duel's captions: a few words at a time, each word on its own tile; the word that matters is coloured */
+const Line: React.FC<{ phrase: Phrase; t: number }> = ({ phrase, t }) => {
+  const u = t - phrase.t0, a = phrase.t0 <= 0 ? 1 : ramp(u, 0, 0.07), s = phrase.t0 <= 0 ? 1 : interpolate(u, [0, 0.09, 0.16], [0.9, 1.03, 1], { ...clampOpt, easing: Easing.out(Easing.quad) });
+  return (
+    <div style={{ position: "absolute", top: TOP, left: 60, right: 60, display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "12px 10px", opacity: a, transform: `scale(${s})`, transformOrigin: "50% 40px" }}>
+      {phrase.words.map((w, i) => {
+        const hot = phrase.beat.hot[key(w.text)], square = /^[a-h][1-8][.,!?]*$/.test(w.text), c = BOX[hot ?? "plain"];
+        return (
+          <span key={i} style={{ display: "inline-block", whiteSpace: "pre", background: c.bg, color: !hot && square ? BRAND.square : c.ink, fontWeight: 800, fontSize: 62, lineHeight: 1, letterSpacing: "-0.025em",
+            padding: "10px 15px 14px", borderRadius: 10, boxShadow: "0 8px 22px rgba(10,14,18,0.25)" }}>
+            {w.text.replace(/'/g, "’").replace(/[.]$/, "")}
+          </span>
+        );
+      })}
+    </div>
+  );
+};
+
 /** "your turn": the clock runs while the viewer looks for the move */
 const Countdown: React.FC<{ t: number; c: { t0: number; t1: number } }> = ({ t, c }) => {
   const u = t - c.t0, left = c.t1 - t, n = Math.max(1, Math.ceil(left - 0.15)), a = ramp(u, 0, 0.15) * ramp(left, 0, 0.15);
@@ -121,10 +107,10 @@ const Countdown: React.FC<{ t: number; c: { t0: number; t1: number } }> = ({ t, 
     <div style={{ position: "absolute", top: TOP - 8, left: 0, right: 0, display: "flex", justifyContent: "center", alignItems: "center", gap: 22, opacity: a }}>
       <span style={{ background: BRAND.good, color: BRAND.goodInk, fontWeight: 900, fontSize: 76, lineHeight: 1, letterSpacing: "-0.03em", padding: "16px 28px 20px", borderRadius: 16, boxShadow: "0 10px 26px rgba(10,14,18,0.3)", transform: "rotate(-2deg)" }}>YOUR TURN</span>
       <svg width={132} height={132} viewBox="0 0 132 132" style={{ transform: `scale(${beat})`, filter: "drop-shadow(0 10px 20px rgba(10,14,18,0.3))" }}>
-        <circle cx={66} cy={66} r={62} fill="rgba(13,16,21,0.94)" />
+        <circle cx={66} cy={66} r={62} fill={BRAND.tile} />
         <circle cx={66} cy={66} r={R} fill="none" stroke="rgba(255,255,255,0.14)" strokeWidth={10} />
         <circle cx={66} cy={66} r={R} fill="none" stroke={BRAND.good} strokeWidth={10} strokeLinecap="round" strokeDasharray={`${C * frac} ${C}`} transform="rotate(-90 66 66)" />
-        <text x={66} y={68} textAnchor="middle" dominantBaseline="middle" fill="#f8fafc" fontWeight={900} fontSize={60}>{n}</text>
+        <text x={66} y={68} textAnchor="middle" dominantBaseline="middle" fill={BRAND.tileInk} fontWeight={900} fontSize={60}>{n}</text>
       </svg>
     </div>
   );
@@ -138,7 +124,7 @@ const Stamp: React.FC<{ text: string; u: number; left: number; tone: "good" | "b
   return (
     <div style={{ position: "absolute", top: TOP + 12, left: 0, right: 0, display: "flex", justifyContent: "center", opacity: a }}>
       <div style={{ transform: `rotate(-4deg) scale(${s})`, background: c.bg, color: c.ink, fontWeight: 900, fontSize: size, lineHeight: 1, letterSpacing: "-0.02em", padding: "18px 40px 24px", borderRadius: 18,
-        border: "5px solid rgba(255,255,255,0.92)", boxShadow: tone === "good" ? "0 0 60px rgba(34,197,94,0.45), 0 20px 40px rgba(8,12,16,0.4)" : "0 0 60px rgba(229,83,75,0.45), 0 20px 40px rgba(8,12,16,0.4)" }}>{T}</div>
+        border: "5px solid rgba(255,255,255,0.92)", boxShadow: `0 0 60px ${rgba(c.bg, 0.45)}, 0 20px 40px rgba(8,12,16,0.4)` }}>{T}</div>
     </div>
   );
 };
@@ -160,8 +146,8 @@ export const Badges: React.FC<{ anim: Anim; t: number; width: number; height: nu
     const good = b.kind.startsWith("!"), size = 92;
     return (
       <div key={b.piece + b.t0} style={{ position: "absolute", left: ((p.x + 1) / 2) * width - size / 2, top: ((1 - p.y) / 2) * height - size / 2, width: size, height: size, borderRadius: "50%", display: "grid", placeItems: "center", opacity: 1 - out, transform: `scale(${s})`,
-        background: good ? "linear-gradient(#7dfbc0, #17b47c)" : BRAND.blunderBadge, border: "4px solid #fff", color: good ? "#05261b" : "#fff", fontFamily: font, fontWeight: 900, fontSize: 53, lineHeight: 1, letterSpacing: "-0.02em",
-        boxShadow: good ? "0 0 44px rgba(60,235,155,0.75), 0 8px 20px rgba(0,0,0,0.45)" : "0 0 34px rgba(229,83,75,0.55), 0 8px 20px rgba(0,0,0,0.45)" }}><span style={{ transform: good ? "skewX(-9deg)" : undefined }}>{b.kind}</span></div>
+        background: good ? `linear-gradient(${BRAND.badgeGood[0]}, ${BRAND.badgeGood[1]})` : BRAND.blunderBadge, border: "4px solid #fff", color: good ? BRAND.badgeGoodInk : "#fff", fontFamily: font, fontWeight: 900, fontSize: 53, lineHeight: 1, letterSpacing: "-0.02em",
+        boxShadow: good ? `0 0 44px ${rgba(BRAND.badgeGoodGlow, 0.75)}, 0 8px 20px rgba(0,0,0,0.45)` : `0 0 34px ${rgba(BRAND.bad, 0.55)}, 0 8px 20px rgba(0,0,0,0.45)` }}><span style={{ transform: good ? "skewX(-9deg)" : undefined }}>{b.kind}</span></div>
     );
   })}</>;
 };
@@ -173,15 +159,16 @@ export const EndCard: React.FC<{ anim: Anim; t: number; font: string }> = ({ ani
   const a = ramp(t, b.t0 - 0.2, b.t0 + 0.35), u = t - b.t0;
   const pop = interpolate(u, [-0.05, 0.28, 0.45, 0.6], [0.72, 1.04, 0.992, 1], { ...clampOpt, easing: Easing.out(Easing.quad) });
   const rise = (d: number) => ({ opacity: ramp(u, d, d + 0.4), transform: `translateY(${(1 - ramp(u, d, d + 0.45)) * 26}px)` });
-  const site = b.words.find((w) => w.key === "at")?.t0 ?? b.t0 + 2, d = site - b.t0;
+  // the address comes up as it's said: on "at", or else on the first word of the spoken address
+  const said = key(brand.spoken.split(" ")[0]), site = (b.words.find((w) => w.key === "at") ?? b.words.find((w) => w.key === said))?.t0 ?? b.t0 + 2, d = site - b.t0;
   const L = 430;
   return (
-    <AbsoluteFill style={{ fontFamily: font, opacity: a, background: "radial-gradient(circle at 50% 33.5%, #1d4a3c 0%, #14231f 26%, #11161b 48%, #0c0f13 80%)" }}>
-      <div style={{ position: "absolute", top: 430, left: 540 - L / 2, width: L, height: L, transform: `scale(${pop})`, borderRadius: L * brand.logoCorner, boxShadow: `0 0 ${90 + 14 * Math.sin(t * 2)}px rgba(60,230,155,0.42), 0 30px 60px rgba(0,0,0,0.5)` }}>
+    <AbsoluteFill style={{ fontFamily: font, opacity: a, background: `radial-gradient(circle at 50% 33.5%, ${BRAND.card[0]} 0%, ${BRAND.card[1]} 26%, ${BRAND.card[2]} 48%, ${BRAND.card[3]} 80%)` }}>
+      <div style={{ position: "absolute", top: 430, left: 540 - L / 2, width: L, height: L, transform: `scale(${pop})`, borderRadius: L * brand.logoCorner, boxShadow: `0 0 ${90 + 14 * Math.sin(t * 2)}px ${rgba(BRAND.logoGlow, 0.42)}, 0 30px 60px rgba(0,0,0,0.5)` }}>
         <Img src={staticFile(brand.logo)} style={{ width: L, height: L, borderRadius: L * brand.logoCorner, display: "block" }} />
       </div>
-      <div style={{ position: "absolute", top: 928, left: 0, right: 0, textAlign: "center", fontWeight: 800, fontSize: 128, letterSpacing: "-0.045em", color: "#f8fafc", lineHeight: 1, ...rise(0.12) }}>{brand.name.map(([p, c]) => <span key={p} style={{ color: c }}>{p}</span>)}</div>
-      <div style={{ position: "absolute", top: 1092, left: 0, right: 0, textAlign: "center", fontWeight: 600, fontSize: 60, letterSpacing: "-0.025em", lineHeight: 1.2, color: "#c9d4df", ...rise(0.35) }}>{brand.tagline.map((l) => <div key={l}>{l}</div>)}</div>
+      <div style={{ position: "absolute", top: 928, left: 0, right: 0, textAlign: "center", fontWeight: 800, fontSize: 128, letterSpacing: "-0.045em", lineHeight: 1, ...rise(0.12) }}>{brand.name.map(([p, c]) => <span key={p} style={{ color: c }}>{p}</span>)}</div>
+      <div style={{ position: "absolute", top: 1092, left: 0, right: 0, textAlign: "center", fontWeight: 600, fontSize: 60, letterSpacing: "-0.025em", lineHeight: 1.2, color: BRAND.taglineInk, ...rise(0.35) }}>{brand.tagline.map((l) => <div key={l}>{l}</div>)}</div>
       <div style={{ position: "absolute", top: 1298, left: 0, right: 0, display: "flex", justifyContent: "center", ...rise(d) }}>
         <div style={{ background: BRAND.accent, color: BRAND.bg, fontWeight: 800, fontSize: 66, letterSpacing: "-0.03em", borderRadius: 30, padding: "24px 58px 28px", lineHeight: 1 }}>{brand.url}</div>
       </div>

@@ -15,7 +15,8 @@
 either a `rewind` beat takes it back to the start (a hook), or the beats play on from there (a puzzle from a famous
 game). Leave both out to start from move one. Other optional fields: `fen` starts from any position (then `line` is the
 moves from there, and caption move numbers follow the FEN), `side: "b"` films from Black's side (the viewer's moves stay
-green), `music` ("mountain-king", the default, or "turca"), `tail` (seconds after the last line, default 0.7).
+green), `music` ("mountain-king", the default, or "turca"), `tail` (seconds after the last line, default 0.7), `format`
+("coach", the default, or "duel": see [Two formats](#two-formats)).
 `openings/mate-in-two.json` is a puzzle and `openings/blackburne-trap.json` is played from Black's side.
 
 Each beat is one spoken line:
@@ -26,9 +27,9 @@ Each beat is one spoken line:
 | `show` | captions when they should differ ("1910" for "nineteen-ten"); same number of words |
 | `moves` | `[{ "san": "Qd8+", "at": "give", "badge": "!!" }]`: the move starts on the word `at`; badges "!!", "!", "?", "??" |
 | `arrows` | `[{ "from": "d1", "to": "d8", "at": "rook", "tone": "white" }]`: white (you), black (them), danger |
-| `marks` | `[{ "squares": ["b6","d6"], "at": "no" }]`: red squares; after mate, list every escape square |
+| `marks` | `[{ "squares": ["b6","d6"], "at": "no" }]`: red squares; from the mating beat on, exactly the king's escape squares |
 | `rewind` | the word on which the board rewinds |
-| `mood` | the coach's face and tag: idle, good, great, blunder, thinking, inaccuracy; it carries on until a beat changes it |
+| `mood` | the coach's face and tag: idle, good, great, blunder, thinking, inaccuracy (the keys of `moods` in brand.json); it carries on until a beat changes it |
 | `hot` | `{ "mistake": "bad" }`: colours a word good, bad or gold |
 | `stamp` | a phrase shown as a big tilted tile ("Checkmate!"); must match what's shown exactly; `stampTone: "bad"` makes it red |
 | `countdown` | seconds of "YOUR TURN" timer after this beat, before the answer (puzzles: 3) |
@@ -36,11 +37,31 @@ Each beat is one spoken line:
 | `topple` | the king falls after this beat (give it `"pause": 1.25`) |
 | `card` | the end card shows during this beat (last one) |
 | `pause` | extra silence after, in seconds |
-| `cam` | `focus` (square or "center"), `az`, `el`, `d`, `push`, `ease`: overrides the camera; usually leave it out |
+| `cam` | `focus` (square or "center"), `az`, `el`, `d`, `push`, `ease`, `wide` (the wide shot of the desk): overrides the camera; usually leave it out |
 | `solo` | its own voice take, for a name that's mispronounced in the full one |
 
 `at` words are matched in order, ignoring case and punctuation. The build fails loudly on a wrong word, an illegal move,
-or beats that don't follow the line.
+beats that don't follow the line, or a value it doesn't know (a mood, tone, badge or music name), before any voice is made.
+
+`voice` is `{ id, name, model, seed }`, plus `settings` if you want ElevenLabs voice settings. Any change to it, even
+the name, makes a new take of the whole narration, which costs its credits again.
+
+## Two formats
+
+**The coach** (the default) explains the game in his speech bubble; `mood` sets his face. Any hook works.
+
+**A duel** (`"format": "duel"`) is you against him. Word tiles at the top instead of the bubble; the camera opens on a
+wide shot of the desk while the hook plays, swoops into the board for the first move, and pulls back to the wide shot
+for the last line before the card. `openings/fishing-pole-trap.json` is one. Write it like this:
+
+- **Hook: a strange instruction and a payoff with a move number.** "Give him a free knight on move four, and you can
+  mate him on move eight." No moves in the hook: it plays over the wide shot, so the start position is on screen.
+- **You against him,** one short sentence per move. Name the moment: "That is the mistake."
+- **One comment line, early:** "Know the name of this trap? Drop it in the comments." Then keep the name out of the
+  post's first line.
+- **A twist line after the proof, just before the card:** "He took the knight. You took the king." It plays over the
+  pull-back.
+- `mood` does nothing in a duel. A caption line holds 24 characters (the coach's bubble: 28).
 
 ## Writing
 

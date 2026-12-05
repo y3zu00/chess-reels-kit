@@ -10,7 +10,8 @@ import { Anim, FOV, SCREEN_LIFT, clamp, ramp, smooth, sq, world } from "./anim";
 import type { Timeline, Tone } from "./types";
 
 // The dome light is one random direction per sample, so it must be diffuse only: its highlights would show as specks.
-// It's the only light that's bluer than it is red, which is how the shader tells it apart.
+// The shader tells it apart by its colour: a light that's bluer than it is red gets no highlights. The rim light is a
+// little blue too, so it only brightens edges, which is how it's meant to look.
 {
   const key = "lights_physical_pars_fragment", chunk = THREE.ShaderChunk[key], mask = "step( directLight.color.b, directLight.color.r ) * ";
   const out = chunk
@@ -119,27 +120,29 @@ export class ChessScene {
       l.shadow.bias = -0.0004; l.shadow.normalBias = 0.02; l.shadow.radius = 1;
       this.scene.add(l, l.target);
     }
-    const rim = new THREE.DirectionalLight("#c4ffe2", 0.55);
+    const rim = new THREE.DirectionalLight(BRAND.rimLight, 0.55);
     rim.position.set(7, 7, -16);
     this.scene.add(rim, rim.target);
 
-    // ---- the studio light: a soft pool on the board that falls off towards the edges of the desk, on the desk and everything on it
+    // ---- the studio light: a soft pool on the board that falls off towards the edges of the desk, on the desk and everything on it;
+    //      far out (only a wide shot sees that far) the room goes dark, so the desk never shows an edge.
+    //      The desk is 240 wide; the texture offset keeps the grain where it was on the old 60-wide desk
     const near = tl.side === "b" ? -1 : 1;
     const pool = (m: THREE.Material, grade = "") => {
       m.onBeforeCompile = (sh) => {
         sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec2 vPool;")
           .replace("#include <begin_vertex>", "#include <begin_vertex>\nvPool = (modelMatrix * vec4(transformed, 1.)).xz;");
         sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec2 vPool;").replace("#include <map_fragment>", `#include <map_fragment>
-          { ${grade} diffuseColor.rgb *= mix(1., .42, smoothstep(5., 11.5, length(vPool - vec2(0., ${(0.6 * near).toFixed(2)})))); }`);
+          { ${grade} float r = length(vPool - vec2(0., ${(0.6 * near).toFixed(2)})); diffuseColor.rgb *= mix(1., .42, smoothstep(5., 11.5, r)) * mix(1., .06, smoothstep(14., 34., r)); }`);
       };
       m.customProgramCacheKey = () => (grade ? "pool-graded" : "pool");
     };
 
     // ---- a lacquered walnut desk (the raw veneer photo, oiled: warmer, deeper, a little more grain)
     const [wood, woodN, woodR] = await Promise.all(["diff", "nor", "rough"].map((k) => tex.loadAsync(url(`textures/walnut_veneer_02_${k}.jpg`))));
-    for (const t of [wood, woodN, woodR]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(60 / 22, 60 / 22); t.anisotropy = aniso; }
+    for (const t of [wood, woodN, woodR]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(240 / 22, 240 / 22); t.offset.set(0.9091, 0.9091); t.anisotropy = aniso; }
     wood.colorSpace = THREE.SRGBColorSpace;
-    const table = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshPhysicalMaterial({ map: wood, normalMap: woodN, normalScale: new THREE.Vector2(0.45, 0.45), roughnessMap: woodR, roughness: 0.85, clearcoat: 0.55, clearcoatRoughness: 0.22, envMapIntensity: 0.6, specularIntensity: 0.45 }));
+    const table = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), new THREE.MeshPhysicalMaterial({ map: wood, normalMap: woodN, normalScale: new THREE.Vector2(0.45, 0.45), roughnessMap: woodR, roughness: 0.85, clearcoat: 0.55, clearcoatRoughness: 0.22, envMapIntensity: 0.6, specularIntensity: 0.45 }));
     pool(table.material, "vec3 c = diffuseColor.rgb; float l = dot(c, vec3(.2126,.7152,.0722)); diffuseColor.rgb = mix(vec3(l), c, 1.1) * vec3(.8, .56, .4);");
 
     // ---- on the desk, behind the board (behind it from whichever side is playing), soft in the depth of field

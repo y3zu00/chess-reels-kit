@@ -14,7 +14,8 @@ From watching a popular chess channel's five biggest reels frame by frame (168K 
 - **Prove it.** After mate, show why the king can't escape. If there's another defence, show that it loses too.
 - **Bright and clear beats pretty.** Their frames are bright (median 133 to 152 of 255) and calm: plain background, no
   props, the camera close on the action so the pieces are big. A moody dark wooden set measured 90 and people said it
-  was hard to see. A pale table and a bright board read well and still look real.
+  was hard to see. Here, a bright board under a studio light on a walnut desk, with the props kept to the corners, reads well and
+  still looks real.
 - **Puzzles: ask, then wait.** "Mate in 2. White to move. Can you find it?" then a 3-second "your turn" timer, then the
   answer. 20 to 30 seconds. People pause and comment.
 - **Play either side.** When the trap is Black's, film from Black's side and say "you" for Black.
@@ -32,9 +33,11 @@ Build your own look from this. Copying someone's board, caption boxes or logo ma
 | Puzzle | Can you find mate in three? |
 | Mistake | This is why you're stuck. |
 | Challenge | Your opponent just blundered. Can you see it? |
+| Duel | Give him a free knight on move four, and you can mate him on move eight. |
 
 ## Layout (1080×1920)
 
 - Top 180 px and bottom 380 px belong to the apps' own buttons and text: nothing important there.
 - The coach's bubble runs from y 186 to 450 (one or two lines); the board's far edge sits under it, near y 580.
+- A duel's word tiles start at y 196 (one or two rows); the board's far edge sits under them, near y 425.
 - The right edge between y 850 and 1500 sits under TikTok's icons; keep text left of x 960 there.
