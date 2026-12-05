@@ -6,6 +6,15 @@
   "tagline": ["Turn your own blunders", "into puzzles."],
   "logo": "img/logo.png",
   "logoCorner": 0.215,
+  "coach": "Coach Rep",
+  "moods": {
+    "idle": { "ring": "#a5b5ca", "label": "Ready" },
+    "good": { "ring": "#6ee0a6", "label": "Good read" },
+    "great": { "ring": "#ffd16f", "label": "Sharp" },
+    "blunder": { "ring": "#ff8a87", "label": "Turning point" },
+    "thinking": { "ring": "#8cc6f1", "label": "Thinking" },
+    "inaccuracy": { "ring": "#efb568", "label": "Look closer" }
+  },
   "colors": {
     "bg": "#0f1216",
     "accent": "#3fb950",
@@ -18,6 +27,11 @@
     "them": "#ffa21a",
     "danger": "#ff3527",
     "lastMove": "#ffcf3a",
+    "bubble": "#232933",
+    "bubbleEdge": "#3a4350",
+    "bubbleInk": "#e6edf3",
+    "hotGood": "#4ade80",
+    "hotBad": "#ff6b62",
     "tile": "rgba(13,16,21,0.94)",
     "tileInk": "#f8fafc",
     "good": "#22c55e",

@@ -28,6 +28,7 @@ Each beat is one spoken line:
 | `arrows` | `[{ "from": "d1", "to": "d8", "at": "rook", "tone": "white" }]`: white (you), black (them), danger |
 | `marks` | `[{ "squares": ["b6","d6"], "at": "no" }]`: red squares; after mate, list every escape square |
 | `rewind` | the word on which the board rewinds |
+| `mood` | the coach's face and tag: idle, good, great, blunder, thinking, inaccuracy; it carries on until a beat changes it |
 | `hot` | `{ "mistake": "bad" }`: colours a word good, bad or gold |
 | `stamp` | a phrase shown as a big tilted tile ("Checkmate!"); must match what's shown exactly; `stampTone: "bad"` makes it red |
 | `countdown` | seconds of "YOUR TURN" timer after this beat, before the answer (puzzles: 3) |

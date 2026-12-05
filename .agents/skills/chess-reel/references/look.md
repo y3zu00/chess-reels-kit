@@ -23,14 +23,14 @@ Needed: black on dark 50, black on light 90, white on light 45, white on dark 70
 **Camera:** long lens (22°), elevation 58 to 62°, azimuth about ±5° (180° more from Black's side). Each beat gets its
 own shot, framed by `autoShots()` in `src/anim.ts`: close on the squares that beat is about (`d` 21 to 26, the pieces read
 big on a phone), the whole board (`d` 31) for overviews and puzzles. The board's far edge is solved to sit just under the
-captions (lower when the action is on the far two ranks, so the pieces' heads have room); the near side may run off the
+coach's bubble (lower when the action is on the far two ranks, so the pieces' heads have room); the near side may run off the
 bottom, but nothing the beat is about goes under the apps' buttons. `d` is written for a 30° lens and converted. A slow
 2 to 5% push while a shot holds; it arrives 0.5 s before the move. Usually leave `cam` out of scripts.
 
 **Desk:** a lacquered walnut desk (Poly Haven's walnut veneer, graded warmer and deeper in the shader) under a studio
 light: a soft pool on the board that falls off towards the desk's edges (`pool()`, on the desk and everything on it).
 A mantel clock, a set of encyclopedias and a potted plant stand in the top corners behind the board, soft in the depth
-of field, so the captions sit over plain wood between them; from Black's side they're mirrored to stay behind the board.
+of field, around the coach's bubble; from Black's side they're mirrored to stay behind the board.
 
 **Board:** a thick slate board (`H` 0.95): the printed top, then a polished rounded crest, a lighter 45° angled face, and darker
 straight sides (the rim is swept around the top's outline by `sweep()`, shaded per profile point). The angled face sits
@@ -38,6 +38,9 @@ inside the old footprint, so the board isn't wider. The coordinates and the bran
 frame: a flat sticker that ignores the light looks fake), a thin inlay line, satin squares with a faint print grain.
 From Black's side the print is generated for Black (files H to A, ranks 8 to 1).
 
-**Overlay:** everything readable is HTML/SVG over the canvas (crisp). Captions are phrases of up to 24 characters, each
-word on its own dark tile, the whole phrase at once, the key word on a coloured tile (good, bad, gold), squares in the
-square colour. Stamps are a tilted tile. Puzzles get a "YOUR TURN" tile and a ring timer.
+**Overlay:** everything readable is HTML/SVG over the canvas (crisp). The coach (Coach Rep in the example brand: a knight in a ring)
+says each line in a dark speech bubble at the top, under his name and a tag for his mood (`mood` in the script: the face,
+the ring colour and the tag change together, and he pops when they do). Lines are phrases of up to 28 characters, cut at
+punctuation and never ending on a little word ("This knight move / is checkmate on move 7"); each word lights up as it's
+spoken, key words are coloured (good, bad, gold), squares in the square colour. The hook's line is lit from the first
+frame (it's the thumbnail), and the bubble eases back in after a stamp or a timer. Stamps are a tilted tile. Puzzles get a "YOUR TURN" tile and a ring timer.

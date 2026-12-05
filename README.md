@@ -1,7 +1,7 @@
 # Chess reels kit
 
 Makes vertical 3D chess videos (1080×1920, for TikTok, Reels and Shorts) from a short script: real 3D board, narration,
-short word-tile captions, a camera that moves close to the action, music that lands on the checkmate, and checks that
+a coach who says each line in a speech bubble, a camera that moves close to the action, music that lands on the checkmate, and checks that
 catch mistakes before you post. Openings, traps (from either side of the board) and "your turn" puzzles.
 It also includes a skill that teaches an AI agent (Claude Code, Codex, Cursor, …) to make them.
 
@@ -63,7 +63,8 @@ put its id in the script. Paid plans don't have those limits.
 ## Make it yours
 
 Everything that says whose video it is lives in **`brand.json`**: name, colours (board, frame, captions), web address,
-tagline. The name and address are printed on the board's frame, and the end card shows the logo.
+tagline, the coach's name and his moods (the tag and ring colour for each face). The name and address are printed on the
+board's frame, and the end card shows the logo. The coach's drawing is `Avatar` in `src/Overlay.tsx`.
 Put your square logo at `public/img/logo.png` (1024×1024; `logoCorner` is how round its corners are, 0 for square).
 The example brand is BlunderRep's: please swap it for your own.
 
@@ -71,12 +72,12 @@ The example brand is BlunderRep's: please swap it for your own.
 
 | | |
 |---|---|
-| `brand.json` | name, colours, logo, tagline |
+| `brand.json` | name, colours, logo, tagline, coach |
 | `openings/` | one script and one captions file per video |
 | `scripts/` | build (voice and timing), music, verify, render |
 | `src/` | the 3D scene and the overlay (Remotion + three.js) |
 | `.agents/skills/chess-reel/` | the knowledge: format, writing, voice, look, music, checks, mistakes to avoid |
 
 Remotion is free for individuals and companies of up to three people; larger companies need
-[a licence](https://remotion.dev/license). The code is [MIT](LICENSE); the BlunderRep name and logo
-[aren't part of that](NOTICE). Credits are in [CREDITS.md](CREDITS.md).
+[a licence](https://remotion.dev/license). The code is [MIT](LICENSE); the BlunderRep name, logo and
+Coach Rep [aren't part of that](NOTICE). Credits are in [CREDITS.md](CREDITS.md).

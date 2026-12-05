@@ -36,5 +36,5 @@ Build your own look from this. Copying someone's board, caption boxes or logo ma
 ## Layout (1080×1920)
 
 - Top 180 px and bottom 380 px belong to the apps' own buttons and text: nothing important there.
-- Captions start at y 196 (one or two lines of word tiles); the board's far edge sits just under them, near y 425.
+- The coach's bubble runs from y 186 to 450 (one or two lines); the board's far edge sits under it, near y 580.
 - The right edge between y 850 and 1500 sits under TikTok's icons; keep text left of x 960 there.

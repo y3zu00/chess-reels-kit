@@ -11,7 +11,7 @@ export const world = (s: string | Sq): [number, number] => { const [f, r] = type
 export const FOV = 22; // a longer lens: the near squares don't dwarf the far ones
 const LONG = Math.tan((30 * Math.PI) / 360) / Math.tan((FOV * Math.PI) / 360); // the shots' distances are written for a 30 degree lens
 export const ASPECT = 9 / 16;
-export const SCREEN_LIFT = -0.018; // the board fills the middle: the captions sit above it, the apps' buttons sit over the table below it
+export const SCREEN_LIFT = -0.018; // the board fills the middle: the coach speaks above it, the apps' buttons sit over the table below it
 
 /** the camera for a shot: it looks at a point on the board from az/el degrees, d away (in 30-degree-lens units) */
 export const orbit = (target: [number, number, number], az: number, el: number, d: number): [number, number, number] => {
@@ -28,7 +28,7 @@ export const screenY = (p: [number, number, number], pos: [number, number, numbe
   return ((1 - dot(u) / (dot(f) * Math.tan((FOV * Math.PI) / 360))) / 2) * 1920 - 1920 * SCREEN_LIFT;
 };
 export const EDGE = 4.68; // the board's outer edge, from its centre
-const FAR_Y = 425, LOW_Y = 1540; // the board's far edge sits just under the captions; nothing that matters goes under the apps' buttons at the bottom
+const FAR_Y = 580, LOW_Y = 1540; // the board's far edge sits just under the coach's bubble; nothing that matters goes under the apps' buttons at the bottom
 
 type Pose = { x: number; y: number; z: number; rx: number; rz: number; ry: number; s: number };
 type Seg = { t0: number; t1: number; at: (k: number, t: number) => Pose };

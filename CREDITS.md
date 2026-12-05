@@ -12,4 +12,4 @@
 - Font: Inter (OFL)
 - The example games: Réti vs Tartakower, Vienna 1910; Morphy vs the Duke of Brunswick and Count Isouard, Paris 1858
 
-The BlunderRep name and logo belong to BlunderRep. They're here as the example brand only.
+The BlunderRep name, logo and Coach Rep belong to BlunderRep. They're here as the example brand only.
