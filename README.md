@@ -63,6 +63,23 @@ own terminal anyway. Set the key up yourself too, so it never passes through the
 and can't use Voice Library voices (like the example's) through the API: pick one of your account's default voices and
 put its id in the script. Paid plans don't have those limits.
 
+## Opponents (duel)
+
+A duel can seat a person across the desk from you: add `"opponent": "vince"` to the script (or `"gloria"`, or `"theo"`).
+He looks at you during the hook, watches the board while you play, and holds his head in his hands at the end. Write
+"her" for Gloria. They're 3D people made with [MakeHuman](http://www.makehumancommunity.org)'s CC0 assets, posed in code
+(`src/opponent.ts`), so they're free to use. To make another one:
+
+1. Install [Blender](https://www.blender.org) 4.2 or newer (`brew install --cask blender` on a Mac).
+2. Add MakeHuman's add-on, [MPFB](https://extensions.blender.org/add-ons/mpfb/), and load its CC0 asset pack once:
+   ```
+   blender --command extension install-file -r user_default -e add-on-mpfb-v2.0.18.zip
+   blender --background --python-expr "import bpy; bpy.ops.mpfb.load_pack(filepath='makehuman_system_assets_cc0.zip')"
+   ```
+   ([the asset pack](https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip), about 280 MB)
+3. Add a recipe to `scripts/opponents.json` (body, skin, hair, clothes, eyes), then
+   `blender --background --python scripts/make-opponent.py -- <name>` writes `public/opponents/<name>.glb`.
+
 ## Make it yours
 
 Everything that says whose video it is lives in **`brand.json`**: `name` (in coloured parts), `domain` (printed after the

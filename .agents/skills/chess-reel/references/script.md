@@ -16,7 +16,8 @@ either a `rewind` beat takes it back to the start (a hook), or the beats play on
 game). Leave both out to start from move one. Other optional fields: `fen` starts from any position (then `line` is the
 moves from there, and caption move numbers follow the FEN), `side: "b"` films from Black's side (the viewer's moves stay
 green), `music` ("mountain-king", the default, or "turca"), `tail` (seconds after the last line, default 0.7), `format`
-("coach", the default, or "duel": see [Two formats](#two-formats)).
+("coach", the default, or "duel": see [Two formats](#two-formats)), and for a duel `opponent` (a person across the desk:
+"vince", "gloria", "theo", or one you make; see the README).
 `openings/mate-in-two.json` is a puzzle and `openings/blackburne-trap.json` is played from Black's side.
 
 Each beat is one spoken line:
@@ -37,7 +38,7 @@ Each beat is one spoken line:
 | `topple` | the king falls after this beat (give it `"pause": 1.25`) |
 | `card` | the end card shows during this beat (last one) |
 | `pause` | extra silence after, in seconds |
-| `cam` | `focus` (square or "center"), `az`, `el`, `d`, `push`, `ease`, `wide` (the wide shot of the desk): overrides the camera; usually leave it out |
+| `cam` | `focus` (square, "center", or "opponent": close on his face), `az`, `el`, `d`, `push`, `ease`, `wide` (the wide shot of the desk): overrides the camera; usually leave it out |
 | `solo` | its own voice take, for a name that's mispronounced in the full one |
 
 `at` words are matched in order, ignoring case and punctuation. The build fails loudly on a wrong word, an illegal move,
@@ -61,6 +62,9 @@ for the last line before the card. `openings/fishing-pole-trap.json` is one. Wri
   post's first line.
 - **A twist line after the proof, just before the card:** "He took the knight. You took the king." It plays over the
   pull-back.
+- **Seat an opponent** (`"opponent": "vince"`): the wide shots face him, he looks at you during the hook and puts his head
+  in his hands for the last line. Match the words to him: "her" for Gloria. One face close-up can sell a moment
+  (`"cam": { "focus": "opponent" }` on "He can't believe his luck"), but keep the moves on the board.
 - `mood` does nothing in a duel. A caption line holds 24 characters (the coach's bubble: 28).
 
 ## Writing

@@ -3,6 +3,7 @@
   "number": 5,
   "title": "The Fishing Pole Trap",
   "format": "duel",
+  "opponent": "vince",
   "voice": { "id": "4N8zjn9tVNuDEBFWVHAq", "name": "Jesse", "model": "eleven_v4", "seed": 7 },
   "tempo": 1.15,
   "side": "b",

@@ -24,6 +24,10 @@ const one = (v, allowed, what) => { if (v !== undefined && !allowed.includes(v))
 one(script.format, ["coach", "duel"], "format");
 one(script.side, ["w", "b"], "side");
 one(script.music, ["mountain-king", "turca"], "music");
+if (script.opponent !== undefined) {
+  if (script.format !== "duel") fail("an opponent sits at the desk in a duel only: add \"format\": \"duel\"");
+  if (!/^[a-z0-9-]+$/.test(script.opponent) || !existsSync(`public/opponents/${script.opponent}.glb`)) fail(`opponent: there's no public/opponents/${script.opponent}.glb (scripts/make-opponent.py makes one)`);
+}
 for (const [i, b] of script.beats.entries()) {
   one(b.mood, Object.keys(JSON.parse(readFileSync("brand.json", "utf8")).moods), `beat ${i}: mood`);
   one(b.stampTone, ["good", "bad"], `beat ${i}: stampTone`);
@@ -176,7 +180,7 @@ for (const [i, b] of script.beats.entries()) {
 if (ply !== plies.length) fail(`the beats stop at ply ${ply} of ${plies.length}`);
 const duration = round(t - GAP + (script.tail ?? TAIL));
 
-const tl = { id, title: script.title, duration, pieces, startState, beats, moves, arrows, marks, rewinds, shots, greys, ...(countdowns.length ? { countdowns } : {}), ...(script.side === "b" ? { side: "b" } : {}), ...(script.format === "duel" ? { format: "duel" } : {}), ...(toppleAt ? { toppleAt } : {}) };
+const tl = { id, title: script.title, duration, pieces, startState, beats, moves, arrows, marks, rewinds, shots, greys, ...(countdowns.length ? { countdowns } : {}), ...(script.side === "b" ? { side: "b" } : {}), ...(script.format === "duel" ? { format: "duel" } : {}), ...(script.opponent ? { opponent: script.opponent } : {}), ...(toppleAt ? { toppleAt } : {}) };
 if (dry) { mkdirSync("out/dry", { recursive: true }); writeFileSync(`out/dry/${id}.json`, JSON.stringify(tl)); console.log(`${id} (dry): about ${Math.round(duration)}s, ${moves.length} moves, ${beats.length} beats, ${script.beats.map((b) => b.say).join(" ").length} characters to speak`); process.exit(0); }
 mkdirSync("src/data", { recursive: true });
 writeFileSync(`src/data/${id}.json`, JSON.stringify(tl, null, 1));

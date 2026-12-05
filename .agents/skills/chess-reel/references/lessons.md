@@ -20,6 +20,8 @@
 | The wide shot showed the desk's edge and a black void | the desk fades into a dark room far out |
 | A typo in a mood or a tone passed the check and crashed the render | the build checks every field before the voice is made |
 | A stamp passed the check but never showed | verify cuts the captions with the video's own code and looks for it |
+| The opponent's hair and eyes stayed put while his head moved (bald top, empty eyes) | add the rig before the clothes, hair and eyes |
+| His hand showed at the top of a close-up | his forearms rest wide, near him, not by the board |
 | Confetti shadows looked like dirt on the board | confetti casts no shadow |
 | Outlines exploded across the screen | child mesh, no copied transform |
 | An emoji looked wrong | skip emoji; draw badges |

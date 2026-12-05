@@ -37,6 +37,15 @@ A mantel clock, a set of encyclopedias and a potted plant stand in the top corne
 of field, around the coach's bubble; from Black's side they're mirrored to stay behind the board. Far out (only the wide shot sees that far) the desk fades
 into a dark room, so it never shows an edge.
 
+**Opponent (a duel's `opponent`):** a MakeHuman person (CC0; `scripts/make-opponent.py` builds one in Blender from a
+recipe in `scripts/opponents.json`) sitting across the desk, his hips below the desk's top so it hides his legs. He's
+posed in code like everything else (`src/opponent.ts`): forearms on the desk by two-bone IK, kept wide so close-ups don't
+catch a stray hand; breathing and a little sway; his head on you through the hook, on the board while you play, and in his
+hands for the last line. Hair, brows, lashes and the eyes' clear outer layer use hashed alpha, which the many-sample
+average turns into smooth transparency. With an opponent the desk ends at his side and the room we light with shows
+behind him, softly blurred and dim (`ROOM_TURN` turns it). The rig must be added before the clothes, hair and eyes, or
+they don't move with him.
+
 **Board:** a thick slate board (`H` 0.95): the printed top, then a polished rounded crest, a lighter 45° angled face, and darker
 straight sides (the rim is swept around the top's outline by `sweep()`, shaded per profile point). Its outer edge is 4.75
 squares from the centre (the print covers 4.68); the camera frames the print's edge. The coordinates and the brand's site are printed on its top (a canvas texture, so the print is lit like the

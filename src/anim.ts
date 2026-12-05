@@ -32,6 +32,7 @@ const LOW_Y = 1540; // nothing that matters goes under the apps' buttons at the 
 /** where the board's far edge sits: just under the coach's bubble, or just under the duel's word tiles */
 const FAR_Y = { coach: 580, duel: 425 };
 
+type CamShot = { t: number; x: number; y: number; z: number; az: number; el: number; d: number; ease: number; push: number; wide?: boolean };
 type Pose = { x: number; y: number; z: number; rx: number; rz: number; ry: number; s: number };
 type Seg = { t0: number; t1: number; at: (k: number, t: number) => Pose };
 const rest = (x: number, z: number, s = 1): Pose => ({ x, y: 0, z, rx: 0, ry: 0, rz: 0, s });
@@ -243,10 +244,12 @@ export class Anim {
     return { pos, target };
   }
 
-  private cached?: { t: number; x: number; y: number; z: number; az: number; el: number; d: number; ease: number; push: number }[];
+  private cached?: CamShot[];
+  /** when each wide shot of the desk starts, and when the next shot takes over */
+  wideShots() { const all = this.autoShots(); return all.flatMap((s, i) => (s.wide ? [{ t: s.t, end: all[i + 1]?.t ?? this.tl.duration }] : [])); }
   /** One shot per beat: close on the squares the beat is about (the pieces read big on a phone), the whole board when it's about the whole board.
    *  The board's far edge sits just under the captions, like a page under its heading; the near side may run off the bottom. */
-  private autoShots() {
+  private autoShots(): CamShot[] {
     if (this.cached) return this.cached;
     const near = this.tl.side === "b" ? -1 : 1, flip = near < 0 ? 180 : 0; // which way is towards the camera
     const azs = [-5, 4.5, -4, 5, -4.5, 4, -5, 4.5];
@@ -275,8 +278,16 @@ export class Anim {
     const card = this.tl.beats.find((b) => b.card)?.i, duel = this.tl.format === "duel";
     const last = this.tl.shots.filter((s) => s.beat !== card).at(-1)?.beat;
     return (this.cached = this.tl.shots.map((s, i) => {
+      if (s.focus === "opponent" && this.tl.opponent) { // close on his face
+        const shot = { t: s.t, x: 0, y: s.y ?? 6.8, z: -near * 10.8, az: s.az ?? 0, el: s.el ?? 9, d: s.d ?? 16, ease: s.ease ?? 1.2, push: s.push ?? 0.04, wide: true };
+        prev = { ...open, wide: true };
+        return shot;
+      }
       if (s.wide ?? (duel && (i === 0 || s.beat === last) && !s.focus && s.d === undefined)) {
-        const shot = { t: s.t, x: 0, y: 0.3, z: 0, az: s.az ?? (i === 0 ? -20 : 18), el: s.el ?? 28, d: s.d ?? 42, ease: s.ease ?? 1.7, push: s.push ?? 0.06 };
+        // with an opponent the wide shot faces him across the board, at about eye level; without one it looks down across the desk
+        const shot = this.tl.opponent
+          ? { t: s.t, x: 0, y: 4.2, z: -near * 4.5, az: s.az ?? (i === 0 ? -7 : 7), el: s.el ?? 15, d: s.d ?? 52, ease: s.ease ?? 1.7, push: s.push ?? 0.05, wide: true }
+          : { t: s.t, x: 0, y: 0.3, z: 0, az: s.az ?? (i === 0 ? -20 : 18), el: s.el ?? 28, d: s.d ?? 42, ease: s.ease ?? 1.7, push: s.push ?? 0.06, wide: true };
         prev = { ...open, wide: true };
         return shot;
       }
