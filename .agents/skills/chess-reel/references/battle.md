@@ -124,17 +124,27 @@ the voices are AI: the captions file ends with the label reminder.
 - the voices levelled line by line, with the music ducking under them.
 
 Every render gives **two videos**: `<NN> <Title>.mp4` (with the beat) and `<NN> <Title> (for in-app sound).mp4`
-(voices and effects only). **The owner's default for battle reels is "Delirious" by Yoshimasa Terui (Jujutsu Kaisen
-soundtrack), added in the app**: put it in the script's `sound.inApp` and in the captions' `SOUND (ADD IN THE APP)`
-section (start at the drop, about 20-25% volume). Never download a song into the repo or the video: it isn't
-licensed for an ad, the apps mute or block it, and the app's own library is the licensed way (and links the post to
-the trend). If the app doesn't offer the song, the normal file is ready.
+(voices and effects only). **The owner wants "Delirious" by Yoshimasa Terui (Jujutsu Kaisen soundtrack) under every
+battle reel**: baked in from the owner's own copy (below) as a third video, `<NN> <Title> (with Delirious).mp4`, and
+named in the script's `sound.inApp` and the captions' `SOUND (ADD IN THE APP)` section (start at the drop, about
+20-25% volume) for posting the in-app cut instead. Never download a song: the owner supplies the file. The apps can
+mute label music; that risk is the owner's call.
 
 **A track the owner has the rights to** can go in the file instead of the beat: put it in `own-music/` (ignored by
 git) and set `"sound": { "file": "own-music/<file>", "drop": <second of the track where its main part hits> }`
 (`"gain"` too, if it needs to sit lower). That second lands on the domain's drop, the track dips through the hush
-before it, ducks under the voices and fades out under the card. The agent never downloads a song for this; the owner
-adds the file and decides about the rights and the muting risk. The in-app cut is made either way.
+before it, ducks under the voices and plays on under the card, fading out with the video. The agent never downloads a
+song for this; the owner adds the file and decides about the rights and the muting risk. The in-app cut is made either
+way.
+
+The owner's copy of Delirious is 2:30 long: a loud main part from 0:07, a breakdown with no bass from 1:14, and the
+drop at **80.55 s**. With `"drop": 80.55` the breakdown sits under the `power` line and the drop hits on "Domain
+expansion". Check your copy's length first; another edit of the song needs its own drop time.
+
+To add the song to a video that is already rendered, mix it (`npm run battle:audio -- <id>` with `sound.file` set) and
+lay it under the finished picture, so nothing renders again:
+`ffmpeg -i "videos/<NN> <Title>.mp4" -i public/<id>/mix.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 256k -ar 48000 -shortest -movflags +faststart "videos/<NN> <Title> (with Delirious).mp4"`.
+Then take `file` back out of the script, so the repository's copy still builds without the song.
 
 ## The end card
 

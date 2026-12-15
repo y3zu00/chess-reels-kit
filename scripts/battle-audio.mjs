@@ -360,7 +360,7 @@ scaleBy(music, (i) => ramp(i / SR, 0, 0.03) * (1 - ramp(i / SR, tl.duration - 0.
 // ------------------------------------------------------------------ or the owner's own track
 // battles/<id>.json "sound": { "file": "own-music/track.mp3", "drop": 61.4 } puts a file the owner has the rights to
 // under the reel instead of the beat: its second `drop` lands on the domain's drop (or on the start, without a domain),
-// it dips through the hush before it and fades out under the card. Nobody downloads songs for this: the owner adds
+// it dips through the hush before it and plays on under the card. Nobody downloads songs for this: the owner adds
 // the file (own-music/ is ignored by git, so it never reaches the repository).
 const own = JSON.parse(readFileSync(`battles/${id}.json`, "utf8")).sound ?? {};
 if (own.file) {
@@ -369,10 +369,10 @@ if (own.file) {
   if (r.status || !r.stdout?.length) throw new Error(`ffmpeg couldn't read ${own.file}`);
   const f = new Float32Array(r.stdout.buffer.slice(r.stdout.byteOffset, r.stdout.byteOffset + r.stdout.length));
   const shift = Math.round(((D0 ?? 0) - (own.drop ?? 0)) * SR), frames = f.length / 2;
-  const fadeIn = shift < 0 ? 1.2 : 0.03, out = END + 1.2;
+  const fadeIn = shift < 0 ? 0.3 : 0.03; // the song plays on under the card and fades out with the video
   for (let i = 0; i < LEN; i++) {
     const j = i - shift, t = i / SR;
-    const g = j < 0 || j >= frames ? 0 : ramp(t, 0, fadeIn) * (HUSH !== undefined && t >= HUSH && t < D0 ? 0.3 : 1) * (1 - ramp(t, END - 0.4, out)) * (own.gain ?? 1);
+    const g = j < 0 || j >= frames ? 0 : ramp(t, 0, fadeIn) * (HUSH !== undefined && t >= HUSH && t < D0 ? 0.3 : 1) * (1 - ramp(t, tl.duration - 1.6, tl.duration)) * (own.gain ?? 1);
     music.L[i] = g ? f[2 * j] * g : 0;
     music.R[i] = g ? f[2 * j + 1] * g : 0;
   }
