@@ -4,15 +4,15 @@ The third format: an anime-style fight told as a chess game. Two characters face
 a rainy park at night; every move is an attack (the piece lifts, flies, slams down with a shockwave); one of them has a
 "power" moment, opens a domain (the board grows colossal in a green void), and finishes with the mate. Narration and the
 fighters' own lines carry it, with word-by-word captions, name banners, technique cards, move badges, a rating counter
-and an end card. **Aim for 30 to 40 seconds** (see [Pace and JJK](#pace-and-jjk): the first episode ran 58 and
-the owner wants them shorter and faster).
+and an end card. **About 30 seconds, never more than 40** (see [Pace and JJK](#pace-and-jjk)): the first episode ran
+58, and the owner saw the watch rate fall off on long reels.
 
 `battles/wrong-grandma.json` is a complete, checked example: copy its shape.
 
 ## Steps
 
 1. **Pick the line.** It has to end in a mate the viewer can see in one look (smothered mate, back-rank, a queen
-   sacrifice) and fit 6 to 9 moves. `npm run line -- "e4 c6 …"` proves it, as for the other formats. No promotion or
+   sacrifice) and fit 6 to 8 moves. `npm run line -- "e4 c6 …"` proves it, as for the other formats. No promotion or
    castling yet.
 2. **Write the script** (fields below). The story shape that works: hook (who's fighting and why it's unfair) → the bet
    → the opening as trades of blows → the villain gloats at the trap move → the blunder (badge `??`) → the hero's
@@ -38,12 +38,13 @@ the owner wants them shorter and faster).
 The owner's notes after episode 6 ("The Wrong Grandma", 58 s): **shorter videos, faster pace, and more Jujutsu Kaisen
 references worked right into the story**. For every new battle reel:
 
-- **Length 30 to 40 seconds.** Fewer lines, not faster talking alone: cut the lines that only describe ("The wall nobody
+- **About 30 seconds, 40 at most**, card included. Watch rate drops with every extra second, so when in doubt cut.
+  Fewer lines, not faster talking alone: cut the lines that only describe ("The wall nobody
   breaks"), say several moves in one line ("Knight c3. He takes. She takes back."), keep every line under about 8
   words, and use `pause` only before the domain and after the mate.
 - **Fast voices.** With ElevenLabs, narrator `tempo` 1.3 or a little more (Adam), fighters 1.15 to 1.2. Check the
   length with `npm run battle:build` before rendering anything.
-- **The hook in the first second**, the bet by second 3, the trap by about second 12, the domain by about 20.
+- **The hook in the first second**, the bet by second 3, the trap by about second 10, the domain by about 17, the card by about 27.
 - **JJK references in the words, the technique cards and the stamps**, each one tied to what happens on the board, so
   the anime fans get it and the chess still reads right:
   - the trap move, or a piece nobody can touch: "Infinity", or "Nah, I'd win" from the one about to lose;
