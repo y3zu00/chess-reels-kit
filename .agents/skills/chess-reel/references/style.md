@@ -28,10 +28,14 @@ From watching a popular chess channel's five biggest reels frame by frame (168K 
 
 Evidence, not guesses. Where it's inference it says so.
 
-- **Personality wins.** GothamChess shorts with a reaction in the title ("SAC THE QUEEN") reach 11M+, with a median near
-  2.4M; Chess.com's top TikToks are all players and drama. A neutral teaching channel's best short in the same sample was
-  about 58K (vidIQ, socialpruf). So Rep has opinions: he gasps, roasts a greedy move, is smug about a mate. Short,
-  cheeky, real chess words, like a strong club player texting a friend. Never a chatbot voice.
+- **The lane is goofy animated chess, not a streamer's face.** Our closest peers are the cartoon channels where a
+  character does the reacting: Top Chess (about 837K subscribers and some 250M views since February 2022, per
+  thoughtleaders.io and favoree.io), Pip the Pawn (every piece a character, a Short a day), and pieces-as-characters
+  skits like creibis_animation on TikTok. A plain teaching channel's best short in one sample was about 58K (vidIQ).
+  So Rep is a cartoon, not a narrator: he jolts and shakes at a blunder, hops at a good move, tilts his head while he
+  thinks, bobs as he talks (the overlay's `act()` does this from the beat's `mood`). Give every video a strong mood
+  change so he has something to react to. His lines: short, cheeky, real chess words, smug about a mate, horrified by a
+  hung queen. Never a chatbot voice.
 - **The payoff in the first 1 to 3 seconds.** Over 63% of TikTok's highest click-through ads show the key message in 3
   seconds (TikTok's creative tips). Open on the shocking position with the hook already lit (the kit does), never a desk.
 - **Real numbers beat made-up ones.** "347,995 Players Fell For This Trap" is Chess Vibes' top video (5.6M). Use a real

@@ -59,7 +59,7 @@ highlight along the top (`chunk()` in `src/Overlay.tsx`). Dark cards: `#181C22`,
 a `#090B0E` lower edge. Move badges are flat circles with a darker lip: `!!` teal, `!` green, `?` orange, `??` red.
 The coach is Rep (the site's mascot: a white knight with a green sweatband and a whistle), drawn by the site's own
 component into `public/rep/<mood>.svg`, one file per mood, facing left and right. `brand.json`'s `moods` map the
-script's moods to his faces (good is happy, great is proud, blunder is shocked, inaccuracy is confused). The board uses
+script's moods to his faces (good is happy, great is proud, blunder is shocked, inaccuracy is confused). He moves like a cartoon (`act()` in `Overlay.tsx`): he breathes, bobs on each word, jolts and shakes at a blunder, hops once for good and twice for great, double-takes at an inaccuracy and tilts his head while thinking. The board uses
 the app's classic squares (`#EEEED2` and `#769656`). The end card is the site's hero: wordmark, Rep, "Turn your /
 blunders ?? / into Elo !!" in chunky type, the "Find my blunders" button, the address and "Free scan. No password
 needed." `npm run preview -- <id> [seconds…]` shows all of it without a voice.

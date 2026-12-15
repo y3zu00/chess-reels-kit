@@ -15,6 +15,34 @@ const MOOD = brand.moods as Record<Mood, { rep: string; ring: string; label: str
 /** Rep, the coach, drawn by the site's own mascot component (public/rep/<mood>.svg, facing right toward what he says) */
 const rep = (mood: Mood, facing: "left" | "right" = "right") => staticFile(`rep/${MOOD[mood].rep}${facing === "right" ? "-right" : ""}.svg`);
 
+/** Rep acts like a cartoon, the way the animated chess channels do it: he breathes, bobs on every word he says, and
+ *  reacts when his face changes (jumps and shakes at a blunder, hops for a good move, tilts his head while he thinks).
+ *  `since` is when the face changed; `talk` is when the last word started. Times are in seconds. */
+const act = (mood: Mood, t: number, since: number, talk = -9) => {
+  const r = t - since, w = t - talk, ease = (x: number) => Math.exp(-x);
+  let x = 0, y = 0, rot = 0, sx = 1, sy = 1;
+  // breathing, always
+  const br = Math.sin(t * Math.PI * 1.6); sy += 0.025 * br; sx -= 0.015 * br;
+  // a little bob on each spoken word
+  if (w >= 0 && w < 0.4) { const b = Math.sin(Math.min(w / 0.16, 1) * Math.PI) * ease(w * 6); y -= 14 * b; sy += 0.05 * b; sx -= 0.03 * b; }
+  if (since > 0 && r >= 0) {
+    if (mood === "blunder") { // jolt up, stretch tall, shake it off
+      const j = r < 0.3 ? Math.sin((r / 0.3) * Math.PI) : 0; y -= 70 * j; sy += 0.22 * j; sx -= 0.14 * j;
+      x += 16 * Math.sin(r * 58) * ease(r * 4.5); rot += 7 * Math.sin(r * 47) * ease(r * 4.5);
+    } else if (mood === "good" || mood === "great") { // a hop (two for a great move), a squash on landing, a happy wiggle
+      const hops = mood === "great" ? [[0, 0.36, 96], [0.42, 0.7, 44]] : [[0, 0.34, 64]];
+      for (const [a, b, h] of hops) if (r >= a && r < b) { const k = (r - a) / (b - a); y -= h * Math.sin(k * Math.PI); sy += 0.1 * Math.sin(k * Math.PI); sx -= 0.06 * Math.sin(k * Math.PI); }
+      for (const [, b] of hops) { const l = r - b; if (l >= 0 && l < 0.3) { const q = Math.sin((l / 0.3) * Math.PI) * ease(l * 3); sy -= 0.16 * q; sx += 0.12 * q; } }
+      rot += 9 * Math.sin(r * 16) * ease(r * 3);
+    } else if (mood === "inaccuracy") { // a double take
+      rot += 14 * Math.sin(r * 11) * ease(r * 2.2); x += 10 * Math.sin(r * 11) * ease(r * 2.2);
+    }
+  }
+  if (mood === "thinking") { rot += 6 * Math.sin(t * 2.4); y += 4 * Math.sin(t * 4.8); }
+  if (mood === "inaccuracy") rot += 4 * Math.sin(t * 3);
+  return `translate(${x}px, ${y}px) rotate(${rot}deg) scale(${sx}, ${sy})`;
+};
+
 /** a chunky face: fill, a rim-coloured border and lower edge, and a highlight along the top */
 const chunk = (face: string, rim: string, depth = 16, border = 5): React.CSSProperties => ({
   background: face, border: `${border}px solid ${rim}`, boxShadow: `inset 0 ${Math.round(depth / 3)}px 0 rgba(255,255,255,0.32), 0 ${depth}px 0 ${rim}`,
@@ -49,11 +77,11 @@ const Coach: React.FC<{ mood: Mood; phrase: Phrase; t: number; up: number; face:
   const u = t - up, a = up <= 0 ? 1 : ramp(u, 0, 0.12), rise = up <= 0 ? 0 : (1 - ramp(u, 0, 0.18)) * 14;
   // the site's "bouncy" spring, sampled: 0 → 1.12 → 1
   const pop = t - face < 0 || face <= 0 ? 1 : interpolate(t - face, [0, 0.1, 0.22, 0.34], [0.84, 1.12, 0.97, 1], { ...clampOpt, easing: Easing.out(Easing.quad) });
-  const lit = phrase.t0 <= 0, m = MOOD[mood];
+  const lit = phrase.t0 <= 0, m = MOOD[mood], talk = phrase.words.filter((w) => w.t0 <= t).at(-1)?.t0 ?? -9;
   return (
     <div style={{ position: "absolute", top: 176, left: 22, right: 40, display: "flex", gap: 8, alignItems: "flex-start", opacity: a, transform: `translateY(${rise}px)` }}>
       <div style={{ flex: "none", width: 236, height: 236, marginTop: 24, transform: `scale(${pop})`, transformOrigin: "50% 85%" }}>
-        <Img src={rep(mood)} style={{ width: 236, height: 236, display: "block", overflow: "visible" }} />
+        <Img src={rep(mood)} style={{ width: 236, height: 236, display: "block", overflow: "visible", transform: act(mood, t, face, talk), transformOrigin: "50% 92%" }} />
       </div>
       <div style={{ flex: 1, height: 272, borderRadius: 60, padding: "22px 38px 0", ...card() }}>
         <div style={{ display: "flex", alignItems: "center", gap: 16, fontWeight: 800, fontSize: 34, color: BRAND.bubbleInk }}>
@@ -96,7 +124,7 @@ const Countdown: React.FC<{ t: number; c: { t0: number; t1: number } }> = ({ t, 
   const R = 48, C = 2 * Math.PI * R, frac = clamp(left / (c.t1 - c.t0)), beat = 1 + 0.08 * Math.exp(-((u + 0.15) % 1) * 9);
   return (
     <div style={{ position: "absolute", top: TOP - 8, left: 0, right: 0, display: "flex", justifyContent: "center", alignItems: "center", gap: 26, opacity: a }}>
-      <Img src={rep("thinking")} style={{ width: 170, height: 170, overflow: "visible" }} />
+      <Img src={rep("thinking")} style={{ width: 170, height: 170, overflow: "visible", transform: act("thinking", t, c.t0), transformOrigin: "50% 92%" }} />
       <span style={{ color: BRAND.goodInk, fontWeight: 900, fontSize: 76, lineHeight: 1, padding: "16px 30px 22px", borderRadius: 30, transform: "rotate(-2deg)", ...chunk(BRAND.good, BRAND.goodRim) }}>Your turn</span>
       <div style={{ width: 140, height: 140, borderRadius: "50%", transform: `scale(${beat})`, display: "grid", placeItems: "center", ...card(12) }}>
         <svg width={120} height={120} viewBox="0 0 120 120" style={{ position: "absolute" }}>
@@ -179,7 +207,9 @@ export const EndCard: React.FC<{ anim: Anim; t: number; font: string }> = ({ ani
         <span style={{ fontWeight: 900, fontSize: 76, letterSpacing: "-0.02em" }}>{brand.name.map(([p, c]) => <span key={p} style={{ color: c }}>{p}</span>)}</span>
       </div>
       <div style={{ position: "absolute", top: 360, left: 0, right: 0, display: "flex", justifyContent: "center" }}>
-        <Img src={rep("great", "left")} style={{ width: 330, height: 330, overflow: "visible", transform: `scale(${pop(0.05)})`, transformOrigin: "50% 90%" }} />
+        <div style={{ transform: `scale(${pop(0.05)})`, transformOrigin: "50% 90%" }}>
+          <Img src={rep("great", "left")} style={{ width: 330, height: 330, overflow: "visible", transform: act("great", t, b.t0 + 0.05, b.words.filter((w) => w.t0 <= t).at(-1)?.t0), transformOrigin: "50% 92%" }} />
+        </div>
       </div>
       <div style={{ position: "absolute", top: 720, left: 70, right: 70, textAlign: "left" }}>
         {brand.headline.map(([line, col], i) => {
