@@ -1,5 +1,6 @@
 import { Audio } from "@remotion/media";
 import { loadFont } from "@remotion/google-fonts/Inter";
+import { loadFont as loadNunito } from "@remotion/google-fonts/Nunito";
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AbsoluteFill, cancelRender, continueRender, delayRender, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { BattleScene } from "./BattleScene";
@@ -9,6 +10,7 @@ import type { BattleTimeline } from "./types";
 
 const inter = loadFont("normal", { weights: ["600", "800", "900"], subsets: ["latin"] });
 const interItalic = loadFont("italic", { weights: ["900"], subsets: ["latin"] });
+const nunito = loadNunito("normal", { weights: ["700", "800", "900"], subsets: ["latin"] }); // the brand's font, for the end card
 
 export type BattleProps = { tl: BattleTimeline; samples: number; audio?: boolean };
 
@@ -41,7 +43,7 @@ export const BattleReel: React.FC<BattleProps> = ({ tl, samples, audio = true })
   return (
     <AbsoluteFill style={{ backgroundColor: "#05070c" }}>
       <canvas ref={ref} width={width} height={height} style={{ width, height }} />
-      <BattleOverlay d={d} t={t} font={inter.fontFamily} width={width} height={height} />
+      <BattleOverlay d={d} t={t} font={inter.fontFamily} brandFont={nunito.fontFamily} width={width} height={height} />
       {audio ? <Soundtrack d={d} fps={fps} /> : null}
     </AbsoluteFill>
   );

@@ -27,7 +27,8 @@ trending sound in the app.
    [references/style.md](references/style.md) (what makes these work). Say every line aloud in your head: one idea each.
 3. **Write the post captions.** [references/posting.md](references/posting.md).
 4. **Check for free.** `npm run check -- <id>` must print `READY`: no key, no internet, no credits. It catches illegal
-   moves, words that don't match, wrong escape squares and wrong moves in the captions. Only then make the voice.
+   moves, words that don't match, wrong escape squares and wrong moves in the captions. `npm run preview -- <id> 0.5 4 12`
+   shows the look at those seconds without a voice (words timed by their length, no sound). Only then make the voice.
 5. **Draft.** `npm run draft -- <id>` makes the voice (costs credits once) and a quick video. Then
    `npm run stills -- <id> 0.5 2 12 …` at the key moments; open the sheet once. What to look for:
    [references/checks.md](references/checks.md). Voice notes: [references/voice.md](references/voice.md).

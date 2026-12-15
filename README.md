@@ -2,7 +2,7 @@
 
 Makes vertical 3D chess videos (1080×1920, for TikTok, Reels and Shorts) from a short script: real 3D board, narration,
 told one of two ways (a coach who says each line in a speech bubble, or a "you against him" duel with word tiles and
-a wide shot of the desk), a camera that moves close to the action, music that lands on the checkmate, and checks that
+a wide shot of the board), a camera that moves close to the action, music that lands on the checkmate, and checks that
 catch mistakes before you post. Openings, traps (from either side of the board) and "your turn" puzzles.
 It also includes a skill that teaches an AI agent (Claude Code, Codex, Cursor, …) to make them.
 
@@ -33,6 +33,7 @@ It also includes a skill that teaches an AI agent (Claude Code, Codex, Cursor, �
 
 ```
 npm run check -- queen-blunder     # a second, free: catches wrong moves and typos before any credits are spent
+npm run preview -- queen-blunder 0.5 20 45   # free: the look at those seconds, no voice yet
 npm run draft -- queen-blunder     # a minute or two, grainy: check the timing
 npm run video -- queen-blunder     # full quality, 10 to 20 minutes: videos/02 The Queen Blunder.mp4
 ```
@@ -40,7 +41,7 @@ npm run video -- queen-blunder     # full quality, 10 to 20 minutes: videos/02 T
 A video is two files: `openings/<id>.json` (the script) and `openings/<id>.captions.txt` (the post captions).
 Four examples to copy: `queen-blunder` (a queen sacrifice, opening on the dramatic moment and rewinding),
 `mate-in-two` (a puzzle with a "your turn" timer), `blackburne-trap` (a trap filmed from Black's side) and
-`fishing-pole-trap` (the duel format: a hook with a move number over a wide shot of the desk, and a twist line at the end).
+`fishing-pole-trap` (the duel format: a hook with a move number over a wide shot of the board, and a twist line at the end).
 A one-minute narration costs about 800 ElevenLabs credits, and only once: it's cached until the words change.
 
 **With an agent:** open this folder in it and ask for what you want, for example
@@ -65,7 +66,7 @@ put its id in the script. Paid plans don't have those limits.
 
 ## Opponents (duel)
 
-A duel can seat a person across the desk from you: add `"opponent": "vince"` to the script (or `"gloria"`, or `"theo"`).
+A duel can seat a person across the board from you: add `"opponent": "vince"` to the script (or `"gloria"`, or `"theo"`).
 He looks at you during the hook, watches the board while you play, and holds his head in his hands at the end. Write
 "her" for Gloria. They're 3D people made with [MakeHuman](http://www.makehumancommunity.org)'s CC0 assets, posed in code
 (`src/opponent.ts`), so they're free to use. To make another one:
@@ -101,14 +102,11 @@ The script format and the lessons are in [`.agents/skills/chess-reel/references/
 ## Make it yours
 
 Everything that says whose video it is lives in **`brand.json`**: `name` (in coloured parts), `domain` (printed after the
-name, like ".com"), `url` (the end card's button), `spoken` (how the narration says the address), `tagline`, `headline` (the end card's
-three lines), `sub` (the small line under the button), `logo`, `mark`, `mascot`, the coach's name and his `moods` (the
-tag and ring colour for each face), the end card's colours (`card`) and every other colour. The board's frame prints the
-logo, the name and the domain; the end card (`src/EndCard.tsx`, the same for every format) shows the mark and the name,
-the headline, the mascot, the url as a button and the sub line. The coach's drawing is `Avatar` in `src/Overlay.tsx`.
-Put your square logo at `public/img/logo.png` (1024×1024, transparent around the mark; `logoCorner` is how round its
-corners are, 0 for square), the mark as `public/img/logo-mark.svg` (`markRatio` is its width over its height) and the
-mascot as `public/img/rep.svg`.
+name, like ".com"), `url` (the end card's button), `spoken` (how the narration says the address), `tagline`, `logo`, the
+coach's name and his `moods` (the tag and ring colour for each face), and every colour. The board's frame prints the
+logo, the name and the domain; the end card shows the logo, Rep, the `headline`, the `cta` button, the url and the tagline (`EndCard` in `src/Overlay.tsx`; the battle reels end on it too). The coach is drawn from
+`public/rep/<mood>.svg` (one file per face; `moods` in `brand.json` picks which face each script mood uses).
+Put your square logo at `public/img/logo.png` (1024×1024; `logoCorner` is how round its corners are, 0 for square).
 The example brand is BlunderRep's: please swap it for your own.
 
 ## What's inside

@@ -33,7 +33,6 @@ const rnd = (n: number) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
  *  sides H down to the table. The print texture covers ±PRINT. */
 const H = 0.95, TOP = 4.45, EDGE = 4.75, PRINT = 4.68, BORDER = [4.05, TOP];
 /** which way the room photo turns behind a duel's opponent (radians) */
-const ROOM_TURN = 0.6;
 const NODE: Record<string, string> = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen", k: "king" };
 
 export class ChessScene {
@@ -47,7 +46,9 @@ export class ChessScene {
   private ribbons: { mesh: THREE.Mesh; ghost: THREE.Mesh; mat: THREE.ShaderMaterial; gmat: THREE.ShaderMaterial; show: (t: number) => { p: number; a: number } }[] = [];
   private rings: { mesh: THREE.Mesh; mat: THREE.ShaderMaterial; t: number; strong: boolean }[] = [];
   private confetti?: THREE.InstancedMesh;
-  /** a duel's opponent, sitting across the desk */
+  /** the floor's shader, for its twinkle clock */
+  private floor?: THREE.ShaderMaterial;
+  /** a duel's opponent, sitting across the board */
   private opponent?: Opponent;
   private sampleRT: THREE.WebGLRenderTarget;
   private acc: [THREE.WebGLRenderTarget, THREE.WebGLRenderTarget];
@@ -108,15 +109,14 @@ export class ChessScene {
   private async build(tl: Timeline, url: (p: string) => string, labelFont: string) {
     const tex = new THREE.TextureLoader(), gltf = new GLTFLoader(), hdr = new HDRLoader();
     const aniso = this.r.capabilities.getMaxAnisotropy();
-    const [env, set, logo, clock, books, plant] = await Promise.all([hdr.loadAsync(url("hdri/lythwood_room.hdr")), gltf.loadAsync(url("models/chess_set/chess_set.gltf")), tex.loadAsync(url(brand.logo)),
-      ...["mantel_clock_01", "book_encyclopedia_set_01", "potted_plant_02"].map((m) => gltf.loadAsync(url(`models/${m}/${m}.gltf`)))] as const);
+    const [env, set, logo] = await Promise.all([hdr.loadAsync(url("hdri/lythwood_room.hdr")), gltf.loadAsync(url("models/chess_set/chess_set.gltf")), tex.loadAsync(url(brand.logo))] as const);
 
     env.mapping = THREE.EquirectangularReflectionMapping;
     const pm = new THREE.PMREMGenerator(this.r);
     this.scene.environment = pm.fromEquirectangular(env).texture;
     this.scene.environmentIntensity = 0.26;
     this.scene.environmentRotation.set(0, 2.2, 0);
-    this.scene.background = lin("#0b0e12");
+    this.scene.background = lin(BRAND.bg);
 
     // ---- lights: jittered per sample in render()
     const far = tl.opponent ? 1.5 : 1; // the opponent sits outside the board's shadow area
@@ -130,50 +130,45 @@ export class ChessScene {
     rim.position.set(7, 7, -16);
     this.scene.add(rim, rim.target);
 
-    // ---- the studio light: a soft pool on the board that falls off towards the edges of the desk, on the desk and everything on it;
-    //      far out (only a wide shot sees that far) the room goes dark, so the desk never shows an edge.
-    //      The desk is 240 wide; the texture offset keeps the grain where it was on the old 60-wide desk
+    // ---- the floor: the site's backdrop (its ChessFloor), not a desk. Night squares, one board square each and lined up
+    //      with the board, so the board looks set into an endless floor; thin charcoal lines; now and then a square lights up
+    //      green and fades (the site's twinkle); a soft green light pools round the board, and far out it all fades to night.
+    //      Flat and unlit like the site; the board's shadow falls on it from a shadow-only layer just above.
     const near = tl.side === "b" ? -1 : 1;
-    const pool = (m: THREE.Material, grade = "") => {
-      m.onBeforeCompile = (sh) => {
-        sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec2 vPool;")
-          .replace("#include <begin_vertex>", "#include <begin_vertex>\nvPool = (modelMatrix * vec4(transformed, 1.)).xz;");
-        sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec2 vPool;").replace("#include <map_fragment>", `#include <map_fragment>
-          { ${grade} float r = length(vPool - vec2(0., ${(0.6 * near).toFixed(2)})); diffuseColor.rgb *= mix(1., .42, smoothstep(5., 11.5, r)) * mix(1., .06, smoothstep(14., 34., r)); }`);
-      };
-      m.customProgramCacheKey = () => (grade ? "pool-graded" : "pool");
-    };
-
-    // ---- a lacquered walnut desk (the raw veneer photo, oiled: warmer, deeper, a little more grain)
-    const [wood, woodN, woodR] = await Promise.all(["diff", "nor", "rough"].map((k) => tex.loadAsync(url(`textures/walnut_veneer_02_${k}.jpg`))));
-    for (const t of [wood, woodN, woodR]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(240 / 22, 240 / 22); t.offset.set(0.9091, 0.9091); t.anisotropy = aniso; }
-    wood.colorSpace = THREE.SRGBColorSpace;
-    const table = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), new THREE.MeshPhysicalMaterial({ map: wood, normalMap: woodN, normalScale: new THREE.Vector2(0.45, 0.45), roughnessMap: woodR, roughness: 0.85, clearcoat: 0.55, clearcoatRoughness: 0.22, envMapIntensity: 0.6, specularIntensity: 0.45 }));
-    pool(table.material, "vec3 c = diffuseColor.rgb; float l = dot(c, vec3(.2126,.7152,.0722)); diffuseColor.rgb = mix(vec3(l), c, 1.1) * vec3(.8, .56, .4);");
-
-    // ---- on the desk, behind the board (behind it from whichever side is playing), soft in the depth of field
-    const prop = (g: { scene: THREE.Object3D }, x: number, z: number, ry: number, s = 1) => {
-      const o = g.scene;
-      o.scale.setScalar(SCALE * 0.95 * s); o.rotation.y = ry + (near < 0 ? Math.PI : 0); o.position.set(x * near, -H, z * near);
-      o.traverse((c) => { const m = c as THREE.Mesh; if (!m.isMesh) return; m.castShadow = m.receiveShadow = true; for (const mat of [m.material].flat()) pool(mat); });
-      this.scene.add(o);
-    };
-    // in the top corners, so the captions sit over plain wood
-    prop(clock, -5.0, -6.7, 0.25, 0.8);
-    prop(books, 3.1, -6.9, -0.3);
-    prop(plant, 7.6, -9.6, 0.4, 0.6);
+    const floorMat = new THREE.ShaderMaterial({
+      uniforms: { time: { value: 0 }, bg: { value: lin(BRAND.bg) }, line: { value: lin(BRAND.floorLine) }, check: { value: lin(BRAND.floorCheck) }, glow: { value: lin(BRAND.glow) }, centre: { value: new THREE.Vector2(0, 0.6 * near) } },
+      vertexShader: `varying vec2 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+      fragmentShader: `uniform float time; uniform vec3 bg, line, check, glow; uniform vec2 centre; varying vec2 vW;
+        float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        void main(){
+          vec2 c = floor(vW), f = fract(vW), d = min(f, 1. - f), fw = max(fwidth(vW), vec2(1e-4));
+          float r = length(vW - centre);
+          vec3 col = mix(bg, check, mod(c.x + c.y, 2.));
+          float h = hash(c), h2 = hash(c + 17.3);
+          float tw = step(.9, h) * pow(max(0., sin(time * (.5 + h2 * .9) + h2 * 40.)), 8.) * smoothstep(5.2, 6.5, r);
+          col = mix(col, glow, tw * .13);
+          float w = .018 + tw * .02, ln = 1. - smoothstep(w - fw.x, w + fw.x, d.x) * smoothstep(w - fw.y, w + fw.y, d.y);
+          col = mix(col, mix(line, glow, tw * .45), ln * (1. - smoothstep(18., 34., r)));
+          col += glow * .03 * (1. - smoothstep(4.5, 11., r));
+          col = mix(col, bg, smoothstep(16., 40., r));
+          gl_FragColor = vec4(col, 1.); }`,
+    });
+    this.floor = floorMat;
+    const table = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), floorMat);
+    const shade = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), new THREE.ShadowMaterial({ opacity: 0.5 }));
+    shade.rotation.x = -Math.PI / 2; shade.position.y = -H + 0.002; shade.receiveShadow = true;
+    this.scene.add(shade);
     if (tl.opponent) { // he looks at you through the hook's wide shot, and reacts when the camera comes back to him for the last line
-      // a real room around him: the desk ends at his side, and behind him is the room we light with, soft and dim
+      // the floor ends at his side, where his desk used to; behind him is the night, with the site's light from above
       this.r.localClippingEnabled = true;
-      (table.material as THREE.Material).clippingPlanes = [new THREE.Plane(new THREE.Vector3(0, 0, near), 11.2)];
-      this.scene.background = env; this.scene.backgroundBlurriness = 0.3; this.scene.backgroundIntensity = 0.15;
-      this.scene.backgroundRotation.set(0, ROOM_TURN + (near < 0 ? Math.PI : 0), 0);
+      const cut = [new THREE.Plane(new THREE.Vector3(0, 0, near), 11.2)];
+      floorMat.clipping = true; floorMat.clippingPlanes = cut; (shade.material as THREE.Material).clippingPlanes = cut;
       this.cam.far = 400;
       const wide = this.anim.wideShots();
       this.opponent = await Opponent.load(gltf, url(`opponents/${tl.opponent}.glb`), near, -H, { hookEnd: wide[0]?.end ?? 2, reactAt: (wide.at(-1)?.t ?? tl.duration) + 0.2, seed: tl.id.length * 1.7 });
       this.scene.add(this.opponent.root);
     }
-    table.rotation.x = -Math.PI / 2; table.position.y = -H; table.receiveShadow = true;
+    table.rotation.x = -Math.PI / 2; table.position.y = -H;
     this.scene.add(table);
 
     // ---- board: a frame with its coordinates and the brand's site printed on it, an inlay line, the brand's squares
@@ -458,6 +453,7 @@ export class ChessScene {
   render(t: number, samples: number, shutter: number) {
     const { r, cam, w, h } = this;
     this.colours(t);
+    if (this.floor) this.floor.uniforms.time.value = t;
     const [A, B] = this.acc;
     let read = A, write = B;
     r.setRenderTarget(read); r.setClearColor(0x000000, 1); r.clear();

@@ -111,12 +111,10 @@ adds the file and decides about the rights and the muting risk. The in-app cut i
 
 ## The end card
 
-Every format ends on `src/EndCard.tsx`, drawn like the site's hero from `brand.json`: the mark (bare, no tile and no
-glow) and the name, the chunky headline (`headline`: "Turn your" / "blunders" with the red `??` that slams on the
-word / "into Elo" in green with the teal `!!` that answers it), Rep, and the address as a chunky green button that gets
-pressed, over "Free scan. No password needed." It comes up behind a green ribbon wipe, and its timing follows the words
-of the closing line (`??` on "blunders", `!!` on "Elo", the button on "at"), so the line must say
-"Turn your blunders into Elo, at Blunder Rep dot com." or close to it.
+A battle reel ends on the same hero card as the other formats (`EndCard` in `src/Overlay.tsx`, in Nunito): the logo
+and the name, Rep, "Turn your blunders into Elo" with the `??` and the `!!`, the `cta` button, the url and the
+tagline, all from `brand.json`. The button comes up on "at" in the closing line, so the last beat says
+"Turn your blunders into Elo. Free, at Blunder Rep dot com." like the openings do.
 
 ## Lessons
 

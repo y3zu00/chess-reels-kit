@@ -41,8 +41,8 @@ line(!!key(), "ElevenLabs key in elevenlabs.env", "open elevenlabs.env and paste
 
 // ---- free assets: Poly Haven (CC0), MuseScore's soundfont (MIT), the whisper model (MIT)
 const api = async (a) => (await fetch(`https://api.polyhaven.com/files/${a}`, { headers: { "User-Agent": "Mozilla/5.0" } })).json();
-// the chess set, and the clock, books and plant on the desk
-const MODELS = { chess_set: "2k", mantel_clock_01: "1k", book_encyclopedia_set_01: "1k", potted_plant_02: "1k" }, done = (m) => `public/models/${m}/.complete`;
+// the chess set
+const MODELS = { chess_set: "2k" }, done = (m) => `public/models/${m}/.complete`;
 for (const [m, res] of Object.entries(MODELS)) {
   if (only || existsSync(done(m))) continue;
   const dir = `public/models/${m}`, g = (await api(m)).gltf[res].gltf;
@@ -54,16 +54,11 @@ for (const [m, res] of Object.entries(MODELS)) {
   }
   writeFileSync(done(m), "");
 }
-// the walnut desk's texture: colour, bumps, shine
-const WOOD = { diff: "Diffuse", nor: "nor_gl", rough: "Rough" }, wood = (k) => `public/textures/walnut_veneer_02_${k}.jpg`;
-if (!only && Object.keys(WOOD).some((k) => !existsSync(wood(k)))) { const f = await api("walnut_veneer_02"); for (const [k, n] of Object.entries(WOOD)) { const j = f[n]["2k"].jpg; await get(j.url, wood(k), "md5", j.md5); } }
 if (!only && !existsSync("public/hdri/lythwood_room.hdr")) { const h = (await api("lythwood_room")).hdri["2k"].hdr; await get(h.url, "public/hdri/lythwood_room.hdr", "md5", h.md5); }
 await get("https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/MuseScore_General.sf3", "downloads/MuseScore_General.sf3", "sha256", "5b85b6c2c61d10b2b91cddd41efcce7b25cd31c8271d511c73afafbef20b6fa3");
 await get("https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en.bin", "downloads/ggml-base.en.bin", "sha256", "a03779c86df3323075f5e796cb2ce5029f00ec8869eee3fdfb897afe36c6d002");
 line(existsSync(done("chess_set")), "3D chess set", "npm run setup");
-line(["mantel_clock_01", "book_encyclopedia_set_01", "potted_plant_02"].every((m) => existsSync(done(m))), "clock, books and plant for the desk", "npm run setup");
 line(existsSync("public/hdri/lythwood_room.hdr"), "lighting (HDRI)", "npm run setup");
-line(Object.keys(WOOD).every((k) => existsSync(wood(k))), "walnut desk texture", "npm run setup");
 line(existsSync("downloads/MuseScore_General.sf3"), "soundfont for the music", "npm run setup");
 line(existsSync("downloads/ggml-base.en.bin"), "whisper model for the voice check", "npm run setup");
 line(existsSync("public/sfx") && readdirSync("public/sfx").length >= 11, "sound effects", "npm run sfx   (once, with your key; a few hundred ElevenLabs credits)");

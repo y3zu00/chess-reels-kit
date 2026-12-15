@@ -3,7 +3,8 @@
 import React from "react";
 import { AbsoluteFill, Easing, interpolate } from "remotion";
 import * as THREE from "three";
-import { BrandCard } from "../EndCard";
+import type { Anim } from "../anim";
+import { EndCard as HeroCard } from "../Overlay";
 import { clamp, ramp } from "../anim";
 import { key } from "../phrases";
 import type { Director } from "./direct";
@@ -45,7 +46,7 @@ export function cut(lines: Line[], card?: number): Phrase[] {
   return out;
 }
 
-export const BattleOverlay: React.FC<{ d: Director; t: number; font: string; width: number; height: number }> = ({ d, t, font, width, height }) => {
+export const BattleOverlay: React.FC<{ d: Director; t: number; font: string; brandFont: string; width: number; height: number }> = ({ d, t, font, brandFont, width, height }) => {
   const phrases = React.useMemo(() => cut(d.tl.beats, d.card), [d]);
   const p = phrases.find((q) => t >= q.t0 && t < q.t1);
   const cardOn = d.card !== undefined && t >= d.card - 0.25;
@@ -60,7 +61,7 @@ export const BattleOverlay: React.FC<{ d: Director; t: number; font: string; wid
       {d.tl.fx.filter((f) => f.type === "stamp").map((f, i) => <Stamp key={i} t={t - f.t} text={f.text ?? ""} />)}
       {p ? <Caption d={d} p={p} t={t} /> : null}
       {d.tl.fx.filter((f) => f.type === "cta").map((f, i) => <Cta key={i} t={t - f.t} end={(d.card ?? d.tl.duration) - f.t} />)}
-      <EndCard d={d} t={t} />
+      <EndCard d={d} t={t} font={brandFont} />
     </AbsoluteFill>
   );
 };
@@ -237,8 +238,6 @@ const Cta: React.FC<{ t: number; end: number }> = ({ t, end }) => {
   );
 };
 
-/** the brand's last card (src/EndCard.tsx, shared by every format) */
-const EndCard: React.FC<{ d: Director; t: number }> = ({ d, t }) => {
-  const b = d.tl.beats.find((q) => q.card);
-  return b ? <BrandCard t0={b.t0} words={b.words} t={t} /> : null;
-};
+/** the brand's last card: the same hero card as every other format (EndCard in src/Overlay.tsx), which only reads the
+ *  timeline's beats (the card beat and its words) */
+const EndCard: React.FC<{ d: Director; t: number; font: string }> = ({ d, t, font }) => <HeroCard anim={{ tl: d.tl } as unknown as Anim} t={t} font={font} />;

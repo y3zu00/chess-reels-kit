@@ -37,7 +37,7 @@
       "moves": [{ "san": "Nf3#", "at": "Knight" }], "pause": 0.6 },
     { "say": "His bishop is pinned, so nothing can take your knight.", "mood": "good", "hot": { "pinned": "good", "nothing": "bad" },
       "arrows": [{ "from": "e4", "to": "e1", "at": "pinned" }], "topple": true, "pause": 0.9 },
-    { "say": "Turn your blunders into Elo, at Blunder Rep dot com.", "card": true, "pause": 0.3,
+    { "say": "Turn your blunders into Elo. Free, at Blunder Rep dot com.", "card": true, "pause": 0.3,
       "cam": { "focus": "center", "az": 0, "ease": 1.4 } }
   ]
 }

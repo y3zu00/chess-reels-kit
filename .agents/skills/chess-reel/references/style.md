@@ -14,13 +14,41 @@ From watching a popular chess channel's five biggest reels frame by frame (168K 
 - **Prove it.** After mate, show why the king can't escape. If there's another defence, show that it loses too.
 - **Bright and clear beats pretty.** Their frames are bright (median 133 to 152 of 255) and calm: plain background, no
   props, the camera close on the action so the pieces are big. A moody dark wooden set measured 90 and people said it
-  was hard to see. Here, a bright board under a studio light on a walnut desk, with the props kept to the corners, reads well and
-  still looks real.
+  was hard to see. Here, a bright board on the site's night floor under its green light: no props, the board is the only bright thing.
 - **Puzzles: ask, then wait.** "Mate in 2. White to move. Can you find it?" then a 3-second "your turn" timer, then the
   answer. 20 to 30 seconds. People pause and comment.
 - **Play either side.** When the trap is Black's, film from Black's side and say "you" for Black.
-- **End card, about 4 seconds:** logo, one promise, the web address.
+- **End card, about 3 seconds:** the site's own hero ("Turn your blunders into Elo"), Rep, the "Find my blunders"
+  button and the address. Short: a long sales card ends the loop. Say it in one line: "Turn your blunders into Elo.
+  Free, at Blunder Rep dot com."
 - **Sound:** voice on top, music clearly under it (about 18 to 25 dB), final loudness −14 LUFS, peaks under −1 dB.
+
+## What the competition shows (researched December 2026)
+
+Evidence, not guesses. Where it's inference it says so.
+
+- **The lane is goofy animated chess, not a streamer's face.** Our closest peers are the cartoon channels where a
+  character does the reacting: Top Chess (about 837K subscribers and some 250M views since February 2022, per
+  thoughtleaders.io and favoree.io), Pip the Pawn (every piece a character, a Short a day), and pieces-as-characters
+  skits like creibis_animation on TikTok. A plain teaching channel's best short in one sample was about 58K (vidIQ).
+  So Rep is a cartoon, not a narrator: he jolts and shakes at a blunder, hops at a good move, tilts his head while he
+  thinks, bobs as he talks (the overlay's `act()` does this from the beat's `mood`). Give every video a strong mood
+  change so he has something to react to. His lines: short, cheeky, real chess words, smug about a mate, horrified by a
+  hung queen. Never a chatbot voice.
+- **The payoff in the first 1 to 3 seconds.** Over 63% of TikTok's highest click-through ads show the key message in 3
+  seconds (TikTok's creative tips). Open on the shocking position with the hook already lit (the kit does), never a desk.
+- **Real numbers beat made-up ones.** "347,995 Players Fell For This Trap" is Chess Vibes' top video (5.6M). Use a real
+  count only (a Lichess puzzle's play count, a real scan). Never invent one; no "only 2000+ find this".
+- **20 to 35 seconds for puzzles and traps.** TikTok counts finishing a video as strong interest; about 30 seconds gets
+  the best engagement rate (Socialinsider). 45 to 60 for a full opening story.
+- **Ask for a comment on TikTok.** TikTok averages 50 comments a video against 20 on Reels and 10 on Shorts. "Your turn"
+  timers, "name this trap", "who played this?", and pin the answer.
+- **Show the product working.** Chessigma (a free review site) says one creator's reel brought about 100K visitors in
+  its first week. A video built on a real scanned game ("this blunder cost him 200 Elo", with the player's OK) sells the
+  scan better than a famous trap. Only with a real game and the player's permission.
+- **Rotate formats.** YouTube's "inauthentic content" rule (renamed July 2025) covers mass-produced template videos.
+  Rotate: trap, your turn, roast a blunder, myth bust, a viewer's game. Vary the wording of the hook and the card.
+- **Lead with free.** "Free scan. No password needed." Pro and prices never appear in a video.
 
 Build your own look from this. Copying someone's board, caption boxes or logo makes you the cheap version of them.
 
