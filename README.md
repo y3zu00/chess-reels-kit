@@ -33,6 +33,7 @@ It also includes a skill that teaches an AI agent (Claude Code, Codex, Cursor, â
 
 ```
 npm run check -- queen-blunder     # a second, free: catches wrong moves and typos before any credits are spent
+npm run preview -- queen-blunder 0.5 20 45   # free: the look at those seconds, no voice yet
 npm run draft -- queen-blunder     # a minute or two, grainy: check the timing
 npm run video -- queen-blunder     # full quality, 10 to 20 minutes: videos/02 The Queen Blunder.mp4
 ```
@@ -85,8 +86,8 @@ He looks at you during the hook, watches the board while you play, and holds his
 Everything that says whose video it is lives in **`brand.json`**: `name` (in coloured parts), `domain` (printed after the
 name, like ".com"), `url` (the end card's button), `spoken` (how the narration says the address), `tagline`, `logo`, the
 coach's name and his `moods` (the tag and ring colour for each face), and every colour. The board's frame prints the
-logo, the name and the domain; the end card shows the logo, the name, the tagline and the url. The coach's drawing is
-`Avatar` in `src/Overlay.tsx`.
+logo, the name and the domain; the end card shows the logo, Rep, the `headline`, the `cta` button, the url and the tagline. The coach is drawn from
+`public/rep/<mood>.svg` (one file per face; `moods` in `brand.json` picks which face each script mood uses).
 Put your square logo at `public/img/logo.png` (1024Ã—1024; `logoCorner` is how round its corners are, 0 for square).
 The example brand is BlunderRep's: please swap it for your own.
 

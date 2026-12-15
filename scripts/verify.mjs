@@ -94,7 +94,7 @@ tl.beats.forEach((b, i) => {
 const capFile = `openings/${id}.captions.txt`;
 ok(existsSync(capFile), `there's no ${capFile}`);
 if (existsSync(capFile)) {
-  const text = readFileSync(capFile, "utf8");
+  const text = readFileSync(capFile, "utf8").replace(/\r\n/g, "\n"); // a Windows checkout has CRLF line ends
   const SAN = "(?:O-O(?:-O)?|[KQRBN]?[a-h]?[1-8]?x?[a-h][1-8](?:=[QRBN])?)";
   let played = [], count = 0, full = false;
   const f0 = new Chess(script.fen), BASE = (Number(f0.fen().split(" ")[5]) - 1) * 2 + (f0.turn() === "b" ? 1 : 0);

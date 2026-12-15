@@ -1,5 +1,5 @@
 import { Audio } from "@remotion/media";
-import { loadFont } from "@remotion/google-fonts/Inter";
+import { loadFont } from "@remotion/google-fonts/Nunito";
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AbsoluteFill, Sequence, cancelRender, continueRender, delayRender, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { Anim, ramp } from "./anim";
@@ -8,11 +8,12 @@ import { Badges, Captions, EndCard } from "./Overlay";
 import { phrases } from "./phrases";
 import type { Timeline } from "./types";
 
-const inter = loadFont("normal", { weights: ["600", "700", "800", "900"], subsets: ["latin"] }); // the brand's font
+const inter = loadFont("normal", { weights: ["700", "800", "900"], subsets: ["latin"] }); // the brand's font: Nunito, like the site
 
-export type ReelProps = { tl: Timeline; samples: number };
+/** silent: no narration, music or effects (a look-only preview from `npm run preview`, before any voice is made) */
+export type ReelProps = { tl: Timeline; samples: number; silent?: boolean };
 
-export const Reel: React.FC<ReelProps> = ({ tl, samples }) => {
+export const Reel: React.FC<ReelProps> = ({ tl, samples, silent }) => {
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
   const t = frame / fps;
@@ -44,7 +45,7 @@ export const Reel: React.FC<ReelProps> = ({ tl, samples }) => {
       <Captions anim={anim} t={t} font={inter.fontFamily} />
       <Badges anim={anim} t={t} width={width} height={height} font={inter.fontFamily} />
       <EndCard anim={anim} t={t} font={inter.fontFamily} />
-      <Soundtrack anim={anim} fps={fps} />
+      {silent ? null : <Soundtrack anim={anim} fps={fps} />}
     </AbsoluteFill>
   );
 };
