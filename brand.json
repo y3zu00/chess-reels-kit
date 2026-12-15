@@ -24,6 +24,8 @@
     "accentRim": "#238636",
     "glow": "#3fb950",
     "frame": "#232933",
+    "floorLine": "#262e38",
+    "floorCheck": "#151a1f",
     "framePrint": "#c9d1d9",
     "lightSquare": "#eeeed2",
     "darkSquare": "#769656",

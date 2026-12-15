@@ -5,6 +5,7 @@ import { AbsoluteFill, Sequence, cancelRender, continueRender, delayRender, stat
 import { Anim, ramp } from "./anim";
 import { BRAND, ChessScene } from "./ChessScene";
 import { Badges, Captions, EndCard } from "./Overlay";
+import { Rays } from "./Rays";
 import { phrases } from "./phrases";
 import type { Timeline } from "./types";
 
@@ -42,6 +43,7 @@ export const Reel: React.FC<ReelProps> = ({ tl, samples, silent }) => {
   return (
     <AbsoluteFill style={{ backgroundColor: BRAND.bg }}>
       <canvas ref={ref} width={width} height={height} style={{ width, height }} />
+      <Rays t={t} color={BRAND.glow} opacity={0.45} length={1.9} />
       <Captions anim={anim} t={t} font={inter.fontFamily} />
       <Badges anim={anim} t={t} width={width} height={height} font={inter.fontFamily} />
       <EndCard anim={anim} t={t} font={inter.fontFamily} />

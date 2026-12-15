@@ -14,8 +14,7 @@ From watching a popular chess channel's five biggest reels frame by frame (168K 
 - **Prove it.** After mate, show why the king can't escape. If there's another defence, show that it loses too.
 - **Bright and clear beats pretty.** Their frames are bright (median 133 to 152 of 255) and calm: plain background, no
   props, the camera close on the action so the pieces are big. A moody dark wooden set measured 90 and people said it
-  was hard to see. Here, a bright board under a studio light on a walnut desk, with the props kept to the corners, reads well and
-  still looks real.
+  was hard to see. Here, a bright board on the site's night floor under its green light: no props, the board is the only bright thing.
 - **Puzzles: ask, then wait.** "Mate in 2. White to move. Can you find it?" then a 3-second "your turn" timer, then the
   answer. 20 to 30 seconds. People pause and comment.
 - **Play either side.** When the trap is Black's, film from Black's side and say "you" for Black.

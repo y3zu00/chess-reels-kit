@@ -1,6 +1,6 @@
 # Credits
 
-- Chess set, mantel clock, encyclopedia set and potted plant models, lighting and the walnut desk texture:
+- Chess set model and lighting:
   [Poly Haven](https://polyhaven.com) (CC0)
 - The opponents (Vince, Gloria, Theo): made from [MakeHuman](http://www.makehumancommunity.org)'s CC0 assets with its
   Blender add-on, MPFB (GPL, not included)

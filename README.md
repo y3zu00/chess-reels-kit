@@ -2,7 +2,7 @@
 
 Makes vertical 3D chess videos (1080×1920, for TikTok, Reels and Shorts) from a short script: real 3D board, narration,
 told one of two ways (a coach who says each line in a speech bubble, or a "you against him" duel with word tiles and
-a wide shot of the desk), a camera that moves close to the action, music that lands on the checkmate, and checks that
+a wide shot of the board), a camera that moves close to the action, music that lands on the checkmate, and checks that
 catch mistakes before you post. Openings, traps (from either side of the board) and "your turn" puzzles.
 It also includes a skill that teaches an AI agent (Claude Code, Codex, Cursor, …) to make them.
 
@@ -41,7 +41,7 @@ npm run video -- queen-blunder     # full quality, 10 to 20 minutes: videos/02 T
 A video is two files: `openings/<id>.json` (the script) and `openings/<id>.captions.txt` (the post captions).
 Four examples to copy: `queen-blunder` (a queen sacrifice, opening on the dramatic moment and rewinding),
 `mate-in-two` (a puzzle with a "your turn" timer), `blackburne-trap` (a trap filmed from Black's side) and
-`fishing-pole-trap` (the duel format: a hook with a move number over a wide shot of the desk, and a twist line at the end).
+`fishing-pole-trap` (the duel format: a hook with a move number over a wide shot of the board, and a twist line at the end).
 A one-minute narration costs about 800 ElevenLabs credits, and only once: it's cached until the words change.
 
 **With an agent:** open this folder in it and ask for what you want, for example
@@ -66,7 +66,7 @@ put its id in the script. Paid plans don't have those limits.
 
 ## Opponents (duel)
 
-A duel can seat a person across the desk from you: add `"opponent": "vince"` to the script (or `"gloria"`, or `"theo"`).
+A duel can seat a person across the board from you: add `"opponent": "vince"` to the script (or `"gloria"`, or `"theo"`).
 He looks at you during the hook, watches the board while you play, and holds his head in his hands at the end. Write
 "her" for Gloria. They're 3D people made with [MakeHuman](http://www.makehumancommunity.org)'s CC0 assets, posed in code
 (`src/opponent.ts`), so they're free to use. To make another one:

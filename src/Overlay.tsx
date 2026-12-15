@@ -6,6 +6,7 @@ import { Anim, FOV, SCREEN_LIFT, clamp, ramp } from "./anim";
 import { BRAND } from "./ChessScene";
 import { key, phrases, type Phrase } from "./phrases";
 import type { Hot, Mood } from "./types";
+import { Rays } from "./Rays";
 
 // The look follows the BlunderRep site (its DESIGN.md): flat fills, chunky pieces that stand on a solid lower edge in
 // their rim colour, a white highlight along the top, no glows and no gradients. A phone's 1px is 2.77px here (390 → 1080).
@@ -183,7 +184,8 @@ export const Badges: React.FC<{ anim: Anim; t: number; width: number; height: nu
 const Floor: React.FC<{ t: number }> = ({ t }) => (
   <div style={{ position: "absolute", left: -540, right: -540, bottom: -260, height: 1100, perspective: 900, perspectiveOrigin: "50% 0%", overflow: "hidden" }}>
     <div style={{ position: "absolute", inset: 0, transform: "rotateX(62deg)", transformOrigin: "50% 0%",
-      backgroundImage: `repeating-conic-gradient(#181c22 0% 25%, #13171c 0% 50%)`, backgroundSize: "180px 180px", backgroundPosition: `0 ${(t * 40) % 180}px` }} />
+      backgroundImage: `linear-gradient(${BRAND.floorLine} 3px, transparent 3px), linear-gradient(90deg, ${BRAND.floorLine} 3px, transparent 3px), repeating-conic-gradient(${BRAND.floorCheck} 0% 25%, ${BRAND.bg} 0% 50%)`,
+      backgroundSize: "90px 90px, 90px 90px, 180px 180px", backgroundPosition: `0 ${(t * 40) % 180}px` }} />
     <div style={{ position: "absolute", inset: 0, background: `linear-gradient(${BRAND.bg} 0%, rgba(15,18,22,0) 45%)` }} />
   </div>
 );
@@ -202,6 +204,7 @@ export const EndCard: React.FC<{ anim: Anim; t: number; font: string }> = ({ ani
   return (
     <AbsoluteFill style={{ fontFamily: font, opacity: a, background: BRAND.bg, overflow: "hidden" }}>
       <Floor t={t} />
+      <Rays t={t} color={BRAND.glow} />
       <div style={{ position: "absolute", top: 230, left: 0, right: 0, display: "flex", justifyContent: "center", alignItems: "center", gap: 22, ...rise(0) }}>
         <Img src={staticFile(brand.logo)} style={{ width: 92, height: 92 }} />
         <span style={{ fontWeight: 900, fontSize: 76, letterSpacing: "-0.02em" }}>{brand.name.map(([p, c]) => <span key={p} style={{ color: c }}>{p}</span>)}</span>
