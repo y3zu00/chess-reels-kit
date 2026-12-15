@@ -69,9 +69,10 @@ const takes = [];
 if (!dry) { mkdirSync(`voice-cache/${id}`, { recursive: true }); mkdirSync(`public/${id}`, { recursive: true }); }
 const jobs = script.beats.map((b, i) => {
   const v = speakerOf(b), words = b.say.split(" ");
-  const eleven = useEleven && v.eleven;
-  const hash = createHash("sha1").update(JSON.stringify([b.say, eleven ? v.eleven : { local: v.local, speed: v.speed }])).digest("hex").slice(0, 10);
-  return { i, text: b.say, words, voice: v.local, speed: v.speed ?? 1, eleven, out: `voice-cache/${id}/${hash}` };
+  // an ElevenLabs voice's "tempo" speeds its take up afterwards (pitch kept), so it isn't part of the take: changing it costs nothing
+  const { tempo = 1, ...eleven } = (useEleven && v.eleven) || {};
+  const hash = createHash("sha1").update(JSON.stringify([b.say, eleven.id ? eleven : { local: v.local, speed: v.speed }])).digest("hex").slice(0, 10);
+  return { i, text: b.say, words, voice: v.local, speed: v.speed ?? 1, eleven: eleven.id ? eleven : false, tempo: eleven.id ? tempo : 1, out: `voice-cache/${id}/${hash}` };
 });
 if (dry) for (const j of jobs) { const per = 0.068 / (j.speed ?? 1); let c = 0; takes[j.i] = { duration: j.text.length * per, words: j.words.map((w) => { const t0 = c * per; c += w.length + 1; return [t0, t0 + w.length * per]; }) }; }
 else {
@@ -94,7 +95,10 @@ else {
     const r = spawnSync(py, ["-I", "scripts/local-voice.py", `voice-cache/${id}/jobs.json`, kdir], { stdio: "inherit" });
     if (r.status) fail("the local voice failed (see above)");
   }
-  for (const j of jobs) takes[j.i] = JSON.parse(readFileSync(`${j.out}.json`, "utf8"));
+  for (const j of jobs) {
+    const tk = JSON.parse(readFileSync(`${j.out}.json`, "utf8")), k = 1 / j.tempo;
+    takes[j.i] = { duration: tk.duration * k, words: tk.words.map(([a, b]) => [a * k, b * k]) };
+  }
 }
 
 // ---- timeline
@@ -104,7 +108,7 @@ for (const [i, b] of script.beats.entries()) {
   const tk = takes[i], said = b.say.split(" "), shown = (b.show ?? b.say).split(" ");
   const words = said.map((w, k) => ({ text: shown[k], key: norm(w), t0: round(t + tk.words[k][0]), t1: round(t + tk.words[k][1]) }));
   const file = `${id}/vo-${String(i).padStart(2, "0")}.wav`;
-  if (!dry) execFileSync("ffmpeg", ["-v", "error", "-y", "-i", `${jobs[i].out}.wav`, "-af", "afade=t=in:d=0.01,areverse,afade=t=in:d=0.04,areverse", "-ar", "48000", `public/${file}`]);
+  if (!dry) execFileSync("ffmpeg", ["-v", "error", "-y", "-i", `${jobs[i].out}.wav`, "-af", `${jobs[i].tempo !== 1 ? `atempo=${jobs[i].tempo},` : ""}afade=t=in:d=0.01,areverse,afade=t=in:d=0.04,areverse`, "-ar", "48000", `public/${file}`]);
   let cursor = 0;
   const at = (word, what) => {
     if (word === undefined) return t;

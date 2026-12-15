@@ -48,7 +48,7 @@
       "arrows": [{ "from": "d1", "to": "d8", "at": "rook" }],
       "marks": [{ "squares": ["b6", "d6", "d7", "d8"], "at": "no" }], "topple": true, "pause": 1.25,
       "cam": { "focus": "c6", "az": 4, "ease": 1.3 } },
-    { "say": "Turn your own blunders into puzzles, at Blunder Rep dot com.", "card": true, "pause": 0.3,
+    { "say": "Turn your blunders into Elo, at Blunder Rep dot com.", "card": true, "pause": 0.3,
       "cam": { "focus": "center", "az": 0, "ease": 1.4 } }
   ]
 }

@@ -18,3 +18,5 @@ src/data
 .DS_Store
 public/textures
 public/*/mix*.wav
+# tracks the owner has the rights to, for "sound": { "file" } in a battle script
+own-music

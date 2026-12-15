@@ -1,9 +1,9 @@
 // Everything readable in a battle reel, drawn crisp over the 3D: the captions (big, word by word), the fighters' name
 // cards, technique cards, move badges pinned to the piece that earned them, the rating counter, speed lines, the end card.
 import React from "react";
-import { AbsoluteFill, Easing, Img, interpolate, staticFile } from "remotion";
+import { AbsoluteFill, Easing, interpolate } from "remotion";
 import * as THREE from "three";
-import brand from "../../brand.json";
+import { BrandCard } from "../EndCard";
 import { clamp, ramp } from "../anim";
 import { key } from "../phrases";
 import type { Director } from "./direct";
@@ -237,25 +237,8 @@ const Cta: React.FC<{ t: number; end: number }> = ({ t, end }) => {
   );
 };
 
-/** the brand's last card */
+/** the brand's last card (src/EndCard.tsx, shared by every format) */
 const EndCard: React.FC<{ d: Director; t: number }> = ({ d, t }) => {
   const b = d.tl.beats.find((q) => q.card);
-  if (!b || t < b.t0 - 0.25) return null;
-  const c = brand.colors, a = ramp(t, b.t0 - 0.2, b.t0 + 0.3), u = t - b.t0;
-  const pop = interpolate(u, [-0.05, 0.28, 0.45, 0.6], [0.72, 1.04, 0.992, 1], { ...CL, easing: Easing.out(Easing.quad) });
-  const rise = (k: number) => ({ opacity: ramp(u, k, k + 0.4), transform: `translateY(${(1 - ramp(u, k, k + 0.45)) * 26}px)` });
-  const site = (b.words.find((w) => w.key === "at") ?? b.words.at(-4))?.t0 ?? b.t0 + 2;
-  const L = 400;
-  return (
-    <AbsoluteFill style={{ opacity: a, background: `radial-gradient(circle at 50% 33.5%, ${c.card[0]} 0%, ${c.card[1]} 26%, ${c.card[2]} 48%, ${c.card[3]} 80%)` }}>
-      <div style={{ position: "absolute", top: 430, left: 540 - L / 2, width: L, height: L, transform: `scale(${pop})`, borderRadius: L * brand.logoCorner, boxShadow: `0 0 ${90 + 14 * Math.sin(t * 2)}px ${rgba(c.logoGlow, 0.42)}, 0 30px 60px rgba(0,0,0,0.5)` }}>
-        <Img src={staticFile(brand.logo)} style={{ width: L, height: L, borderRadius: L * brand.logoCorner, display: "block" }} />
-      </div>
-      <div style={{ position: "absolute", top: 900, left: 0, right: 0, textAlign: "center", fontWeight: 800, fontSize: 128, letterSpacing: "-0.045em", lineHeight: 1, ...rise(0.12) }}>{(brand.name as [string, string][]).map(([p, col]) => <span key={p} style={{ color: col }}>{p}</span>)}</div>
-      <div style={{ position: "absolute", top: 1064, left: 0, right: 0, textAlign: "center", fontWeight: 600, fontSize: 60, letterSpacing: "-0.025em", lineHeight: 1.2, color: c.taglineInk, ...rise(0.35) }}>{brand.tagline.map((l) => <div key={l}>{l}</div>)}</div>
-      <div style={{ position: "absolute", top: 1270, left: 0, right: 0, display: "flex", justifyContent: "center", ...rise(site - b.t0) }}>
-        <div style={{ background: c.accent, color: c.bg, fontWeight: 800, fontSize: 66, letterSpacing: "-0.03em", borderRadius: 30, padding: "24px 58px 28px", lineHeight: 1 }}>{brand.url}</div>
-      </div>
-    </AbsoluteFill>
-  );
+  return b ? <BrandCard t0={b.t0} words={b.words} t={t} /> : null;
 };

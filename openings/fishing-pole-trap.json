@@ -38,6 +38,6 @@
       "arrows": [{ "from": "h8", "to": "h1", "at": "rook" }], "marks": [{ "squares": ["h1", "h2"], "at": "guards" }],
       "topple": true, "pause": 1.25 },
     { "say": "He took the knight. You took the king.", "hot": { "king": "good" }, "pause": 0.4 },
-    { "say": "Turn your own blunders into puzzles, at Blunder Rep dot com.", "card": true, "pause": 0.3 }
+    { "say": "Turn your blunders into Elo, at Blunder Rep dot com.", "card": true, "pause": 0.3 }
   ]
 }

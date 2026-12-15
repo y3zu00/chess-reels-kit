@@ -101,11 +101,14 @@ The script format and the lessons are in [`.agents/skills/chess-reel/references/
 ## Make it yours
 
 Everything that says whose video it is lives in **`brand.json`**: `name` (in coloured parts), `domain` (printed after the
-name, like ".com"), `url` (the end card's button), `spoken` (how the narration says the address), `tagline`, `logo`, the
-coach's name and his `moods` (the tag and ring colour for each face), and every colour. The board's frame prints the
-logo, the name and the domain; the end card shows the logo, the name, the tagline and the url. The coach's drawing is
-`Avatar` in `src/Overlay.tsx`.
-Put your square logo at `public/img/logo.png` (1024×1024; `logoCorner` is how round its corners are, 0 for square).
+name, like ".com"), `url` (the end card's button), `spoken` (how the narration says the address), `tagline`, `headline` (the end card's
+three lines), `sub` (the small line under the button), `logo`, `mark`, `mascot`, the coach's name and his `moods` (the
+tag and ring colour for each face), the end card's colours (`card`) and every other colour. The board's frame prints the
+logo, the name and the domain; the end card (`src/EndCard.tsx`, the same for every format) shows the mark and the name,
+the headline, the mascot, the url as a button and the sub line. The coach's drawing is `Avatar` in `src/Overlay.tsx`.
+Put your square logo at `public/img/logo.png` (1024×1024, transparent around the mark; `logoCorner` is how round its
+corners are, 0 for square), the mark as `public/img/logo-mark.svg` (`markRatio` is its width over its height) and the
+mascot as `public/img/rep.svg`.
 The example brand is BlunderRep's: please swap it for your own.
 
 ## What's inside

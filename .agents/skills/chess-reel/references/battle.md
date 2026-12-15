@@ -41,9 +41,11 @@ and an end card. About 45 to 55 seconds.
   "sound": { "inApp": "Delirious - Yoshimasa Terui (Jujutsu Kaisen soundtrack)", "note": "…" },
   "fighters": {                       // exactly two, one per side; "w" plays White
     "gloria": { "model": "gloria", "name": "Gloria", "title": "Grandma", "color": "#57e6a5", "side": "w",
-                "props": ["glasses", "cane"], "voice": { "local": "bf_emma", "speed": 0.92, "eleven": null } }
+                "props": ["glasses", "cane"], "voice": { "local": "bf_emma", "speed": 0.92,
+                "eleven": { "id": "5u41aNhyCU6hXOcjPPv0", "name": "Carol", "model": "eleven_v4", "seed": 7, "tempo": 1.05 } } }
   },
-  "narrator": { "local": "am_michael", "speed": 1.12, "eleven": null },
+  "narrator": { "voice": { "local": "am_michael", "speed": 1.12,
+                "eleven": { "id": "pNInz6obpgDQGcFmaJgB", "name": "Adam", "model": "eleven_v4", "seed": 7, "tempo": 1.3 } } },
   "beats": [ { "say": "…", "by": "vince", "show": "…", "hot": { "word": "good|bad|gold" }, "pause": 0.3,
                "shots": [ … ], "poses": [ … ], "fx": [ … ], "moves": [ … ], "card": true } ]
 }
@@ -76,8 +78,13 @@ faster-whisper. Set up once: `npm run setup -- --kokoro` (about 340 MB) and
 `pip install kokoro-onnx soundfile faster-whisper` (point `BATTLE_PYTHON` at that Python if it isn't the default
 `python`). Good voices: `am_michael` (narrator), `am_puck` (a cocky young man), `bf_emma` (a calm older woman).
 `am_fenrir` mumbles "Domain expansion" into "the main expansion": test new voices on the hardest line first.
-With a key, put a voice id in `eleven` and that speaker uses ElevenLabs (credits are the owner's money). Either way the
-voices are AI: the captions file ends with the label reminder.
+With a key in `elevenlabs.env`, a speaker with an `eleven` voice uses ElevenLabs instead (credits are the owner's
+money; a whole episode is about 650 characters, and only changed lines are made again). The episode-6 cast: **Adam**
+(`pNInz6obpgDQGcFmaJgB`, a deep, firm narrator made for social media), **Callum** (`N2lVS1w4EtoT3dr4eOWO`, a husky
+trickster, for the hustler) and **Carol** (`5u41aNhyCU6hXOcjPPv0`, the most used voice when you search the library for "grandma").
+`eleven_v4` ignores the `speed` setting and Adam is slow for a reel, so `tempo` speeds a take up afterwards with the
+pitch kept (1.3 for Adam, 1.18 for Callum). Tempo isn't part of the take, so changing it costs nothing. Either way
+the voices are AI: the captions file ends with the label reminder.
 
 ## Sound
 
@@ -95,6 +102,21 @@ soundtrack), added in the app**: put it in the script's `sound.inApp` and in the
 section (start at the drop, about 20-25% volume). Never download a song into the repo or the video: it isn't
 licensed for an ad, the apps mute or block it, and the app's own library is the licensed way (and links the post to
 the trend). If the app doesn't offer the song, the normal file is ready.
+
+**A track the owner has the rights to** can go in the file instead of the beat: put it in `own-music/` (ignored by
+git) and set `"sound": { "file": "own-music/<file>", "drop": <second of the track where its main part hits> }`
+(`"gain"` too, if it needs to sit lower). That second lands on the domain's drop, the track dips through the hush
+before it, ducks under the voices and fades out under the card. The agent never downloads a song for this; the owner
+adds the file and decides about the rights and the muting risk. The in-app cut is made either way.
+
+## The end card
+
+Every format ends on `src/EndCard.tsx`, drawn like the site's hero from `brand.json`: the mark (bare, no tile and no
+glow) and the name, the chunky headline (`headline`: "Turn your" / "blunders" with the red `??` that slams on the
+word / "into Elo" in green with the teal `!!` that answers it), Rep, and the address as a chunky green button that gets
+pressed, over "Free scan. No password needed." It comes up behind a green ribbon wipe, and its timing follows the words
+of the closing line (`??` on "blunders", `!!` on "Elo", the button on "at"), so the line must say
+"Turn your blunders into Elo, at Blunder Rep dot com." or close to it.
 
 ## Lessons
 

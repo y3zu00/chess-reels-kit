@@ -1,7 +1,8 @@
 import React from "react";
-import { AbsoluteFill, Easing, Img, interpolate, staticFile } from "remotion";
+import { AbsoluteFill, Easing, interpolate } from "remotion";
 import * as THREE from "three";
 import brand from "../brand.json";
+import { BrandCard } from "./EndCard";
 import { Anim, FOV, SCREEN_LIFT, clamp, ramp } from "./anim";
 import { BRAND } from "./ChessScene";
 import { key, phrases, type Phrase } from "./phrases";
@@ -152,26 +153,8 @@ export const Badges: React.FC<{ anim: Anim; t: number; width: number; height: nu
   })}</>;
 };
 
-/** the last card: the logo, the promise, where to go */
-export const EndCard: React.FC<{ anim: Anim; t: number; font: string }> = ({ anim, t, font }) => {
+/** the last card: the logo, the promise, where to go (src/EndCard.tsx, shared by every format) */
+export const EndCard: React.FC<{ anim: Anim; t: number; font: string }> = ({ anim, t }) => {
   const b = anim.tl.beats.find((q) => q.card);
-  if (!b || t < b.t0 - 0.25) return null;
-  const a = ramp(t, b.t0 - 0.2, b.t0 + 0.35), u = t - b.t0;
-  const pop = interpolate(u, [-0.05, 0.28, 0.45, 0.6], [0.72, 1.04, 0.992, 1], { ...clampOpt, easing: Easing.out(Easing.quad) });
-  const rise = (d: number) => ({ opacity: ramp(u, d, d + 0.4), transform: `translateY(${(1 - ramp(u, d, d + 0.45)) * 26}px)` });
-  // the address comes up as it's said: on "at", or else on the first word of the spoken address
-  const said = key(brand.spoken.split(" ")[0]), site = (b.words.find((w) => w.key === "at") ?? b.words.find((w) => w.key === said))?.t0 ?? b.t0 + 2, d = site - b.t0;
-  const L = 430;
-  return (
-    <AbsoluteFill style={{ fontFamily: font, opacity: a, background: `radial-gradient(circle at 50% 33.5%, ${BRAND.card[0]} 0%, ${BRAND.card[1]} 26%, ${BRAND.card[2]} 48%, ${BRAND.card[3]} 80%)` }}>
-      <div style={{ position: "absolute", top: 430, left: 540 - L / 2, width: L, height: L, transform: `scale(${pop})`, borderRadius: L * brand.logoCorner, boxShadow: `0 0 ${90 + 14 * Math.sin(t * 2)}px ${rgba(BRAND.logoGlow, 0.42)}, 0 30px 60px rgba(0,0,0,0.5)` }}>
-        <Img src={staticFile(brand.logo)} style={{ width: L, height: L, borderRadius: L * brand.logoCorner, display: "block" }} />
-      </div>
-      <div style={{ position: "absolute", top: 928, left: 0, right: 0, textAlign: "center", fontWeight: 800, fontSize: 128, letterSpacing: "-0.045em", lineHeight: 1, ...rise(0.12) }}>{brand.name.map(([p, c]) => <span key={p} style={{ color: c }}>{p}</span>)}</div>
-      <div style={{ position: "absolute", top: 1092, left: 0, right: 0, textAlign: "center", fontWeight: 600, fontSize: 60, letterSpacing: "-0.025em", lineHeight: 1.2, color: BRAND.taglineInk, ...rise(0.35) }}>{brand.tagline.map((l) => <div key={l}>{l}</div>)}</div>
-      <div style={{ position: "absolute", top: 1298, left: 0, right: 0, display: "flex", justifyContent: "center", ...rise(d) }}>
-        <div style={{ background: BRAND.accent, color: BRAND.bg, fontWeight: 800, fontSize: 66, letterSpacing: "-0.03em", borderRadius: 30, padding: "24px 58px 28px", lineHeight: 1 }}>{brand.url}</div>
-      </div>
-    </AbsoluteFill>
-  );
+  return b ? <BrandCard t0={b.t0} words={b.words} t={t} /> : null;
 };

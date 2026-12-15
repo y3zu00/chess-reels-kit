@@ -9,7 +9,7 @@
 //   public/music/<id>.wav     the music alone, to listen to
 // npm run battle:audio -- <id>
 import { spawnSync } from "node:child_process";
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 
 const id = process.argv[2];
 if (!/^[a-z0-9-]+$/.test(id ?? "")) throw new Error("usage: npm run battle:audio -- <id>");
@@ -356,6 +356,28 @@ mixInto(music, drums); mixInto(music, low); mixInto(music, keys); mixInto(music,
 mixInto(music, reverb(send, 0.82, 0.3), 1.2);
 // fade in from nothing and out at the very end
 scaleBy(music, (i) => ramp(i / SR, 0, 0.03) * (1 - ramp(i / SR, tl.duration - 0.7, tl.duration)));
+
+// ------------------------------------------------------------------ or the owner's own track
+// battles/<id>.json "sound": { "file": "own-music/track.mp3", "drop": 61.4 } puts a file the owner has the rights to
+// under the reel instead of the beat: its second `drop` lands on the domain's drop (or on the start, without a domain),
+// it dips through the hush before it and fades out under the card. Nobody downloads songs for this: the owner adds
+// the file (own-music/ is ignored by git, so it never reaches the repository).
+const own = JSON.parse(readFileSync(`battles/${id}.json`, "utf8")).sound ?? {};
+if (own.file) {
+  if (!existsSync(own.file)) throw new Error(`${own.file} isn't there: put the track in own-music/ or remove "file" from "sound"`);
+  const r = spawnSync("ffmpeg", ["-v", "error", "-i", own.file, "-f", "f32le", "-ac", "2", "-ar", String(SR), "-"], { maxBuffer: 1 << 30 });
+  if (r.status || !r.stdout?.length) throw new Error(`ffmpeg couldn't read ${own.file}`);
+  const f = new Float32Array(r.stdout.buffer.slice(r.stdout.byteOffset, r.stdout.byteOffset + r.stdout.length));
+  const shift = Math.round(((D0 ?? 0) - (own.drop ?? 0)) * SR), frames = f.length / 2;
+  const fadeIn = shift < 0 ? 1.2 : 0.03, out = END + 1.2;
+  for (let i = 0; i < LEN; i++) {
+    const j = i - shift, t = i / SR;
+    const g = j < 0 || j >= frames ? 0 : ramp(t, 0, fadeIn) * (HUSH !== undefined && t >= HUSH && t < D0 ? 0.3 : 1) * (1 - ramp(t, END - 0.4, out)) * (own.gain ?? 1);
+    music.L[i] = g ? f[2 * j] * g : 0;
+    music.R[i] = g ? f[2 * j + 1] * g : 0;
+  }
+  console.log(`music: ${own.file}, its ${(own.drop ?? 0).toFixed(2)} s on the reel's ${(D0 ?? 0).toFixed(2)} s`);
+}
 
 // ------------------------------------------------------------------ the voices
 function readWav(path) {

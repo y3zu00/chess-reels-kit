@@ -3,9 +3,14 @@
   "domain": ".com",
   "url": "blunderrep.com",
   "spoken": "Blunder Rep dot com",
-  "tagline": ["Turn your own blunders", "into puzzles."],
+  "tagline": ["Turn your blunders", "into Elo."],
+  "headline": ["Turn your", "blunders", "into Elo"],
+  "sub": "Free scan. No password needed.",
   "logo": "img/logo.png",
-  "logoCorner": 0.215,
+  "mark": "img/logo-mark.svg",
+  "markRatio": 1.0345,
+  "mascot": "img/rep.svg",
+  "logoCorner": 0,
   "coach": "Coach Rep",
   "moods": {
     "idle": { "ring": "#a5b5ca", "label": "Ready" },
@@ -15,14 +20,23 @@
     "thinking": { "ring": "#8cc6f1", "label": "Thinking" },
     "inaccuracy": { "ring": "#efb568", "label": "Look closer" }
   },
+  "card": {
+    "bg": "#0f1216",
+    "headline": "#ffffff",
+    "headlineRim": "#6e7681",
+    "sub": "#c9d1d9",
+    "green": { "face": "#3fb950", "rim": "#238636", "ink": "#0f1216" },
+    "blunder": { "face": "#e5534b", "rim": "#b72830", "ink": "#ffffff" },
+    "brilliant": { "face": "#1fb58a", "rim": "#0f8a63", "ink": "#ffffff" }
+  },
   "colors": {
     "bg": "#0f1216",
     "accent": "#3fb950",
     "glow": "#57e6a5",
     "frame": "#262e38",
     "framePrint": "#b9c3ce",
-    "lightSquare": "#dfe2cb",
-    "darkSquare": "#739462",
+    "lightSquare": "#eeeed2",
+    "darkSquare": "#769656",
     "you": "#2fe38a",
     "them": "#ffa21a",
     "danger": "#ff3527",
@@ -47,9 +61,6 @@
     "badgeGoodInk": "#05261b",
     "badgeGoodGlow": "#3ceb9b",
     "confetti": ["#57e6a5", "#22c55e", "#eafff4", "#17a673", "#ffd16f"],
-    "card": ["#1d4a3c", "#14231f", "#11161b", "#0c0f13"],
-    "logoGlow": "#3ce69b",
-    "taglineInk": "#c9d4df",
     "rimLight": "#c4ffe2"
   }
 }
