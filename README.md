@@ -80,6 +80,24 @@ He looks at you during the hook, watches the board while you play, and holds his
 3. Add a recipe to `scripts/opponents.json` (body, skin, hair, clothes, eyes), then
    `blender --background --python scripts/make-opponent.py -- <name>` writes `public/opponents/<name>.glb`.
 
+## Battles
+
+The third format is an anime-style fight told as a chess game: two characters across a giant chess set in a rainy
+park, every move an attack, a "domain expansion" that makes the board colossal, the mate as the final blow. The voices
+can be free and local (Kokoro, no key: `npm run setup -- --kokoro`, then
+`pip install kokoro-onnx soundfile faster-whisper`), and the music and effects are made in code, so nothing needs a
+licence.
+
+```
+npm run battle:check  -- wrong-grandma            # free: the line, the names, the length
+npm run battle:build  -- wrong-grandma            # voices and timeline
+npm run battle:stills -- wrong-grandma 0.4 6 29   # a contact sheet of those moments
+npm run battle:audio  -- wrong-grandma            # effects, an original beat fitted to the story, the mix
+npm run battle        -- wrong-grandma            # → videos/, with music and without (to add a sound in the app)
+```
+
+The script format and the lessons are in [`.agents/skills/chess-reel/references/battle.md`](.agents/skills/chess-reel/references/battle.md).
+
 ## Make it yours
 
 Everything that says whose video it is lives in **`brand.json`**: `name` (in coloured parts), `domain` (printed after the
@@ -96,6 +114,7 @@ The example brand is BlunderRep's: please swap it for your own.
 |---|---|
 | `brand.json` | name, colours, logo, tagline, coach |
 | `openings/` | one script and one captions file per video |
+| `battles/` | the same for battle reels |
 | `scripts/` | build (voice and timing), music, verify, render |
 | `src/` | the 3D scene and the overlay (Remotion + three.js) |
 | `.agents/skills/chess-reel/` | the knowledge: format, writing, voice, look, music, checks, mistakes to avoid |

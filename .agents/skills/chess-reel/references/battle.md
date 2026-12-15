@@ -1,0 +1,111 @@
+# Battle reels
+
+The third format: an anime-style fight told as a chess game. Two characters face each other across a giant chess set in
+a rainy park at night; every move is an attack (the piece lifts, flies, slams down with a shockwave); one of them has a
+"power" moment, opens a domain (the board grows colossal in a green void), and finishes with the mate. Narration and the
+fighters' own lines carry it, with word-by-word captions, name banners, technique cards, move badges, a rating counter
+and an end card. About 45 to 55 seconds.
+
+`battles/wrong-grandma.json` is a complete, checked example: copy its shape.
+
+## Steps
+
+1. **Pick the line.** It has to end in a mate the viewer can see in one look (smothered mate, back-rank, a queen
+   sacrifice) and fit 6 to 12 moves. `npm run line -- "e4 c6 …"` proves it, as for the other formats. No promotion or
+   castling yet.
+2. **Write the script** (fields below). The story shape that works: hook (who's fighting and why it's unfair) → the bet
+   → the opening as trades of blows → the villain gloats at the trap move → the blunder (badge `??`) → the hero's
+   quiet line ("Oh, sweetie.") with `power` + `hush` → `domain` → the rating counter → the mating move (badge `!!`,
+   `drop` shot) → "Checkmate." with a `stamp` → the proof (`top` shot with `mark`, `pin` shot with `beam`) → `undomain`
+   back in the park, the payoff line → the `cta` question → the card.
+3. **Write the post captions**: `battles/<id>.captions.txt`, the same headings as [posting.md](posting.md) plus
+   `SOUND (ADD IN THE APP)` (below).
+4. **Check for free.** `npm run battle:check -- <id>`: legal moves, known shot/pose/effect names, words to colour, and a
+   rough length. No voice, no internet.
+5. **Build and look.** `npm run battle:build -- <id>` makes the voices and the timeline, then
+   `npm run battle:stills -- <id> 0.4 3 6 …` renders a contact sheet (`out/<id>-stills.png`; about 2 s a frame).
+   Look at every shot at least once: hook, both banners, each move, the gloat, the power, the domain reveal, the drop,
+   the mate, the proof, the CTA, the card. [What goes wrong](#lessons) is below.
+6. **Sound.** `npm run battle:audio -- <id>` (5 seconds) writes the mixes. It prints the tempo it fitted.
+7. **Render.** `npm run battle:draft -- <id>` for a quick look at timing; `npm run battle -- <id>` for the real one
+   (16 samples a frame; about 3 minutes for 52 seconds on an Intel Arc A580). Results go to `videos/`, with the captions.
+8. **Hand over** as for the other formats: what you checked, what you couldn't (the music needs a human ear), and that
+   nothing is posted.
+
+## The script
+
+```jsonc
+{
+  "id": "wrong-grandma", "number": 6, "title": "The Wrong Grandma",
+  "line": "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Nd7 Qe2 Ngf6 Nd6#",
+  "sound": { "inApp": "Delirious - Yoshimasa Terui (Jujutsu Kaisen soundtrack)", "note": "…" },
+  "fighters": {                       // exactly two, one per side; "w" plays White
+    "gloria": { "model": "gloria", "name": "Gloria", "title": "Grandma", "color": "#57e6a5", "side": "w",
+                "props": ["glasses", "cane"], "voice": { "local": "bf_emma", "speed": 0.92, "eleven": null } }
+  },
+  "narrator": { "local": "am_michael", "speed": 1.12, "eleven": null },
+  "beats": [ { "say": "…", "by": "vince", "show": "…", "hot": { "word": "good|bad|gold" }, "pause": 0.3,
+               "shots": [ … ], "poses": [ … ], "fx": [ … ], "moves": [ … ], "card": true } ]
+}
+```
+
+- `model` is one of `public/opponents/*.glb` (gloria, vince, theo; make more with the README's MakeHuman steps).
+  **Original characters only**: never a real streamer, player or celebrity, and nothing copied from another channel or
+  from the reel that inspired the format (its characters, look or captions).
+- A beat is one line. `by` is a fighter id (their voice, a name chip on the caption); leave it out for the narrator.
+  `show` replaces the caption text when the words on screen should differ from the spoken ones ("Sixty-four" →
+  "64"). `pause` is extra silence after the line.
+- Anything that happens "at" a word takes `"at": "<word>"`, otherwise it happens at the line's start.
+- `moves`: `{ "san": "Nd6#", "at": "Knight", "badge": "!!" }`, in game order across the beats. Badges: `!!` `!`
+  `?!` `?` `??`.
+- `shots` (the camera): `face` (`who`, `side` ±1, `close`, `low` for a bowed head), `hero` (low angle, full body),
+  `over` (over `who`'s shoulder to the other), `board` (`focus` squares, `from` "w"/"b"), `clash` (side-on at two
+  squares), `piece` (`square`), `reveal` (the domain opening), `drop` (the mating piece falling, `square`, `who` is
+  the one getting mated), `top` (the mated king's corner from above), `pin` (down the e-file from behind the queen),
+  `versus` (over the loser's shoulder to the winner).
+- `poses`: `idle`, `cane`, `cross`, `point`, `cast`, `summon`, `laugh`, `shock`, `defeat`. A fighter casts by itself
+  while its piece flies, and the mated one slumps after the mate.
+- `fx`: `banner` (`who`), `technique` (`who`, `title`, `name`), `impact` (`square`, `big`), `mark` (`squares`, red),
+  `power` (`who`: glowing eyes, glasses glint, aura), `hush`, `domain`, `undomain`, `counter` (`label`, `from`,
+  `to`, `tag`), `stamp` (`text`), `beam` (`from`, `to`), `cta`.
+
+## Voices
+
+With no ElevenLabs key the build uses **Kokoro**, a free voice that runs on this computer, and checks every line with
+faster-whisper. Set up once: `npm run setup -- --kokoro` (about 340 MB) and
+`pip install kokoro-onnx soundfile faster-whisper` (point `BATTLE_PYTHON` at that Python if it isn't the default
+`python`). Good voices: `am_michael` (narrator), `am_puck` (a cocky young man), `bf_emma` (a calm older woman).
+`am_fenrir` mumbles "Domain expansion" into "the main expansion": test new voices on the hardest line first.
+With a key, put a voice id in `eleven` and that speaker uses ElevenLabs (credits are the owner's money). Either way the
+voices are AI: the captions file ends with the label reminder.
+
+## Sound
+
+`scripts/battle-audio.mjs` makes everything in code, so there is nothing to license:
+
+- effects on every event (lift, slam, shatter, badges, banners, power, glint, domain, counter, beam, the mate);
+- an original phonk-style beat (808, cowbell riff, claps, hats) fitted to the story: the tempo is chosen so the domain
+  drop and the mate both land on a downbeat; it cuts dead on the `power` line, drops on `domain`, breaks and rises
+  into the mate, and ends with a hit on the card;
+- the voices levelled line by line, with the music ducking under them.
+
+Every render gives **two videos**: `<NN> <Title>.mp4` (with the beat) and `<NN> <Title> (for in-app sound).mp4`
+(voices and effects only). **The owner's default for battle reels is "Delirious" by Yoshimasa Terui (Jujutsu Kaisen
+soundtrack), added in the app**: put it in the script's `sound.inApp` and in the captions' `SOUND (ADD IN THE APP)`
+section (start at the drop, about 20-25% volume). Never download a song into the repo or the video: it isn't
+licensed for an ad, the apps mute or block it, and the app's own library is the licensed way (and links the post to
+the trend). If the app doesn't offer the song, the normal file is ready.
+
+## Lessons
+
+- A board frame whose top sits above the squares covers them: the board turns dark grey with a faint grid.
+  The frame's top is at -1.2 cm, under the squares.
+- Glow eats faces. The aura light sits behind the fighter (a rim, not a face light), and the aura shell and the
+  glowing eyes stay small; check the `power` close-up and the domain face shot every time.
+- A 9:16 frame is narrow: side-on shots need distance computed from the horizontal field of view
+  (`clash`), and in the park the `hero` shot stands beside the fighter, since their own pieces are right in front.
+- In the domain the pieces are giants and the loser stands among his own back rank: any camera behind him is inside a
+  piece. The `drop` shot sits on the line from him through the mating square, low on the board.
+- The first caption phrase is allowed to be longer (28 characters) so the very first frame carries the hook.
+- Check the mix by ear if you can. If you can't, `python -I scripts/battle-hear.py public/<id>/mix.wav
+  src/data/battles/<id>.json` must hear every line over the music.

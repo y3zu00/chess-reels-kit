@@ -10,6 +10,11 @@ One video is `openings/<id>.json` (script) and `openings/<id>.captions.txt` (pos
 with a "your turn" timer, `openings/blackburne-trap.json` is filmed from Black's side, and
 `openings/fishing-pole-trap.json` is the second format, a duel.
 
+The third format, a **battle** (an anime-style fight told as a chess game: two characters, a giant board, a domain
+expansion, the mate as the final blow), has its own scripts and steps: [references/battle.md](references/battle.md),
+example `battles/wrong-grandma.json`. Its videos come out twice, with and without music, because the owner adds a
+trending sound in the app.
+
 ## Steps
 
 1. **Pick the line.** A short forced finish (7 to 12 moves) with one shocking moment beats a deep theory line.
@@ -52,5 +57,5 @@ Rendering costs no agent usage at all, so spend yours on the writing:
 
 ## Limits today
 
-No promotions yet, and two music pieces. Say so instead of faking it, or add the feature properly with its own check in
+No promotions yet (castling neither, in battles), and two music pieces for the coach and duel formats. Say so instead of faking it, or add the feature properly with its own check in
 `verify.mjs`.
