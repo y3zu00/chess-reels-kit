@@ -179,7 +179,10 @@ export class FighterRig {
     aim(M, E, target.clone().sub(wpos(M)), k);
   }
 
-  apply(p: Pose, place: { pos: V3; yaw: number }, look: V3, cast: { at: V3; w: number } | null, t: number, aura: number, eyes: number, glint: number) {
+  /** `reachW`: hands sent to points in the world (a piece, the clock, a pen on paper, a phone), each with a weight and how
+   *  closed the fingers are (`g`); `relax`: how curled the fingers of a hand that holds nothing are (0 = the model's own) */
+  apply(p: Pose, place: { pos: V3; yaw: number }, look: V3, cast: { at: V3; w: number } | null, t: number, aura: number, eyes: number, glint: number,
+    reachW: { l: { at: V3; w: number; g?: number } | null; r: { at: V3; w: number; g?: number } | null } = { l: null, r: null }, relax = 0) {
     const { b, k } = this;
     for (const [bone, q] of this.rest) bone.quaternion.copy(q);
     b.pelvis.position.copy(this.pelvisRest);
@@ -224,9 +227,16 @@ export class FighterRig {
         target.lerp(sh.clone().add(dir.multiplyScalar(reach * 0.96)), cast.w);
         pole.lerp(sh.clone().add(R.clone().multiplyScalar(1)).add(U.clone().multiplyScalar(-1)), cast.w);
       }
+      const want = side === "l" ? reachW.l : reachW.r;
+      if (want && want.w > 0) {
+        // the elbow drops and opens out to its own side
+        target.lerp(V(want.at), want.w);
+        pole.lerp(sh.clone().add(R.clone().multiplyScalar(side === "l" ? -0.9 : 0.9)).add(U.clone().multiplyScalar(-1)).add(F.clone().multiplyScalar(-0.25)), want.w);
+      }
       this.limb(`upperarm_${side}`, `lowerarm_${side}`, `hand_${side}`, target, pole);
       const fore = wpos(this.b[`hand_${side}`]).sub(wpos(this.b[`lowerarm_${side}`])).normalize();
       aim(this.b[`hand_${side}`], this.b[`middle_01_${side}`], fore.add(U.clone().multiplyScalar(-0.15)));
+      this.curl(side, (side === "l" ? reachW.l : reachW.r)?.g ?? relax);
     }
 
     // the head: towards what it watches, then the pose's own tilt
@@ -260,7 +270,34 @@ export class FighterRig {
           }
   }
 
+  /** close a hand's fingers towards its palm: 0 = as modelled, 1 = a fist */
+  private curl(side: "l" | "r", c: number) {
+    if (c <= 0.01) return;
+    const b = this.b, H = wpos(b[`hand_${side}`]), M = wpos(b[`middle_01_${side}`]);
+    const along = M.clone().sub(H).normalize(), across = wpos(b[`index_01_${side}`]).sub(wpos(b[`pinky_01_${side}`])).normalize();
+    // the palm's side: where the thumb and the fingertips already lean
+    const n = new THREE.Vector3().crossVectors(along, across).normalize();
+    const lean = wpos(b[`thumb_03_${side}`]).sub(H).dot(n) + wpos(b[`middle_03_${side}`]).sub(M).dot(n);
+    if (lean < 0) n.negate();
+    for (const [f, k] of [["index", 0.8], ["middle", 1], ["ring", 1.08], ["pinky", 1.15]] as const) {
+      for (const [j, a] of [[1, 1.1], [2, 1.45], [3, 0.85]] as const) {
+        const bone = b[`${f}_0${j}_${side}`], tip = j < 3 ? b[`${f}_0${j + 1}_${side}`] : null;
+        if (!bone) continue;
+        const d = tip ? wpos(tip).sub(wpos(bone)).normalize() : wpos(bone).sub(wpos(b[`${f}_0${j - 1}_${side}`])).normalize();
+        turn(bone, new THREE.Vector3().crossVectors(d, n).normalize(), a * k * c);
+      }
+    }
+    for (const [j, a] of [[2, 0.5], [3, 0.6]] as const) {
+      const bone = b[`thumb_0${j}_${side}`], prev = b[`thumb_0${j - 1}_${side}`];
+      if (!bone || !prev) continue;
+      const d = wpos(bone).sub(wpos(prev)).normalize();
+      turn(bone, new THREE.Vector3().crossVectors(d, n).normalize(), a * c);
+    }
+  }
+
   /** the head bone's world position (for effects that sit on the face) */
   headPos() { return wpos(this.b.head); }
   handPos(side: "l" | "r") { return wpos(this.b[`hand_${side}`]); }
+  /** any bone's world position (index_02_r: where a pen sits in the fingers) */
+  bonePos(name: string) { return wpos(this.b[name]); }
 }

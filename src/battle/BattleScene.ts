@@ -8,9 +8,13 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import { FullScreenQuad } from "three/examples/jsm/postprocessing/Pass.js";
 import brand from "../../brand.json";
 import { clamp, ramp, smooth } from "../anim";
-import { Director, fileRank } from "./direct";
+import { Director, fileRank, TABLE } from "./direct";
 import { FighterRig } from "./Fighter";
+import { Hall } from "./Hall";
 import type { BattleTimeline } from "./types";
+
+/** the fonts the 3D world prints with: captions-style type, a hand for the scoresheets, the brand's for the phone */
+export type SceneFonts = { print: string; hand: string; brand: string };
 
 const MODEL_SQUARE = 0.057888;
 const NODE: Record<string, string> = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen", k: "king" };
@@ -51,10 +55,13 @@ export class BattleScene {
   private acc: [THREE.WebGLRenderTarget, THREE.WebGLRenderTarget];
   private bloom: THREE.WebGLRenderTarget[];
   private addQuad: FullScreenQuad; private brightQuad: FullScreenQuad; private blurQuad: FullScreenQuad; private outQuad: FullScreenQuad;
+  private hall?: Hall;
+  private rimB = new THREE.DirectionalLight("#7fe0b4", 0);
+  private hallFog = new THREE.FogExp2("#0a0d11", 0.085);
 
-  static async load(canvas: HTMLCanvasElement, w: number, h: number, tl: BattleTimeline, url: (p: string) => string, font: string) {
+  static async load(canvas: HTMLCanvasElement, w: number, h: number, tl: BattleTimeline, url: (p: string) => string, fonts: SceneFonts) {
     const s = new BattleScene(canvas, w, h, tl);
-    await s.build(url, font);
+    await s.build(url, fonts);
     return s;
   }
 
@@ -80,7 +87,7 @@ export class BattleScene {
       float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(.62, 1.5, l), 1.); }`, { a: { value: null }, px: { value: new THREE.Vector2(1 / w, 1 / h) } });
     this.blurQuad = quad(`uniform sampler2D a; uniform vec2 dir; void main(){ vec3 c = vec3(0.); float s = 0.;
       for(int i=-12;i<=12;i++){ float f = exp(-float(i*i)/50.); c += texture2D(a, vUv + dir*float(i)).rgb*f; s += f; } gl_FragColor = vec4(c/s, 1.); }`, { a: { value: null }, dir: { value: new THREE.Vector2() } });
-    this.outQuad = quad(`uniform sampler2D a, b, c; uniform float exposure, chroma, flash, impact, grade, sat;
+    this.outQuad = quad(`uniform sampler2D a, b, c; uniform float exposure, chroma, flash, impact, grade, sat, memory;
       vec3 neutral(vec3 color){
         const float startCompression = 0.8 - 0.04; const float desaturation = 0.15;
         float x = min(color.r, min(color.g, color.b)); float offset = x < 0.08 ? x - 6.25*x*x : 0.04; color -= offset;
@@ -101,15 +108,22 @@ export class BattleScene {
         vec3 dom = mix(col * vec3(.94, 1.04, 1.0), col * col * (3. - 2. * col), .35);
         col = mix(park, dom, grade);
         col = mix(col, col*col*(3.-2.*col), .18);
+        // a memory: drained to a cold green-grey, the edges dark
+        if (memory > 0.) {
+          float lm = dot(col, vec3(.2126,.7152,.0722));
+          vec3 mono = mix(vec3(lm), col, .3) * vec3(.88, 1.02, 1.) + vec3(0., .014, .01);
+          col = mix(col, mono, memory);
+          col *= mix(1., mix(.3, 1., smoothstep(1.2, .25, length(q * vec2(1., .78)))), memory);
+        }
         if (impact > .5) { float m = step(.33, l); col = impact < 1.5 ? vec3(1. - m) : vec3(m) * vec3(1., .96, .9); }
         col = mix(col, vec3(1.), flash);
         float n = fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(.06711056,.00583715)))); col += (n-.5)/255.;
         gl_FragColor = vec4(col, 1.); }`,
-      { a: { value: null }, b: { value: null }, c: { value: null }, exposure: { value: 1 }, chroma: { value: 0 }, flash: { value: 0 }, impact: { value: 0 }, grade: { value: 0 }, sat: { value: 1.08 } });
+      { a: { value: null }, b: { value: null }, c: { value: null }, exposure: { value: 1 }, chroma: { value: 0 }, flash: { value: 0 }, impact: { value: 0 }, grade: { value: 0 }, sat: { value: 1.08 }, memory: { value: 0 } });
   }
 
-  private async build(url: (p: string) => string, font: string) {
-    const gltf = new GLTFLoader(), tl = this.d.tl;
+  private async build(url: (p: string) => string, fonts: SceneFonts) {
+    const gltf = new GLTFLoader(), tl = this.d.tl, font = fonts.print, hall = this.d.hall;
     const pm = new THREE.PMREMGenerator(this.r);
     this.envPark = pm.fromScene(new RoomEnvironment(), 0.04).texture;
     this.scene.environment = this.envPark;
@@ -126,8 +140,18 @@ export class BattleScene {
     this.scene.add(this.moon, this.moon.target, this.fill, this.fill.target, this.rimL, this.rimL.target);
 
     const glowTex = this.glowTexture();
-    this.buildPark(font);
-    this.buildDomain();
+    if (hall) {
+      this.scene.add(this.rimB, this.rimB.target);
+      this.hall = await Hall.build(this.scene, this.d, url, fonts, this.bandTexture());
+      // the table's own lamp, straight above it, is the light that matters: it casts the shadows
+      const key = this.hall.key;
+      key.position.set(0.05, 2.3, 0.12); key.target.position.set(0, TABLE.y, 0);
+      key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0002; key.shadow.normalBias = 0.004; key.shadow.radius = 4;
+      Object.assign(key.shadow.camera, { near: 0.6, far: 3.2 });
+      this.moon.castShadow = false;
+      this.rimB.position.set(-2.5, 3.2, 5); this.rimL.position.set(2.5, 3.2, -5);
+      this.scene.add(key, key.target);
+    } else { this.buildPark(font); this.buildDomain(); }
     this.buildBoard(font);
 
     // ---- pieces: a giant outdoor set (glossy plastic, an ink outline, a glow when they fly)
@@ -152,8 +176,9 @@ export class BattleScene {
         ink.push(line); add.push([mesh, line]);
       });
       for (const [mesh, line] of add) mesh.add(new THREE.Mesh(mesh.geometry, line));
+      // a flying piece lights the board around it (not in the hall: a piece in a hand doesn't glow)
       const light = new THREE.PointLight(this.d.fighterOf(p.color).color, 0, 0, 2);
-      light.position.set(0, 0.6, 0); group.add(light);
+      light.position.set(0, 0.6, 0); if (!hall) group.add(light);
       group.add(inner); this.scene.add(group);
       this.pieces.set(p.id, { group, inner, mats, ink, color: p.color, light });
     }
@@ -162,12 +187,19 @@ export class BattleScene {
     for (const f of tl.fighters) {
       const rig = await FighterRig.load(gltf, url(`opponents/${f.model}.glb`), f, glowTex);
       this.scene.add(rig.root); this.fighters.set(f.id, rig);
-      const l = new THREE.PointLight(f.color, 0, 7, 2); this.scene.add(l); this.auraLights.set(f.id, l);
-      this.auraFx.push(this.auraParticles(f.id, f.color));
+      const l = new THREE.PointLight(f.color, 0, 7, 2); if (!hall) this.scene.add(l); this.auraLights.set(f.id, l);
+      if (!hall) this.auraFx.push(this.auraParticles(f.id, f.color));
     }
 
     // ---- effects
     this.buildFx();
+  }
+
+  /** the toon light bands (the hall's background players are shaded like the fighters) */
+  private bandTexture() {
+    const t = new THREE.DataTexture(new Uint8Array([70, 70, 70, 255, 150, 150, 150, 255, 255, 255, 255, 255]), 3, 1, THREE.RGBAFormat);
+    t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true;
+    return t;
   }
 
   private glowTexture() {
@@ -353,20 +385,21 @@ export class BattleScene {
   private buildBoard(font: string) {
     const B = this.board;
     const cv = document.createElement("canvas"), N = 2048, k = N / 9.6; cv.width = cv.height = N;
-    const g = cv.getContext("2d")!;
-    g.fillStyle = "#23282c"; g.fillRect(0, 0, N, N);
-    g.strokeStyle = "rgba(255,255,255,0.08)"; g.lineWidth = 6; g.strokeRect(0.3 * k, 0.3 * k, 9 * k, 9 * k);
-    g.fillStyle = "#aab4bd"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = `800 ${Math.round(0.34 * k)}px ${font}`;
+    const g = cv.getContext("2d")!, hall = this.d.hall;
+    g.fillStyle = hall ? "#e6e2cc" : "#23282c"; g.fillRect(0, 0, N, N);
+    g.strokeStyle = hall ? "rgba(60,80,50,0.25)" : "rgba(255,255,255,0.08)"; g.lineWidth = 6; g.strokeRect(0.3 * k, 0.3 * k, 9 * k, 9 * k);
+    g.fillStyle = hall ? "#4f6b3c" : "#aab4bd"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = `800 ${Math.round(0.34 * k)}px ${font}`;
     for (let i = 0; i < 8; i++) {
       g.fillText("abcdefgh"[i].toUpperCase(), (0.8 + i + 0.5) * k, 9.2 * k); g.fillText("abcdefgh"[i].toUpperCase(), (0.8 + i + 0.5) * k, 0.4 * k);
       g.fillText(String(8 - i), 0.4 * k, (0.8 + i + 0.5) * k); g.fillText(String(8 - i), 9.2 * k, (0.8 + i + 0.5) * k);
     }
     const print = new THREE.CanvasTexture(cv); print.colorSpace = THREE.SRGBColorSpace; print.anisotropy = 8;
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.12, 9.6), [0, 1, 2, 3, 4, 5].map((i) => i === 2 ? new THREE.MeshStandardMaterial({ map: print, roughness: 0.55 }) : new THREE.MeshStandardMaterial({ color: "#1a1e22", roughness: 0.6 })));
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.12, 9.6), [0, 1, 2, 3, 4, 5].map((i) => i === 2 ? new THREE.MeshStandardMaterial({ map: print, roughness: 0.55 }) : new THREE.MeshStandardMaterial({ color: hall ? "#d6d1b8" : "#1a1e22", roughness: 0.6 })));
+    frame.receiveShadow = true;
     frame.position.y = -0.072; // top at -1.2 cm, under the squares' faces at 0 frame.receiveShadow = true; frame.castShadow = true;
     B.add(frame);
     const edge = new THREE.Mesh(new THREE.BoxGeometry(9.66, 0.04, 9.66), new THREE.MeshBasicMaterial({ color: C(this.d.fighterOf("w").color).multiplyScalar(2.2), toneMapped: false }));
-    edge.position.y = -0.115; edge.name = "edge"; B.add(edge);
+    edge.position.y = -0.115; edge.name = "edge"; if (!hall) B.add(edge);
     const grain = document.createElement("canvas"); grain.width = grain.height = 256;
     const gg = grain.getContext("2d")!, img = gg.createImageData(256, 256);
     for (let i = 0; i < 256 * 256; i++) { const v = 232 + rnd(i * 0.37) * 23; img.data.set([v, v, v, 255], i * 4); }
@@ -375,7 +408,7 @@ export class BattleScene {
     for (let f = 0; f < 8; f++) for (let r = 0; r < 8; r++) {
       const light = (f + r) % 2 === 1;
       const mat = new THREE.MeshStandardMaterial({ color: C(light ? brand.colors.lightSquare : brand.colors.darkSquare).multiplyScalar(light ? 0.92 : 0.9), map: gtex, roughness: 0.62, envMapIntensity: 0.8, emissive: C("#000000") });
-      const m = new THREE.Mesh(new THREE.BoxGeometry(0.985, 0.03, 0.985), mat);
+      const m = new THREE.Mesh(new THREE.BoxGeometry(hall ? 1 : 0.985, 0.03, hall ? 1 : 0.985), mat);
       m.position.set(f - 3.5, -0.015, 3.5 - r); m.receiveShadow = true;
       B.add(m);
       const name = String.fromCharCode(97 + f) + (r + 1);
@@ -451,9 +484,9 @@ export class BattleScene {
 
   // ------------------------------------------------------------------ one moment
   private place(t: number, cam: THREE.Vector3) {
-    const d = this.d, tl = d.tl, S = d.S(t), dom = d.inDomain(t);
+    const d = this.d, tl = d.tl, S = d.S(t), dom = d.inDomain(t), hall = d.hall, flash = hall && d.inFlash(t);
     this.uni.time.value = t;
-    this.park.visible = !dom; this.domain.visible = dom;
+    this.park.visible = !dom && !hall; this.domain.visible = dom;
     this.scene.fog = dom ? null : this.parkFog;
     this.scene.environmentIntensity = dom ? 0.55 : 0.22;
     this.hemi.color.set(dom ? "#2f5d50" : "#41507e"); this.hemi.groundColor.set(dom ? "#050807" : "#0b0a10"); this.hemi.intensity = dom ? 1.4 : 1.0;
@@ -464,7 +497,8 @@ export class BattleScene {
     this.fill.intensity = dom ? 0.9 : 0.75;
     this.uni.center.value.set(cam.x, cam.y, cam.z);
 
-    this.board.scale.setScalar(S);
+    if (hall) this.hallLights(t);
+    this.board.scale.setScalar(S); this.board.position.y = d.Y0;
     // squares and marks
     const marks = new Map<string, number>();
     for (const f of tl.fx) if (f.type === "mark") {
@@ -479,8 +513,11 @@ export class BattleScene {
       mat.emissive.setRGB(0, 0, 0);
       for (const p of tl.plies) {
         if (p.to !== name && p.from !== name) continue;
+        // in the hall only the flashback's moves light up (the blunder in red), and only while it's on
+        if (hall && (!p.flash || !flash)) continue;
         const k = ramp(t, p.t0, p.t0 + 0.2) * (1 - ramp(t, p.t1 + 0.4, p.t1 + 1.2));
-        if (k > 0) mat.emissive.copy(C(d.fighterOf(p.color).color)).multiplyScalar(k * (p.to === name ? 0.5 : 0.25));
+        const col = hall && p.badge === "??" ? "#ff3b30" : d.fighterOf(p.color).color;
+        if (k > 0) mat.emissive.copy(C(col)).multiplyScalar(k * (p.to === name ? 0.5 : 0.25) * (hall ? 1.4 : 1));
       }
     }
 
@@ -510,6 +547,12 @@ export class BattleScene {
       return Math.exp(-Math.pow((t - p.t - 0.05) / 0.09, 2)) * 1.4;
     };
     for (const [id, rig] of this.fighters) {
+      if (hall) {
+        // the players: gone in the flashback; their hands go where the director sends them
+        rig.root.visible = !flash;
+        if (!flash) rig.apply(d.pose(id, t), d.place(id, t), d.look(id, t), null, t, 0, 0, 0, d.hands(id, t), 0.22);
+        continue;
+      }
       const pl = d.place(id, t), pose = d.pose(id, t), opp = d.opponent(id).id;
       const mv = d.moving(t, 0.4, 0.4);
       let look = d.head(opp, t);
@@ -523,6 +566,7 @@ export class BattleScene {
       const chest = d.chest(id, t), l = this.auraLights.get(id)!;
       const bk = d.forward(id, t); l.position.set(chest[0] - bk[0] * 0.6, chest[1] + 0.2, chest[2] - bk[2] * 0.6); l.intensity = aura * (dom ? 14 : 5); l.distance = dom ? 16 : 7;
     }
+    this.hall?.update(t, this.fighters);
     for (const a of this.auraFx) {
       const pl = d.place(a.id, t), rig = this.fighters.get(a.id)!;
       a.mat.uniforms.base.value.set(pl.pos[0], pl.pos[1] + d.pose(a.id, t).float - 0.1, pl.pos[2]);
@@ -534,8 +578,8 @@ export class BattleScene {
       const k = (t - r.t) / (r.big ? 0.9 : 0.55);
       r.mesh.visible = k > 0 && k < 1;
       if (!r.mesh.visible) continue;
-      const [x, , z] = d.square(r.at, t);
-      r.mesh.position.set(x, 0.02 * S, z); r.mesh.scale.setScalar(S * (r.big ? 7 : 2.8)); r.mat.uniforms.k.value = clamp(k);
+      const [x, y, z] = d.square(r.at, t);
+      r.mesh.position.set(x, y + 0.02 * S, z); r.mesh.scale.setScalar(S * (r.big ? 7 : 2.8)); r.mat.uniforms.k.value = clamp(k);
     }
     for (const b of this.beams) {
       const a = ramp(t, b.t0, b.t0 + 0.12) * (1 - ramp(t, b.t1 - 0.25, b.t1));
@@ -564,6 +608,21 @@ export class BattleScene {
     this.uni.flashSky.value = Math.max(0, ...d.impacts.map((h) => (t >= h.t && h.big ? Math.exp(-(t - h.t) * 4) : 0)), ramp(t, d.d0 + 0.14, d.d0 + 0.3) * (1 - ramp(t, d.d0 + 0.3, d.d0 + 1.6)));
   }
 
+  /** the hall's light: the lamp over this table, a dim room, a cool rim behind each player; the flashback is the board alone in the dark */
+  private hallLights(t: number) {
+    const flash = this.d.inFlash(t);
+    this.scene.fog = flash ? null : this.hallFog;
+    (this.scene.background as THREE.Color).set(flash ? "#020304" : "#07090c");
+    this.scene.environmentIntensity = flash ? 0.18 : 0.26;
+    this.hemi.color.set("#56606f"); this.hemi.groundColor.set("#140f0b"); this.hemi.intensity = flash ? 0.25 : 0.55;
+    this.moon.intensity = 0;
+    this.fill.color.set("#ffd2a6"); this.fill.intensity = flash ? 0.15 : 0.32;
+    // a rim behind each player is a front light on the other one: kept soft and nearly neutral
+    this.rimL.color.set("#b4c2ff"); this.rimL.intensity = flash ? 0 : 0.55;
+    this.rimB.color.set("#a8f0cf"); this.rimB.intensity = flash ? 0 : 0.5;
+    if (this.hall) this.hall.key.intensity = flash ? 7 : 9;
+  }
+
   private squareName(fx: number, fz: number) {
     const f = Math.round(fx + 3.5), r = Math.round(3.5 - fz);
     return f >= 0 && f < 8 && r >= 0 && r < 8 ? String.fromCharCode(97 + f) + (r + 1) : null;
@@ -579,8 +638,8 @@ export class BattleScene {
       for (let i = 0; i < count && n < this.sparks.count; i++, n++) {
         const a = rnd(i + h.t * 7) * Math.PI * 2, up = 0.25 + rnd(i * 3 + h.t) * 0.9, sp = (2.5 + rnd(i * 5 + h.t) * 6) * S * (h.big ? 1.6 : 1);
         const vel = new THREE.Vector3(Math.cos(a) * sp, up * sp, Math.sin(a) * sp);
-        const p = new THREE.Vector3(at[0], 0.15 * S, at[2]).addScaledVector(vel, u).add(new THREE.Vector3(0, -4.9 * S * u * u, 0));
-        p.y = Math.max(p.y, 0.02);
+        const p = new THREE.Vector3(at[0], at[1] + 0.15 * S, at[2]).addScaledVector(vel, u).add(new THREE.Vector3(0, -4.9 * S * u * u, 0));
+        p.y = Math.max(p.y, at[1] + (d.hall ? 0.001 : 0.02));
         const v = vel.clone().add(new THREE.Vector3(0, -9.8 * S * u, 0)), len = Math.min(0.5 * S, v.length() * 0.025) + 0.01 * S;
         const life = 1 - clamp(u / (0.35 + rnd(i * 9) * 0.5));
         // a streak along its velocity, facing the camera
@@ -602,14 +661,14 @@ export class BattleScene {
     for (const s of d.shards()) {
       const u = t - s.t;
       if (u < 0 || u > 2.2) continue;
-      const S = d.S(t), [x, , z] = d.square(s.at, t);
+      const S = d.S(t), [x, yb, z] = d.square(s.at, t);
       for (let i = 0; i < 60 && n < this.shards.count; i++, n++) {
         const a = rnd(i + s.seed * 13) * Math.PI * 2, sp = (1.2 + rnd(i * 7 + s.seed) * 3.5) * S, up = (1.5 + rnd(i * 3 + s.seed) * 3) * S;
         const y0 = (0.2 + rnd(i * 11) * 1.2) * S;
         const tl = Math.min(u, 1.4);
-        let y = y0 + up * tl - 4.9 * S * tl * tl;
+        let y = yb + y0 + up * tl - 4.9 * S * tl * tl;
         const px = x + Math.cos(a) * sp * tl * 0.9, pz = z + Math.sin(a) * sp * tl * 0.9;
-        y = Math.max(y, 0.03 * S);
+        y = Math.max(y, yb + 0.03 * S);
         e.set(u * (4 + rnd(i) * 8), u * (3 + rnd(i + 1) * 6), i);
         const sz = (0.05 + rnd(i * 5) * 0.12) * S * (1 - ramp(u, 1.5, 2.2));
         m.compose(new THREE.Vector3(px, y, pz), q.setFromEuler(e), new THREE.Vector3(sz, sz * 1.4, sz));
@@ -631,6 +690,9 @@ export class BattleScene {
     const gold = Math.PI * (3 - Math.sqrt(5));
     // a cut inside the shutter would blur two shots together: keep every sample on this side of it
     const s = d.shot(t), cutAhead = d.nextCut(s);
+    // once the spliced video fills the frame the overlay covers everything: skip the 3D
+    const clip = d.tl.clip;
+    if (clip && t >= clip.fill + 0.02) { r.setRenderTarget(null); r.setClearColor(0x000000, 1); r.clear(); r.getContext().finish(); return; }
     for (let i = 0; i < samples; i++) {
       const n = i + 1;
       let ts = t + shutter * ((((i * 7) % samples) + 0.5) / samples - 0.5);
@@ -638,11 +700,12 @@ export class BattleScene {
       const c = d.camera(ts);
       const pos = new THREE.Vector3(...c.pos), target = new THREE.Vector3(...c.target);
       this.place(ts, pos);
-      fwd.subVectors(target, pos).normalize(); right.crossVectors(fwd, up).normalize(); vup.crossVectors(right, fwd);
+      const cup = c.up ? new THREE.Vector3(...c.up) : up;
+      fwd.subVectors(target, pos).normalize(); right.crossVectors(fwd, cup).normalize(); vup.crossVectors(right, fwd);
       const lr = c.lens * Math.sqrt((i + 0.5) / samples), la = i * gold;
       const focus = pos.distanceTo(target);
       pos.addScaledVector(right, lr * Math.cos(la)).addScaledVector(vup, lr * Math.sin(la));
-      cam.position.copy(pos); cam.up.copy(up).applyAxisAngle(fwd, c.roll); cam.lookAt(target);
+      cam.position.copy(pos); cam.up.copy(cup).applyAxisAngle(fwd, c.roll); cam.lookAt(target);
       cam.fov = c.fov;
       // jitter for edges; the lens shift keeps the focus plane still
       const pxShift = 0;
@@ -671,7 +734,8 @@ export class BattleScene {
     const ou = (this.outQuad.material as THREE.ShaderMaterial).uniforms;
     ou.a.value = read.texture; ou.b.value = b0.texture; ou.c.value = b3.texture;
     ou.flash.value = d.flash(t); ou.impact.value = d.impactFrame(t); ou.chroma.value = d.chroma(t); ou.grade.value = d.grade(t);
-    ou.exposure.value = d.inDomain(t) ? 1.05 : 1.12; ou.sat.value = d.inDomain(t) ? 1.12 : 1.06;
+    ou.exposure.value = d.hall ? 1.04 : d.inDomain(t) ? 1.05 : 1.12; ou.sat.value = d.hall ? 1.05 : d.inDomain(t) ? 1.12 : 1.06;
+    ou.memory.value = d.memory(t);
     r.setRenderTarget(null); this.outQuad.render(r);
     r.getContext().finish();
     void smooth; void fileRank;

@@ -238,6 +238,176 @@ const sfx = (name) => (made[name] ??= SFX[name]());
 const land = (p) => p.t0 + 0.88 * (p.t1 - p.t0);
 const fxBus = bus(), fxSend = bus();
 const cue = (name, t, v, pan = 0, wet = 0) => { put(fxBus, sfx(name), t, v, pan); if (wet) put(fxSend, sfx(name), t, v * wet, pan); };
+const HALL = tl.set === "hall";
+const card = tl.beats.find((b) => b.card)?.t0;
+// ------------------------------------------------------------------ the hall (a tournament hall: "set": "hall")
+// No phonk here: wood on wood, the clock's click, a pen on paper, a quiet room; under it a tense pulse (a clock's tick,
+// a heartbeat, a low drone), a cold memory for the flashback, and a bright groove when the app takes the screen.
+const PULL = (x, a) => { const y = new Float32Array(x.length); for (let i = 0; i < x.length; i++) y[i] = x[x.length - 1 - i]; return scale(y, a); };
+const HSFX = {
+  pick: () => sum(scale(knock(2600, 110), 0.25), scale(thud(150, 90, 0.05), 0.15)),
+  place: () => sum(scale(knock(1450, 75), 0.75), scale(knock(620, 48), 0.45), scale(thud(190, 95, 0.09), 0.5)),
+  take: () => sum(scale(knock(1900, 95), 0.35), scale(thud(170, 90, 0.05), 0.2)),
+  clock: () => sum(scale(knock(3400, 140), 0.9), scale(knock(900, 70), 0.5), scale(thud(260, 120, 0.06), 0.6), scale(bell(2350, 0.09), 0.05)),
+  paper: () => {
+    const x = mono(0.55); let e = 0;
+    for (let i = 0; i < x.length; i++) { const t = i / SR; if (i % 400 === 0) e = 0.3 + rand() * 0.7; x[i] = noise() * e * Math.sin(Math.PI * t / 0.55) ** 0.6; }
+    return scale(filt(filt(x, "bp", 2600, 0.6), "hp", 900), 0.9);
+  },
+  cloth: () => { const x = mono(0.45); for (let i = 0; i < x.length; i++) { const t = i / SR; x[i] = noise() * Math.sin(Math.PI * t / 0.45) ** 1.5; } return scale(filt(filt(x, "lp", 2400), "hp", 250), 0.8); },
+  creak: () => {
+    const x = mono(0.42); let ph = 0;
+    for (let i = 0; i < x.length; i++) { const t = i / SR, f = 38 + 22 * Math.sin(t * 9) + 30 * t; ph += f / SR; x[i] = (ph % 1 < 0.12 ? 1 : 0) * Math.sin(Math.PI * t / 0.42); }
+    return scale(filt(filt(x, "bp", 750, 2.5), "hp", 300), 1.4);
+  },
+  topple: () => { const x = sum(scale(knock(1100, 55), 0.9), scale(thud(170, 80, 0.1), 0.7)); const y = new Float32Array(x.length + 9000); y.set(x); const b = scale(knock(1300, 80), 0.35); for (let i = 0; i < b.length; i++) y[5200 + i] += b[i]; const r = scale(filt(Float32Array.from({ length: 6000 }, (_, i) => noise() * Math.exp(-i / 2500)), "bp", 1800, 1.5), 0.15); for (let i = 0; i < r.length; i++) y[7000 + i] += r[i]; return y; },
+  tap: () => sum(scale(knock(4200, 170), 0.5), (() => { const x = mono(0.12); for (let i = 0; i < x.length; i++) { const t = i / SR; x[i] = Math.sin(TAU * (880 + 1400 * t) * t) * Math.exp(-t * 30) * 0.35; } return x; })()),
+  open: () => sum(scale(whoosh(0.4, 700, 5200, 1.1), 0.55), scale(bell(1318.5, 0.7), 0.16), scale(bell(1975.5, 0.5), 0.08)),
+  zoom: () => { const x = scale(whoosh(1.0, 250, 7000, 0.9), 1); for (let i = 0; i < x.length; i++) x[i] *= (i / x.length) ** 1.4; return x; },
+  hit: () => sum(scale(kick(1.4), 0.9), scale(crash(1.2, 1.1), 0.35), scale(boom(1.0, 70), 0.4)),
+  memIn: () => sum(PULL(scale(crash(1.1, 0.8), 0.6), 1), PULL(scale(whoosh(1.1, 400, 3000, 1.2), 0.3), 1)),
+  memHit: () => sum(scale(boom(1.6, 52), 0.6), scale(thud(110, 45, 0.4), 0.4)),
+  memOut: () => sum(scale(whoosh(0.45, 500, 4500, 1.0), 0.5), scale(thud(120, 50, 0.2), 0.4)),
+  part: () => scale(whoosh(0.3, 900, 7000, 0.9), 0.55),
+};
+const hmade = {};
+const hcue = (name, t, v, pan = 0, wet = 0) => { const x = (hmade[name] ??= HSFX[name]()); put(fxBus, x, t, v, pan); if (wet) put(fxSend, x, t, v * wet, pan); };
+/** a pen writing: little strokes of scratch, a few a second */
+function scribble(dur) {
+  const x = mono(dur + 0.1); let e = 0, k = 0;
+  for (let i = 0; i < x.length; i++) {
+    const t = i / SR;
+    if (i % 1100 === 0) { k = rand() < 0.75 ? 1 : 0.15; }
+    e += ((k * (0.5 + 0.5 * Math.sin(TAU * 11 * t))) - e) * 0.004;
+    x[i] = noise() * e * Math.min(1, t / 0.03, (dur - t) / 0.05 + 0.0001);
+  }
+  return scale(filt(filt(x, "bp", 4200, 0.9), "hp", 1800), 1.6);
+}
+/** the hall's own timings, worked out the way src/battle/direct.ts does (keep the two the same) */
+function hallTimes() {
+  const fighter = (side) => tl.fighters.find((f) => f.side === side);
+  const writes = [];
+  for (const k of tl.poses.filter((q) => q.pose === "write")) {
+    const own = tl.plies.filter((p) => !p.flash && fighter(p.color).id === k.who && land(p) < k.t + 1.2).at(-1);
+    if (!own) continue;
+    const tap = Math.max(k.t, land(own) + 0.28), w0 = tap + 0.42;
+    writes.push({ tap, w0, w1: w0 + 0.3 + own.san.length * 0.2, side: fighter(own.color).side });
+  }
+  return { writes, fb: tl.flashback, clip: tl.clip, resign: tl.fx.find((f) => f.type === "resign"), tap: tl.props?.phone?.tap,
+    review: tl.poses.find((q) => q.pose === "review"), phone: tl.poses.find((q) => q.pose === "phone") };
+}
+function hallEffects() {
+  const H = hallTimes(), fill = H.clip?.fill ?? Infinity;
+  for (const p of tl.plies) {
+    const wet = p.flash ? 0.6 : 0.12, pan = p.color === "w" ? -0.12 : 0.12;
+    hcue("pick", p.t0 + 0.2 * (p.t1 - p.t0), 0.5, pan, wet);
+    if (p.captured && !p.flash) hcue("take", land(p) - 0.12, 0.6, pan, wet);
+    hcue("place", land(p) - 0.005, p.flash ? 0.75 : 0.85, pan, wet);
+    if (p.captured && p.flash) cue("shatter", land(p) + 0.01, 0.4, 0, 0.5);
+    if (p.badge) cue(p.badge.startsWith("!") ? "brilliant" : "blunder", land(p) + 0.05, 0.55, 0, 0.4);
+  }
+  for (const w of H.writes) { hcue("clock", w.tap - 0.01, 0.85, w.side === "w" ? -0.1 : 0.1, 0.1); put(fxBus, scribble(w.w1 - w.w0), w.w0, 0.4, -0.05); }
+  if (H.review) {
+    hcue("paper", H.review.t + 0.25, 0.7, -0.1, 0.1);
+    const back = tl.poses.find((q) => q.who === H.review.who && q.t > H.review.t);
+    if (back) hcue("paper", back.t + 0.15, 0.45, -0.1, 0.1);
+  }
+  if (H.fb) { hcue("memIn", H.fb[0] - 1.1 + 0.02, 0.7, 0, 0.5); hcue("memHit", H.fb[0], 0.7, 0, 0.4); hcue("memOut", H.fb[1] - 0.12, 0.6, 0, 0.3); }
+  if (H.resign) { hcue("take", H.resign.t, 0.4, 0.1); hcue("topple", H.resign.t + 0.3, 0.9, 0.1, 0.2); }
+  if (H.phone) { hcue("creak", H.phone.t + 0.05, 0.5, -0.05); hcue("cloth", H.phone.t + 0.3, 0.55, -0.1); }
+  if (H.tap !== undefined) { hcue("tap", H.tap, 0.7); hcue("open", H.tap + 0.08, 0.6, 0, 0.3); }
+  if (H.clip) {
+    hcue("zoom", fill - 1.0, 0.7, 0, 0.2); hcue("hit", fill, 0.75, 0, 0.25);
+    H.clip.parts.slice(1).forEach((q, i, all) => hcue(i === all.length - 1 ? "hit" : "part", q.t - (i === all.length - 1 ? 0 : 0.12), i === all.length - 1 ? 0.55 : 0.5, 0, 0.2));
+  }
+  // a soft swish on the cuts (the flashback and the phone have their own sounds)
+  tl.shots.forEach((s, i) => { if (i && s.t < fill - 1 && !(H.fb && Math.abs(s.t - H.fb[0]) < 0.05) && !(H.fb && Math.abs(s.t - H.fb[1]) < 0.05)) cue("cut", s.t - 0.04, 0.1); });
+  // the room: a low hum of air and people being quiet, gone in the flashback and under the app
+  const room = bus();
+  { let a = 0, b = 0;
+    for (let i = 0; i < LEN; i++) {
+      const t = i / SR, g = (1 - ramp(t, fill - 0.6, fill)) * (H.fb ? 1 - 0.85 * ramp(t, H.fb[0] - 0.1, H.fb[0]) * (1 - ramp(t, H.fb[1], H.fb[1] + 0.3)) : 1) * ramp(t, 0, 0.3);
+      a = a * 0.995 + noise() * 0.005; b = b * 0.97 + noise() * 0.03;
+      room.L[i] = (a * 3 + b * 0.25) * g * 0.5; room.R[i] = (a * 3 - b * 0.25) * g * 0.5;
+    } }
+  // no rumble a phone can't play anyway: the room lives between 150 Hz and the air
+  for (const c of ["L", "R"]) { filt(room[c], "hp", 150); filt(room[c], "hp", 150); }
+  mixInto(fxBus, room, 1.6);
+}
+
+/** a plucked synth note: a bright saw that closes fast */
+function pluck(f, dur = 0.35) {
+  const x = mono(dur + 0.1); let a = 0, b = rand();
+  for (let i = 0; i < x.length; i++) { const t = i / SR; a += f / SR; b += (f * 1.005) / SR; x[i] = (((a % 1) * 2 - 1) + ((b % 1) * 2 - 1)) * 0.5 * Math.exp(-t * 7) * Math.min(1, t / 0.003) * Math.min(1, (dur + 0.1 - t) / 0.05); }
+  return filt(x, "lp", (t) => 600 + 5200 * Math.exp(-t * 14));
+}
+function hallMusic() {
+  const H = hallTimes(), fill = H.clip?.fill ?? tl.duration * 0.6;
+  const last = H.clip?.parts.at(-1)?.t ?? tl.duration - 3;
+  // bars of about 105 bpm, a whole number of them before the screen fills, so the groove starts on a downbeat
+  const BAR = fill / Math.max(1, Math.round(fill / 2.3)), STEP = BAR / 16, tb = (b) => b * BAR;
+  const near = Math.round(last / BAR) * BAR, END = Math.abs(near - last) < 0.3 ? near : last;
+  const fb0 = H.fb?.[0] ?? Infinity, fb1 = H.fb?.[1] ?? Infinity;
+  const D = { D2: 73.42, F2: 87.31, A2: 110, Bb1: 58.27, C2: 65.41, F1: 43.65, D1: 36.71, A4: 440, C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880 };
+  const CH = [[146.83, 174.61, 220, 293.66], [116.54, 146.83, 174.61, 233.08], [174.61, 220, 261.63, 349.23], [130.81, 164.81, 196, 261.63]];
+  const ROOT = [D.D1 * 2, D.Bb1, D.F1 * 2, D.C2];
+  const drums = bus(), low = bus(), keys = bus(), send = bus(), mem = bus(), free = bus(), kicks = [];
+  const sec = (t) => t >= END - 0.01 ? "end" : t >= fill - 0.01 ? "drop" : t >= fb0 - 0.05 && t < fb1 ? "memory" : t >= fill - BAR - 0.01 ? "build" : t >= fb1 ? "tense2" : "tense";
+  // the drone under the tense part: D and A, a slow swell
+  { const len = Math.min(fill, LEN / SR), x = mono(len); let p1 = 0, p2 = 0, p3 = 0;
+    for (let i = 0; i < x.length; i++) { const t = i / SR; p1 += D.D2 / SR; p2 += D.A2 / SR; p3 += (D.D2 * 0.5) / SR;
+      x[i] = (Math.sin(TAU * p1) * 0.5 + Math.sin(TAU * p2) * 0.25 + ((p3 % 1) * 2 - 1) * 0.18) * (0.7 + 0.3 * Math.sin(t * 0.9)) * Math.min(1, t / 0.4) * Math.min(1, (len - t) / 0.15); }
+    put(free, filt(filt(x, "lp", 520), "hp", 55), 0, 0.55); }
+  const motif = [["D5", 0], ["F5", 6], ["E5", 10], ["A4", 14]];
+  for (let b = 0; tb(b) < tl.duration; b++) {
+    const t0 = tb(b), s = sec(t0 + 0.01);
+    if (s === "end") break;
+    if (s === "tense" || s === "tense2") {
+      // the clock: tick-tock on the eighths (sixteenths once the game is over), a heartbeat on one and the "and" of two
+      const every = s === "tense2" ? 1 : 2;
+      for (let st = 0; st < 16; st += every) { const t = t0 + st * STEP; if (t >= fb0 - 0.05 && t < fb1) continue; put(drums, knock(st % 4 === 0 ? 2300 : 1800, 120), t, (st % 4 === 0 ? 0.22 : 0.13) * (s === "tense2" ? 1.1 : 1), st % 2 ? 0.3 : -0.3); }
+      for (const [st, g] of [[0, 0.9], [3, 0.55]]) { const t = t0 + st * STEP; if (t >= fb0 - 0.05 && t < fb1) continue; put(low, thud(78, 38, 0.32), t, g * 0.8); }
+      for (const [n, st] of motif) { const t = t0 + st * STEP; if (b % 2 || (t >= fb0 - 0.05 && t < fb1)) continue; const x = filt(bell(D[n], 1.6), "lp", 2600); put(keys, x, t, 0.12, 0.1); put(send, x, t, 0.14); }
+    }
+    if (s === "memory") {
+      // the memory: the motif slowed, dark, drowned in the room; a wobbling pad
+      for (const [n, st] of motif) { const x = filt(bell(D[n] / 2, 2.4), "lp", 1100); put(mem, x, t0 + st * STEP * 1.5, 0.16); }
+    }
+    if (s === "build") {
+      put(free, scale(riser(BAR), 0.8), t0, 0.5);
+      put(free, reverseCymbal(Math.min(1.4, BAR)), fill - Math.min(1.4, BAR), 0.4);
+      for (let st = 0; st < 16; st += st < 8 ? 2 : 1) put(drums, clap(), t0 + st * STEP, 0.08 + 0.32 * (st / 15), 0.1 * Math.sin(st));
+      for (let st = 0; st < 16; st += 4) put(low, thud(78, 38, 0.32), t0 + st * STEP, 0.6 + 0.3 * (st / 12));
+    }
+    if (s === "drop") {
+      const c = (b - Math.round(fill / BAR)) % 4;
+      for (const st of [0, 3, 8, 10]) { const t = t0 + st * STEP; if (t >= END - 0.01) continue; put(drums, kick(st === 0 ? 1.3 : 1), t, st === 0 ? 0.95 : 0.75); kicks.push(t); }
+      for (const st of [4, 12]) { const t = t0 + st * STEP; if (t < END - 0.01) { put(drums, clap(), t, 0.5); put(send, clap(), t, 0.3); } }
+      for (let st = 0; st < 16; st += 2) { const t = t0 + st * STEP; if (t < END - 0.01) put(drums, hat(st % 4 === 2), t, st % 4 === 2 ? 0.14 : 0.2, 0.3); }
+      for (const [st, len] of [[0, 3], [3, 2], [8, 2], [10, 5]]) { const t = t0 + st * STEP; if (t < END - 0.01) put(low, bass(ROOT[c], len * STEP, 2.0), t, 0.7); }
+      for (let st = 0; st < 16; st++) { const t = t0 + st * STEP; if (t >= END - 0.01) continue; const n = CH[c][[0, 1, 2, 3, 2, 1][st % 6]] * 2, x = pluck(n, STEP * 1.6); put(keys, x, t, st % 4 === 0 ? 0.2 : 0.13, st % 2 ? 0.25 : -0.25); put(send, x, t, 0.12); }
+      put(keys, pad(CH[c], BAR + 0.2, 1500), t0, 0.12);
+    }
+  }
+  // the memory's pad, under the whole flashback
+  if (Number.isFinite(fb0)) { const len = fb1 - fb0 + 0.6, x = pad([146.83 * 0.99, 174.61 * 1.01, 220, 261.63], len, 700); for (let i = 0; i < x.length; i++) x[i] *= 1 + 0.15 * Math.sin(TAU * 5.5 * i / SR); put(mem, x, fb0 - 0.1, 0.3); }
+  // the end: one hit as the logo lands, then a chord that rings out
+  put(drums, kick(1.5), END, 0.9); put(drums, crash(2.4), END, 0.35); put(low, bass(D.D1 * 2, 1.4, 2.4), END, 0.8);
+  put(free, pad(CH[0], Math.max(1, tl.duration - END + 0.2), 1600), END, 0.2); put(keys, pluck(CH[0][3] * 2, 0.8), END, 0.25); put(send, pluck(CH[0][3] * 2, 0.8), END, 0.4);
+  kicks.sort((a, b) => a - b);
+  { let k = 0; scaleBy(keys, (i) => { const t = i / SR; while (k + 1 < kicks.length && kicks[k + 1] <= t) k++; const d = kicks.length && kicks[k] <= t ? t - kicks[k] : 9; return 1 - 0.35 * Math.exp(-d / 0.09); }); }
+  // the tense part sits low; the groove opens up when the app takes the screen
+  for (const b of [drums, low, keys, free]) scaleBy(b, (i) => { const t = i / SR; return t < fill - BAR ? 0.6 : 1; });
+  const music = bus();
+  mixInto(music, drums); mixInto(music, low); mixInto(music, keys); mixInto(music, free);
+  mixInto(music, reverb(send, 0.8, 0.3), 1.0);
+  mixInto(music, reverb(mem, 0.9, 0.2), 2.2); mixInto(music, mem, 0.5);
+  scaleBy(music, (i) => ramp(i / SR, 0, 0.05) * (1 - ramp(i / SR, tl.duration - 0.8, tl.duration)));
+  return { music, HUSH: undefined, D0: undefined, info: `hall: ${(240 / BAR).toFixed(1)} bpm, bar ${BAR.toFixed(3)} s; the groove from ${fill.toFixed(2)} s, the end hit ${END.toFixed(2)} s` };
+}
+
+if (HALL) hallEffects();
+else {
 for (const p of tl.plies) {
   cue("lift", p.t0 - 0.02, 0.35, p.color === "w" ? -0.2 : 0.2);
   cue(p.mate ? "mate" : "slam", land(p) - 0.01, p.mate ? 1 : 0.6, 0, p.mate ? 0.5 : 0.15);
@@ -256,10 +426,11 @@ for (const f of tl.fx) {
   if (f.type === "beam") cue("beam", f.t, 0.45);
   if (f.type === "mark") cue("tick", f.t, 0.3);
 }
-const card = tl.beats.find((b) => b.card)?.t0;
 if (card !== undefined) cue("swoosh", card - 0.1, 0.5);
+}
 
-// ------------------------------------------------------------------ the music
+// ------------------------------------------------------------------ the music (the park: an original phonk-style beat)
+function parkMusic() {
 const fxAt = (type) => tl.fx.find((f) => f.type === type)?.t;
 const mate = tl.plies.find((p) => p.mate);
 const D0 = tl.domain?.[0] ?? fxAt("domain"), D1 = tl.domain?.[1] ?? fxAt("undomain"), M = mate ? land(mate) : undefined, POWER = fxAt("power");
@@ -356,6 +527,10 @@ mixInto(music, drums); mixInto(music, low); mixInto(music, keys); mixInto(music,
 mixInto(music, reverb(send, 0.82, 0.3), 1.2);
 // fade in from nothing and out at the very end
 scaleBy(music, (i) => ramp(i / SR, 0, 0.03) * (1 - ramp(i / SR, tl.duration - 0.7, tl.duration)));
+  return { music, HUSH, D0, info: `beat: ${(240 / BAR).toFixed(1)} bpm, bar ${BAR.toFixed(3)} s from ${O.toFixed(3)} s${D0 !== undefined ? `; drop ${D0.toFixed(2)} s` : ""}${M !== undefined ? `, mate ${M.toFixed(2)} s` : ""}` };
+}
+const score = HALL ? hallMusic() : parkMusic();
+const { music, HUSH, D0 } = score;
 
 // ------------------------------------------------------------------ or the owner's own track
 // battles/<id>.json "sound": { "file": "own-music/track.mp3", "start": 6.5 } puts a file the owner has the rights to
@@ -446,7 +621,7 @@ function finish(b, raw, out) {
   console.log(`${out}: ${m.lufs} LUFS, true peak ${m.peak} dBTP`);
 }
 mkdirSync("out", { recursive: true }); mkdirSync(`public/${id}`, { recursive: true }); mkdirSync("public/music", { recursive: true });
-console.log(`beat: ${(240 / BAR).toFixed(1)} bpm, bar ${BAR.toFixed(3)} s from ${O.toFixed(3)} s${D0 !== undefined ? `; drop ${D0.toFixed(2)} s` : ""}${M !== undefined ? `, mate ${M.toFixed(2)} s` : ""}`);
+console.log(score.info);
 finish(mix, "out/mix-raw.wav", `public/${id}/mix.wav`);
 finish(dry, "out/mix-dry-raw.wav", `public/${id}/mix-dry.wav`);
 finish(music, "out/music-raw.wav", `public/music/${id}.wav`);

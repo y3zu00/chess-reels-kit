@@ -13,7 +13,9 @@ with a "your turn" timer, `openings/blackburne-trap.json` is filmed from Black's
 The third format, a **battle** (an anime-style fight told as a chess game: two characters, a giant board, a domain
 expansion, the mate as the final blow), has its own scripts and steps: [references/battle.md](references/battle.md),
 example `battles/wrong-grandma.json`. Its videos come out twice, with and without music, because the owner adds a
-trending sound in the app.
+trending sound in the app. The same engine makes **promos in a tournament hall** (seated Grandmasters, a scoresheet, a
+clock, a flashback, a phone that hands over to a clip of the app): "Promos in the hall" in the same file, example
+`battles/gm-scoresheet-promo.json`.
 
 ## Steps
 
@@ -58,5 +60,5 @@ Rendering costs no agent usage at all, so spend yours on the writing:
 
 ## Limits today
 
-No promotions yet (castling neither, in battles), and two music pieces for the coach and duel formats. Say so instead of faking it, or add the feature properly with its own check in
+No promotions yet (castling neither, in a battle's shown moves; a hall promo's `played` moves may castle), and two music pieces for the coach and duel formats. Say so instead of faking it, or add the feature properly with its own check in
 `verify.mjs`.

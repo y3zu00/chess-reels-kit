@@ -20,3 +20,5 @@ public/textures
 public/*/mix*.wav
 # tracks the owner has the rights to, for "sound": { "file" } in a battle script
 own-music
+# videos spliced into promos ("clip" in a battle script): the owner puts them there
+public/clips

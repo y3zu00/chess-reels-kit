@@ -1,0 +1,102 @@
+{
+  "id": "gm-scoresheet-promo",
+  "number": 7,
+  "title": "Why GMs Write Every Move",
+  "set": "hall",
+  "played": "d4 d5 c4 e6 Nc3 Nf6 cxd5 exd5 Bg5 c6 e3 Be7 Bd3 Nbd7 Nf3 O-O Qc2 Re8 O-O Nf8 Rab1 Ng6 b4 a6 a4 Bd6 b5 axb5 axb5 Nd7",
+  "line": "Bxd8",
+  "flashback": {
+    "played": "e4 c6 d4 d5 exd5 cxd5 Bd3 Nc6 c3 Nf6 Bf4 Bg4 Qb3 Qd7 Nd2 e6 Ngf3 Bd6 Bxd6 Qxd6 O-O O-O",
+    "line": "Qxd5 Nxd5",
+    "after": "Rfe1 Qd8 Ne5 Nxe5 Rxe5 Bf5 Bxf5 exf5"
+  },
+  "props": {
+    "sheet": { "who": "theo", "header": "OPEN CHAMPIONSHIP · ROUND 7 · BOARD 4", "white": "T. Adeyemi", "black": "V. Kessler" },
+    "oldSheet": { "who": "theo", "header": "CITY OPEN · ROUND 3 · BOARD 11", "white": "T. Adeyemi", "black": "R. Lindqvist", "result": "0-1", "mark": { "note": "never again" } },
+    "clock": { "w": 4362, "b": 3497 },
+    "phone": { "who": "theo" }
+  },
+  "clip": {
+    "src": "clips/blunderrep-trailer-v2-9x16.mp4",
+    "fill": "Just",
+    "lead": 0.7,
+    "parts": [
+      { "fillAt": 3.2 },
+      { "at": "see", "from": 14.05 },
+      { "after": 0.25, "from": 30.3 }
+    ],
+    "hold": 3.3
+  },
+  "sound": {
+    "inApp": "Delirious - Yoshimasa Terui (Jujutsu Kaisen soundtrack)",
+    "note": "post the (for in-app sound) file, add this in the app from its start, about 20-25%"
+  },
+  "fighters": {
+    "theo": { "model": "theo", "name": "Theo", "title": "Grandmaster", "color": "#57e6a5", "side": "w" },
+    "vince": { "model": "vince", "name": "Vince", "title": "Grandmaster", "color": "#ff8a3d", "side": "b" }
+  },
+  "narrator": {
+    "voice": {
+      "local": "am_michael", "speed": 1.12,
+      "eleven": { "id": "pNInz6obpgDQGcFmaJgB", "name": "Adam", "model": "eleven_v4", "seed": 7, "tempo": 1.2 }
+    }
+  },
+  "beats": [
+    {
+      "say": "Have you ever wondered why Grandmasters write down every single move they play?",
+      "hot": { "every": "gold" },
+      "pause": 1.0,
+      "moves": [{ "san": "Bxd8", "at": "Have" }],
+      "shots": [
+        { "type": "hand", "who": "theo", "side": 1 },
+        { "type": "clock", "who": "theo", "at": "Grandmasters" },
+        { "type": "sheet", "at": "write" },
+        { "type": "face", "who": "vince", "side": -1, "low": true, "at": "play" }
+      ],
+      "poses": [
+        { "who": "theo", "pose": "write", "at": "wondered" },
+        { "who": "vince", "pose": "think" }
+      ]
+    },
+    {
+      "say": "It's not just tournament rules. They track every game so they never repeat the same blunder twice.",
+      "hot": { "blunder": "bad", "twice": "bad" },
+      "pause": 1.0,
+      "moves": [
+        { "san": "Qxd5", "at": "every", "flash": true, "badge": "??" },
+        { "san": "Nxd5", "at": "repeat", "flash": true }
+      ],
+      "shots": [
+        { "type": "review", "who": "theo" },
+        { "type": "flashback", "focus": ["b3", "d5", "f6"], "from": "w", "at": "They" },
+        { "type": "face", "who": "theo", "side": 1, "close": true, "at": "twice" }
+      ],
+      "poses": [
+        { "who": "theo", "pose": "review", "lead": 0.8 },
+        { "who": "theo", "pose": "sit", "at": "twice" }
+      ]
+    },
+    {
+      "say": "You don't need a scoresheet to do the exact same thing.",
+      "pause": 1.3,
+      "fx": [
+        { "type": "resign", "who": "vince", "square": "h8" },
+        { "type": "tap", "after": 0.1 }
+      ],
+      "shots": [
+        { "type": "piece", "square": "g8", "from": "w", "side": 1 },
+        { "type": "medium", "who": "theo", "side": 1, "at": "scoresheet" },
+        { "type": "phone", "who": "theo", "at": "exact" }
+      ],
+      "poses": [
+        { "who": "vince", "pose": "slump", "at": "need" },
+        { "who": "theo", "pose": "phone", "at": "scoresheet" }
+      ]
+    },
+    {
+      "say": "Just drop your username into Blunder-Rep, see the exact blunders costing you ee-lo, and drill them out of your games.",
+      "show": "Just drop your username into BlunderRep, see the exact blunders costing you Elo, and drill them out of your games.",
+      "hot": { "blunderrep": "good", "blunders": "bad", "elo": "gold", "drill": "good" }
+    }
+  ]
+}

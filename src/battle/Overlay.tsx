@@ -7,6 +7,7 @@ import type { Anim } from "../anim";
 import { EndCard as HeroCard } from "../Overlay";
 import { clamp, ramp } from "../anim";
 import { key } from "../phrases";
+import { cameraAt, ClipLayer } from "./Clip";
 import type { Director } from "./direct";
 import type { Line } from "./types";
 
@@ -46,14 +47,15 @@ export function cut(lines: Line[], card?: number): Phrase[] {
   return out;
 }
 
-export const BattleOverlay: React.FC<{ d: Director; t: number; font: string; brandFont: string; width: number; height: number }> = ({ d, t, font, brandFont, width, height }) => {
+export const BattleOverlay: React.FC<{ d: Director; t: number; fps: number; font: string; brandFont: string; width: number; height: number }> = ({ d, t, fps, font, brandFont, width, height }) => {
   const phrases = React.useMemo(() => cut(d.tl.beats, d.card), [d]);
   const p = phrases.find((q) => t >= q.t0 && t < q.t1);
   const cardOn = d.card !== undefined && t >= d.card - 0.25;
   return (
     <AbsoluteFill style={{ fontFamily: font }}>
+      <ClipLayer d={d} t={t} fps={fps} width={width} height={height} />
       <SpeedLines d={d} t={t} />
-      {!cardOn ? <Header d={d} t={t} /> : null}
+      {!cardOn && !d.hall ? <Header d={d} t={t} /> : null}
       {d.tl.fx.filter((f) => f.type === "banner").map((f, i) => <Banner key={i} d={d} t={t - f.t} who={f.who!} />)}
       {d.tl.fx.filter((f) => f.type === "technique").map((f, i) => <Technique key={i} d={d} t={t - f.t} who={f.who!} title={f.title ?? ""} name={f.name ?? ""} />)}
       {d.tl.fx.filter((f) => f.type === "counter").map((f, i) => <Counter key={i} d={d} t={t - f.t} end={d.tl.beats[f.beat].t1 + 0.5 - f.t} f={f} />)}
@@ -85,9 +87,13 @@ const Header: React.FC<{ d: Director; t: number }> = ({ d, t }) => {
 const Caption: React.FC<{ d: Director; p: Phrase; t: number }> = ({ d, p, t }) => {
   const by = p.line.by !== "narrator" ? d.fighter(p.line.by) : null;
   const text = p.words.map((w) => w.text).join(" ").toUpperCase();
-  const size = text.length > 26 ? 74 : 86;
+  const clip = d.tl.clip, up = !!clip && p.t0 >= clip.fill - 0.3;
+  const size = up ? (text.length > 18 ? 58 : 66) : text.length > 26 ? 74 : 86;
   return (
-    <div style={{ position: "absolute", top: 1150, left: 70, right: 70, display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: "4px 20px", textAlign: "center" }}>
+    // over the spliced video the line goes up top, on a dark pill of its own, so the video's own words never run into it
+    <div style={{ position: "absolute", top: up ? 140 : 1150, left: up ? 0 : 70, right: up ? 0 : 70, display: "flex", justifyContent: "center" }}>
+    <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: up ? "2px 14px" : "4px 20px", textAlign: "center",
+      ...(up ? { maxWidth: 960, minWidth: 820, padding: "14px 30px 20px", borderRadius: 30, background: "rgba(6,8,12,.86)", boxShadow: "0 10px 34px rgba(0,0,0,.5), inset 0 0 0 2px rgba(255,255,255,.07)" } : { width: "100%" }) }}>
       {by ? (
         <span style={{ display: "inline-block", background: by.color, color: "#07080c", fontWeight: 900, fontSize: 38, padding: "6px 16px 8px", borderRadius: 10, transform: `rotate(-3deg) scale(${interpolate(t - p.line.t0, [0, 0.1, 0.18], [0.6, 1.1, 1], CL)})`,
           boxShadow: `0 6px 0 ${darker(by.color, 0.45)}, 0 10px 24px rgba(0,0,0,.5)`, letterSpacing: "0.03em" }}>{by.name.toUpperCase()}</span>
@@ -98,11 +104,12 @@ const Caption: React.FC<{ d: Director; p: Phrase; t: number }> = ({ d, p, t }) =
         const hot = p.line.hot[key(w.text)] ?? p.line.hot[w.key];
         return (
           <span key={i} style={{ display: "inline-block", whiteSpace: "pre", fontWeight: 900, fontSize: size, lineHeight: 1.04, letterSpacing: "-0.01em", color: hot ? HOT[hot] : "#ffffff", opacity: a, transform: `scale(${s})`,
-            ...ink(13), textShadow: `0 7px 0 rgba(0,0,0,.55)${hot ? `, 0 0 28px ${rgba(HOT[hot], 0.55)}` : ""}` }}>
+            ...ink(up ? 10 : 13), textShadow: `0 ${up ? 5 : 7}px 0 rgba(0,0,0,.55)${hot ? `, 0 0 28px ${rgba(HOT[hot], 0.55)}` : ""}` }}>
             {w.text.toUpperCase().replace(/[.,]$/, "").replace(/'/g, "’")}
           </span>
         );
       })}
+    </div>
     </div>
   );
 };
@@ -186,11 +193,9 @@ const BADGE: Record<string, { bg: string; ink: string; label: string }> = {
 };
 /** move badges, pinned above the piece that earned them */
 const Badges: React.FC<{ d: Director; t: number; width: number; height: number }> = ({ d, t, width, height }) => {
-  const on = d.tl.plies.filter((p) => p.badge && t >= d.landing(p) && t < d.landing(p) + 1.9);
+  const on = d.tl.plies.filter((p) => p.badge && t >= d.landing(p) && t < d.landing(p) + 1.9 && (!p.flash || d.inFlash(t)));
   if (!on.length) return null;
-  const c = d.camera(t), cam = new THREE.PerspectiveCamera(c.fov, width / height, 0.05, 900);
-  cam.position.set(...c.pos); cam.up.set(0, 1, 0).applyAxisAngle(new THREE.Vector3(...c.target).sub(new THREE.Vector3(...c.pos)).normalize(), c.roll); cam.lookAt(...c.target);
-  cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+  const cam = cameraAt(d, t, width, height);
   return <>{on.map((p) => {
     const q = d.piece(p.piece, t), tall: Record<string, number> = { q: 1.75, k: 1.9, b: 1.45, n: 1.3, r: 1.1, p: 1 };
     const v = new THREE.Vector3(q.x, q.y + (tall[q.type] + 0.35) * q.s, q.z).project(cam);

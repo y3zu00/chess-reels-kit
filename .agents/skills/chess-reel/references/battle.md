@@ -157,6 +157,55 @@ and the name, Rep, "Turn your blunders into Elo" with the `??` and the `!!`, the
 tagline, all from `brand.json`. The button comes up on "at" in the closing line, so the last beat says
 "Turn your blunders into Elo. Free, at Blunder Rep dot com." like the openings do.
 
+## Promos in the hall
+
+The same engine also tells a quieter story: two Grandmasters at a tournament table (`"set": "hall"`), seated, on a
+real-size board, with the props a player touches, and a phone that opens BlunderRep and hands over to a recorded clip
+of the app. `battles/gm-scoresheet-promo.json` (episode 7, "Why GMs Write Every Move") is the complete example.
+
+- **The look.** A dark hall at night: rows of other tables under their own lamps, players bent over their games, the
+  "OPEN CHAMPIONSHIP" banners. This table's lamp is the key light. Same toon characters and ink outlines as the park.
+  Don't use real players' names or faces: the GMs are invented (theo and vince, with made-up names on the sheets).
+- **`played`**: the moves made before the reel starts, as SAN (castling allowed). They're on the board at the first
+  frame and written on both scoresheets. **`line`** is what the reel shows (one or two moves is plenty).
+- **`flashback`**: `{ "played", "line", "after" }`, another game shown on the same board in memory colours (cold,
+  drained, dark edges, no room, no players). Its moves go in the beats with `"flash": true`; the `??` one is circled
+  in red on the old scoresheet. `after` is how that game went on, so the old sheet is complete (its `result` too). The
+  flashback lasts exactly as long as the `flashback` shot.
+- **`props`**: `sheet` (`who`, `header`, `white`, `black`: the game's scoresheet at the player's right; each move
+  that player makes in the reel is written on it after the clock), `oldSheet` (the same, plus `result` and
+  `mark: { "note" }`; the `review` pose picks it up), `clock` (`w`, `b`: seconds left; the side to move runs), `phone`
+  (`who`; the `tap` effect opens the app).
+- **Poses**: `sit` (the default), `write` (after their last move: tap the clock, then write the move), `think` (hand
+  to the mouth, staring at the board), `review` (pick up the old sheet and hold it up until the next pose; give it
+  `"lead": 0.8` so the sheet is already up when the `review` shot cuts in, or the arm lifting it fills the lens), `phone` (lean back, phone out of the
+  pocket, up in front of the eyes), `slump`. Hands go to the piece, the clock, the pen, the sheet, the phone by
+  themselves.
+- **Shots**: `hand` (low, beside the move, the hand coming in), `clock`, `sheet` (the move being written),
+  `review` (over the shoulder onto the red circle), `flashback` (`focus` squares, `from`), `medium` (chest up),
+  `face` (`close` looks into the lens, `low` for a bowed head), `piece` (`square`, `from`, `side`: steep over the
+  table, so the pawns in front stay small), `table`, `phone`
+  (through the player's eyes at the phone, then the push into the screen).
+- **Effects**: `resign` (`who`, `square`: the king is tipped over towards that empty square), `tap` (`at` a word, or
+  `after` seconds after the line ends).
+- **`clip`**: a 9:16 video in `public/clips/` (ignored by git: the owner puts it there) that takes over the end.
+  `fill` is the word where the phone's screen fills the frame; `lead` is how long before that it's already playing on
+  the phone (0.7 s, after the app's opening animation); `parts` are the pieces of the video: the first by `fillAt`
+  (the second of the video shown as the screen fills), then each `at` a word or `after` seconds past the line, with
+  `from` (its second in the video); `hold` is how long the last part plays, which sets the reel's length. The
+  video's own sound is off: the voice, the captions and the -14 LUFS mix go on over it, and the captions move to
+  the top, on a dark pill (the video has its own titles, and they would run into bare words). The build checks the file is there, is 9:16, and is long
+  enough for every part.
+- **Sound**: no phonk. Wood on wood for the pieces, the clock's click, the pen, paper, the chair, the phone's tap and
+  the app opening, a whoosh into the screen and a hit as it fills; a quiet room. The score is tense (a ticking clock,
+  a heartbeat, a low drone, a bell motif), cold and slowed in the flashback, a riser into the phone, then a bright
+  groove under the app (its tempo is fitted so the screen fills on a downbeat) and a last hit on the logo.
+  Delirious still goes on as the third cut, as for every battle reel.
+- **Pace**: the promo is 26 s: four lines of narration, each with a beat of action after it. Write it the same way:
+  one action per line, a pause only where the hands need the time (writing, the phone).
+- **Before any voice**: `node scripts/battle-build.mjs <id> --dry --look` writes a timeline with made-up word times
+  where the renderer reads it, so `npm run battle:stills` shows the look for free. The real build replaces it.
+
 ## Lessons
 
 - A board frame whose top sits above the squares covers them: the board turns dark grey with a faint grid.
@@ -170,3 +219,14 @@ tagline, all from `brand.json`. The button comes up on "at" in the closing line,
 - The first caption phrase is allowed to be longer (28 characters) so the very first frame carries the hook.
 - Check the mix by ear if you can. If you can't, `python -I scripts/battle-hear.py public/<id>/mix.wav
   src/data/battles/<id>.json` must hear every line over the music.
+- In the hall the camera is inches from people: anything on the player's side of a move is inside an arm. The `hand`
+  shot sits on the side away from the moving hand, the `review` shot beside the head (behind it you only see hair),
+  and a seated player's `face` needs the camera low, or a `close` shot that makes them look up into the lens.
+- A rim light behind one player is a front light on the other: keep the hall's rims soft.
+- Paper under a lamp blows out to white: the sheets are a little grey so the ink reads.
+- A king tipped "towards the winner" falls onto its own pawns: name an empty square in the `resign` effect.
+- The clip has to start after the app's opening animation (`tap` + 0.6 s), or the video covers the tap.
+- A hand that reaches across the board fills any shot of the piece it reaches for: a player tips the king with the
+  hand on the king's side.
+- A pose starts as its shot cuts in, so the first half second is the arm on its way: if the shot is about the
+  pose's prop, give the pose a `lead`.

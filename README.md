@@ -97,6 +97,15 @@ npm run battle:audio  -- wrong-grandma            # effects, an original beat fi
 npm run battle        -- wrong-grandma            # → videos/, with music and without (to add a sound in the app)
 ```
 
+The same engine also makes **promos in a tournament hall** (`"set": "hall"`): two seated Grandmasters, a real board, a
+scoresheet the moves get written on, a chess clock, a flashback to an old blunder, and a phone that opens BlunderRep
+and hands over to a clip of the app (`public/clips/`, which you add yourself). Example: `battles/gm-scoresheet-promo.json`
+(the clip it uses is `public/clips/blunderrep-trailer-v2-9x16.mp4`):
+
+```
+npm run battle -- gm-scoresheet-promo --samples=4   # → videos/07 Why GMs Write Every Move.mp4, and the in-app sound cut
+```
+
 The script format and the lessons are in [`.agents/skills/chess-reel/references/battle.md`](.agents/skills/chess-reel/references/battle.md).
 
 ## Make it yours
