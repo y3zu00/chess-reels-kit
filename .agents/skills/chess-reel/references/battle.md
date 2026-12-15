@@ -131,15 +131,18 @@ named in the script's `sound.inApp` and the captions' `SOUND (ADD IN THE APP)` s
 mute label music; that risk is the owner's call.
 
 **A track the owner has the rights to** can go in the file instead of the beat: put it in `own-music/` (ignored by
-git) and set `"sound": { "file": "own-music/<file>", "drop": <second of the track where its main part hits> }`
-(`"gain"` too, if it needs to sit lower). That second lands on the domain's drop, the track dips through the hush
-before it, ducks under the voices and plays on under the card, fading out with the video. The agent never downloads a
+git) and set `"sound": { "file": "own-music/<file>", "start": <second of the track at the reel's first frame>,
+"gain": 0.7 }`. `gain` is the level next to the beat (1 = as loud; 0.7 sits under the voices). Instead of `start`,
+`"drop": <second>` puts that second of the track on the domain's drop. The track dips through the hush before the
+domain, ducks under the voices and plays on under the card, fading out with the video. The agent never downloads a
 song for this; the owner adds the file and decides about the rights and the muting risk. The in-app cut is made either
 way.
 
-The owner's copy of Delirious is 2:30 long: a loud main part from 0:07, a breakdown with no bass from 1:14, and the
-drop at **80.55 s**. With `"drop": 80.55` the breakdown sits under the `power` line and the drop hits on "Domain
-expansion". Check your copy's length first; another edit of the song needs its own drop time.
+**Delirious, the way the owner wants it:** from the very beginning, so its intro builds under the hook and its
+beat drops on the first move. The owner's copy (2:30) drops at **7.20 s**, so `"start"` is 7.20 minus the second the
+first move lands (`t0 + 0.88 × (t1 − t0)` of the first ply in `src/data/battles/<id>.json`): 0.28 for episode 6,
+whose e4 lands at 6.92 s (use 0 if it comes out below 0). Use `"gain": 0.7`: at full level it was too loud. Not the later drop at 80.55 s: the
+owner said the good part is the beginning.
 
 To add the song to a video that is already rendered, mix it (`npm run battle:audio -- <id>` with `sound.file` set) and
 lay it under the finished picture, so nothing renders again:
