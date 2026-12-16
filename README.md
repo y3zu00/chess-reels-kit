@@ -18,7 +18,7 @@ It also includes a skill that teaches an AI agent (Claude Code, Codex, Cursor, â
    npm install
    npm run setup
    ```
-   This downloads the free assets (about 220 MB) and makes a file called `elevenlabs.env`.
+   This downloads the free assets (about 230 MB) and makes a file called `elevenlabs.env`.
 3. **Put your ElevenLabs API key in `elevenlabs.env`:**
    ```
    ELEVENLABS_API_KEY=paste-your-key-here
