@@ -27,6 +27,8 @@ clock, a flashback, a phone that hands over to a clip of the app): "Promos in th
 2. **Write the script.** Pick the format first: the coach (the default) or a duel ("you against him", word tiles, a wide
    shot of the desk); [references/script.md](references/script.md) has both, the fields and the writing rules and
    [references/style.md](references/style.md) (what makes these work). Say every line aloud in your head: one idea each.
+   Two to four **gags** (a stink, a sizzle, a skull… with their own sounds) on the real moments, each a pun on the
+   line: style.md, "Gags".
 3. **Write the post captions.** [references/posting.md](references/posting.md).
 4. **Check for free.** `npm run check -- <id>` must print `READY`: no key, no internet, no credits. It catches illegal
    moves, words that don't match, wrong escape squares and wrong moves in the captions. `npm run preview -- <id> 0.5 4 12`
@@ -56,6 +58,8 @@ Rendering costs no agent usage at all, so spend yours on the writing:
 - Brand (name, colours, logo, tagline): `brand.json` only.
 - Look, camera, lighting, arrows: [references/look.md](references/look.md) before touching `src/ChessScene.ts`.
 - Music: [references/music.md](references/music.md).
+- Gags: the drawings are `src/Gag.tsx`, their sounds `scripts/gags.mjs`, how long each lasts `src/gags.json` (both read
+  it, so a sound always matches its drawing), where they go `src/gagSpot.ts`, and the build's check `scripts/gag-check.mjs`.
 - Something looks wrong: [references/lessons.md](references/lessons.md) first; it's probably there.
 
 ## Limits today

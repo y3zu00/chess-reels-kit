@@ -234,6 +234,14 @@ export class Anim {
     const el = ((cur.el + 0.5 * Math.sin(t * 0.31 + 1)) * Math.PI) / 180;
     let d = cur.d * LONG * (1 - 0.012 * Math.sin(t * 0.37));
     let sx = 0, sy = 0;
+    // the big moments: a quick push in and a small shake as the piece lands (the mate has its own, below)
+    for (const p of this.punches) {
+      const u = t - p;
+      if (u < 0 || u > 0.9) continue;
+      const a = 0.035 * Math.exp(-u * 9);
+      d *= 1 - 0.05 * (1 - Math.exp(-u * 45)) * Math.exp(-u * 5.5);
+      sx += a * Math.sin(u * 67); sy += a * Math.cos(u * 59);
+    }
     if (this.mate && t > this.mateFx) {
       const u = t - this.mateFx, a = 0.07 * Math.exp(-u * 7);
       sx = a * Math.sin(u * 61); sy = a * Math.cos(u * 53);
@@ -243,6 +251,10 @@ export class Anim {
     const pos: [number, number, number] = [target[0] + d * Math.sin(az) * Math.cos(el), target[1] + d * Math.sin(el), target[2] + d * Math.cos(az) * Math.cos(el)]; // = orbit()
     return { pos, target };
   }
+
+  private _punches?: number[];
+  /** when the camera punches: a "!!" or "??" move landing, or one the script marks "punch" (never the mate) */
+  get punches() { return (this._punches ??= this.tl.moves.filter((m) => !m.mate && (m.punch ?? (m.badge === "!!" || m.badge === "??"))).map((m) => m.t1 - 0.02)); }
 
   private cached?: CamShot[];
   /** when each wide shot of the desk starts, and when the next shot takes over */

@@ -23,7 +23,9 @@ export type Line = { i: number; by: string; t0: number; t1: number; audio: strin
 export type Shot = { type: ShotType; beat: number; t: number; who?: string; side?: number; close?: boolean; low?: boolean; focus?: string[]; from?: Side; square?: string };
 export type PoseKey = { who: string; pose: PoseName; t: number };
 export type Fx = { type: string; beat: number; t: number; who?: string; title?: string; name?: string; text?: string; square?: string; squares?: string[];
-  from?: string | number; to?: string | number; label?: string; tag?: string; big?: boolean };
+  from?: string | number; to?: string | number; label?: string; tag?: string; big?: boolean;
+  /** a gag's sticker (src/Gag.tsx): on the piece on `square`, or beside `who`'s head */
+  icon?: string };
 
 /** a scoresheet: the printed form, the moves already on it (in the player's hand), what gets written during the reel */
 export type Sheet = {

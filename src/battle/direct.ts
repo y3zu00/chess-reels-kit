@@ -696,3 +696,14 @@ export class Director {
   shards() { return this.tl.plies.filter((p) => p.captured && (!this.hall || p.flash)).map((p) => ({ t: this.landing(p), piece: p.captured!, at: p.to, color: p.captured![0] as "w" | "b", seed: p.ply })); }
   rand(n: number) { return hash(n); }
 }
+
+/** the 3D camera of a moment, exactly as the scene sets it up (for pinning things to the world) */
+export function cameraAt(d: Director, t: number, width: number, height: number) {
+  const c = d.camera(t), cam = new THREE.PerspectiveCamera(c.fov, width / height, 0.05, 900);
+  const pos = new THREE.Vector3(...c.pos), target = new THREE.Vector3(...c.target), fwd = target.clone().sub(pos).normalize();
+  cam.position.copy(pos);
+  cam.up.set(...(c.up ?? [0, 1, 0])).applyAxisAngle(fwd, c.roll);
+  cam.lookAt(target);
+  cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+  return cam;
+}

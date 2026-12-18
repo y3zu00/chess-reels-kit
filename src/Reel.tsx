@@ -4,7 +4,7 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "re
 import { AbsoluteFill, Sequence, cancelRender, continueRender, delayRender, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { Anim, ramp } from "./anim";
 import { BRAND, ChessScene } from "./ChessScene";
-import { Badges, Captions, EndCard } from "./Overlay";
+import { Badges, Captions, EndCard, Gags } from "./Overlay";
 import { Rays } from "./Rays";
 import { phrases } from "./phrases";
 import type { Timeline } from "./types";
@@ -44,6 +44,7 @@ export const Reel: React.FC<ReelProps> = ({ tl, samples, silent }) => {
     <AbsoluteFill style={{ backgroundColor: BRAND.bg }}>
       <canvas ref={ref} width={width} height={height} style={{ width, height }} />
       <Rays t={t} color={BRAND.glow} opacity={0.45} length={1.9} />
+      <Gags anim={anim} t={t} width={width} height={height} />
       <Captions anim={anim} t={t} font={inter.fontFamily} />
       <Badges anim={anim} t={t} width={width} height={height} font={inter.fontFamily} />
       <EndCard anim={anim} t={t} font={inter.fontFamily} />
@@ -70,6 +71,8 @@ const Soundtrack: React.FC<{ anim: Anim; fps: number }> = React.memo(({ anim, fp
   for (const p of phrases(anim.tl)) if (p.stamp) fx("whoosh", p.t0 - 0.12, 0.22);
   for (const c of tl.countdowns ?? []) for (let k = 0; k < Math.round(c.t1 - c.t0); k++) fx("tick", c.t0 + k + 0.02, 0.5);
   if (anim.mate) { fx("topple", anim.toppleAt + 0.6, 0.4); }
+  // the gags' own sounds (made by scripts/gags.mjs, which scripts/render.mjs runs first)
+  for (const g of tl.gags ?? []) cues.push({ src: `gags/${g.icon}.wav`, t: g.t, v: 0.8 });
   // music: under the narration, a little up between lines, a held breath before the checkmate, then out
   const last = tl.duration;
   const music = (f: number) => {

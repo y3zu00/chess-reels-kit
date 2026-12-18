@@ -97,7 +97,9 @@ references worked right into the story**. For every new battle reel:
   while its piece flies, and the mated one slumps after the mate.
 - `fx`: `banner` (`who`), `technique` (`who`, `title`, `name`), `impact` (`square`, `big`), `mark` (`squares`, red),
   `power` (`who`: glowing eyes, glasses glint, aura), `hush`, `domain`, `undomain`, `counter` (`label`, `from`,
-  `to`, `tag`), `stamp` (`text`), `beam` (`from`, `to`), `cta`.
+  `to`, `tag`), `stamp` (`text`), `beam` (`from`, `to`), `cta`, `gag` (`icon`, and `square` for one on a piece or
+  `who` for one beside a fighter's head; with neither it goes on the square the beat's last move lands on, as it
+  lands: see style.md, "Gags"). A beat's effects with `at` words are listed in the order the words are said.
 
 ## Voices
 

@@ -8,7 +8,11 @@ export type Move = {
   san: string; color: Color; type: string; piece: string; from: string; to: string; captured: string | null;
   check: boolean; mate: boolean; king?: string; checkers?: string[]; rook?: { piece: string; from: string; to: string };
   ply: number; beat: number; t0: number; t1: number; lead: number; badge?: "??" | "!!" | "!" | "?";
+  /** the camera punches in as it lands (a "!!" or "??" move does anyway; false turns that off) */
+  punch?: boolean;
 };
+/** a gag: a little cartoon sticker and its sound (src/Gag.tsx), on the piece standing on a square */
+export type GagCue = { icon: string; on: string; t: number; beat: number };
 export type Arrow = { from: string; to: string; tone: Tone; t0: number; t1: number; beat: number };
 export type Word = { text: string; key: string; t0: number; t1: number };
 export type Beat = { i: number; t0: number; t1: number; audio: string; words: Word[]; mood: Mood; hot: Record<string, Hot>; stamp?: string; stampTone?: "good" | "bad"; card?: boolean };
@@ -33,4 +37,5 @@ export type Timeline = {
   opponent?: string;
   /** "your turn" pauses: a timer counts down while the viewer looks for the move */
   countdowns?: { t0: number; t1: number }[];
+  gags?: GagCue[];
 };

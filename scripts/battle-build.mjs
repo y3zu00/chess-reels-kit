@@ -12,6 +12,8 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { key, speak } from "./eleven.mjs";
 import { dims } from "./glb-dims.mjs";
+import { checkGagShots } from "./gag-check.mjs";
+import { checkGags, GAGS } from "./gags.mjs";
 
 const id = process.argv.slice(2).find((a) => !a.startsWith("--")), dry = process.argv.includes("--dry"), look = dry && process.argv.includes("--look");
 if (!/^[a-z0-9-]+$/.test(id ?? "")) throw new Error("usage: node scripts/battle-build.mjs <id>   (battles/<id>.json)");
@@ -32,7 +34,7 @@ const hall = set === "hall";
 const SHOTS = ["face", "hero", "over", "board", "clash", "piece", "reveal", "drop", "top", "pin", "versus",
   ...(hall ? ["hand", "clock", "sheet", "review", "flashback", "medium", "table", "phone"] : [])];
 const POSES = hall ? ["sit", "write", "think", "review", "phone", "slump"] : ["idle", "cane", "cross", "point", "cast", "summon", "laugh", "shock", "defeat"];
-const FX = ["banner", "technique", "impact", "mark", "power", "hush", "domain", "undomain", "counter", "stamp", "beam", "cta", ...(hall ? ["resign", "tap"] : [])];
+const FX = ["banner", "technique", "impact", "mark", "power", "hush", "domain", "undomain", "counter", "stamp", "beam", "cta", "gag", ...(hall ? ["resign", "tap"] : [])];
 const fighters = script.fighters ?? fail("no fighters");
 const who = Object.keys(fighters);
 if (who.length !== 2 || new Set(who.map((w) => fighters[w].side)).size !== 2) fail("two fighters, one playing White (side w) and one Black (side b)");
@@ -45,7 +47,15 @@ for (const [i, b] of script.beats.entries()) {
   one(b.by, ["narrator", ...who], `beat ${i}: by`);
   for (const s of b.shots ?? []) { one(s.type, SHOTS, `beat ${i}: shot type`); one(s.who, who, `beat ${i}: shot who`); }
   for (const p of b.poses ?? []) { one(p.who, who, `beat ${i}: pose who`); one(p.pose, POSES, `beat ${i}: pose`); }
-  for (const f of b.fx ?? []) { one(f.type, FX, `beat ${i}: fx`); one(f.who, who, `beat ${i}: fx who`); }
+  for (const f of b.fx ?? []) {
+    one(f.type, FX, `beat ${i}: fx`); one(f.who, who, `beat ${i}: fx who`);
+    if (f.type === "gag") {
+      if (!f.icon) fail(`beat ${i}: a gag needs an icon: ${GAGS.join(", ")}`);
+      one(f.icon, GAGS, `beat ${i}: gag icon`);
+      if (f.square !== undefined && !/^[a-h][1-8]$/.test(f.square)) fail(`beat ${i}: a gag's "square" is a square like "f7", not "${f.square}"`);
+      if (f.square && f.who) fail(`beat ${i}: a gag goes on a square or on a fighter ("who"), not both`);
+    }
+  }
   for (const m of b.moves ?? []) { one(m.badge, ["??", "!!", "!", "?", "?!"], `beat ${i}: badge`); if (m.flash && !script.flashback) fail(`beat ${i}: ${m.san} is a flashback move, but there's no "flashback"`); }
   for (const [w, h] of Object.entries(b.hot ?? {})) one(h, ["good", "bad", "gold"], `beat ${i}: hot "${w}"`);
   if ((b.show ?? b.say).split(" ").length !== b.say.split(" ").length) fail(`beat ${i}: say and show have different word counts`);
@@ -162,7 +172,18 @@ for (const [i, b] of script.beats.entries()) {
   // `lead`: start that many seconds early (say, to have a prop up before the cut that shows it)
   for (const p of b.poses ?? []) poses.push({ who: p.who, pose: p.pose, t: round(Math.max(0, at(p.at, "pose") - 0.2 - (p.lead ?? 0))) });
   cursor = 0;
-  for (const f of b.fx ?? []) { const { at: _a, after, ...rest } = f; fx.push({ ...rest, beat: i, t: round(f.after !== undefined ? t + tk.duration + after : at(f.at, f.type)) }); }
+  for (const f of b.fx ?? []) {
+    const { at: _a, after, ...rest } = f;
+    let ft = f.after !== undefined ? t + tk.duration + after : at(f.at, f.type);
+    // a gag: on a fighter ("who"), or on a square (the one the beat's last move lands on, unless it says); it pops as
+    // that move lands unless it has its own word
+    if (f.type === "gag") {
+      const last = moves.filter((m) => m.beat === i).at(-1);
+      if (!f.who && !f.square) rest.square = last?.to ?? fail(`beat ${i}: say where the ${f.icon} gag goes ("square": "f7", or "who"): this beat has no move`);
+      if (f.at === undefined && f.after === undefined && last) ft = last.t0 + 0.88 * (last.t1 - last.t0) + 0.03;
+    }
+    fx.push({ ...rest, beat: i, t: round(ft) });
+  }
   // the spliced video: the screen fills the frame on its word; each part starts on its word (or after the line)
   if (script.clip && (script.clip.beat ?? script.beats.length - 1) === i) {
     const c = script.clip;
@@ -181,6 +202,10 @@ for (const [i, b] of script.beats.entries()) {
   t = tEnd + GAP + (b.pause ?? 0);
 }
 if (ply !== plies.length) fail(`the beats stop at ply ${ply} of ${plies.length}`);
+// a badge shows over its piece for 1.9 s from the landing (src/battle/Overlay.tsx)
+checkGags(fx.filter((f) => f.type === "gag").map((f) => ({ icon: f.icon, on: f.square, t: f.t, beat: f.beat })),
+  moves.filter((m) => m.badge).map((m) => { const land = m.t0 + 0.88 * (m.t1 - m.t0); return { san: m.san, badge: m.badge, on: m.to, t0: land, t1: land + 1.9 }; }),
+  beats.find((b) => b.card)?.t0 ?? round(t - GAP + TAIL), fail);
 if (fb && fply !== fb.plies.length) fail(`the beats stop at flashback ply ${fply} of ${fb.plies.length}`);
 let duration = round(t - GAP + TAIL);
 // a clip that holds past the last line sets the length (its last part plays out)
@@ -229,6 +254,8 @@ const tl = {
   ...(fbShot ? { flashback: [fbShot.t, fbEnd] } : {}),
   ...(clipTl ? { clip: clipTl } : {}),
 };
+// every gag seen on what it's about: in the shot, not cut away from too soon, not under a stamp or a banner
+await checkGagShots(tl, fail);
 if (dry) {
   mkdirSync("out/dry", { recursive: true }); writeFileSync(`out/dry/${id}.json`, JSON.stringify(tl));
   console.log(`${id} (dry): about ${Math.round(duration)}s, ${moves.length} moves, ${beats.length} lines`);

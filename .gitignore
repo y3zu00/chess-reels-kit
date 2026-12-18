@@ -13,6 +13,7 @@ public/models
 public/hdri
 public/music
 public/sfx
+public/gags
 public/*/vo-*.wav
 src/data
 .DS_Store

@@ -10,6 +10,7 @@
 // npm run battle:audio -- <id>
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { gagSound } from "./gags.mjs";
 
 const id = process.argv[2];
 if (!/^[a-z0-9-]+$/.test(id ?? "")) throw new Error("usage: npm run battle:audio -- <id>");
@@ -428,6 +429,8 @@ for (const f of tl.fx) {
 }
 if (card !== undefined) cue("swoosh", card - 0.1, 0.5);
 }
+// the gags' own sounds, in either set (scripts/gags.mjs: made from code, in time with their stickers)
+for (const f of tl.fx) if (f.type === "gag") { put(fxBus, gagSound(f.icon), f.t, 1); put(fxSend, gagSound(f.icon), f.t, 0.15); }
 
 // ------------------------------------------------------------------ the music (the park: an original phonk-style beat)
 function parkMusic() {

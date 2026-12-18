@@ -52,6 +52,32 @@ Evidence, not guesses. Where it's inference it says so.
 
 Build your own look from this. Copying someone's board, caption boxes or logo makes you the cheap version of them.
 
+## Gags
+
+The goofy channels punctuate a moment with a cartoon reaction. Ours are drawn in the brand's style (src/Gag.tsx) and
+their sounds are made on this computer (scripts/gags.mjs), so they cost nothing:
+
+| Gag | For | What you see and hear |
+|---|---|---|
+| `stink` | a move that stinks | green lines and two flies rise off the piece; a blorp, then buzzing |
+| `sizzle` | a piece getting fried (the Fried Liver's f7) | steam puffs and spitting fat; a hiss and crackle |
+| `skull` | a move that dies, a king that's lost | a skull, its jaw rattling; bony clicks |
+| `fire` | a sacrifice, a move that's on fire | a flickering flame; a whoosh and a roar |
+| `eyes` | something suspicious | two eyes glance one way, then the other, then blink; two blips |
+| `salt` | whoever is salty | a shaker shaken three times over them, salt falling; three shakes |
+| `sweat` | whoever is nervous | one big drop sliding down; a plink |
+
+- **Two to four a video**, on the real moments, each one a pun on what's said ("Now fry it.", "That move stinks.").
+  Never two at once, and never on a piece wearing a badge at the time: they'd fight for the eye.
+- **On a piece** (the coach: `on`; a battle: `square`) it stands on the piece's top; the steam and the stink rise off
+  it. **On a fighter** (battles: `who`) it sits beside the head, or on its edge in a close-up.
+- **The build makes sure each one is seen**, and stops with the reason and what to change if it isn't. It pops in a
+  shot of what it's about (in a battle: that fighter's own shot, or a shot of the board for a piece); it sits on it,
+  not pushed off it by the captions, the bubble or the apps' buttons; it stays in view for at least 1.1 s before the
+  camera moves on or cuts; it never shares the screen with a stamp, a counter, a banner, a technique card or the
+  comment ask; and it's over before the end card. The usual fix is an earlier `at` word, or another line.
+  `node scripts/gag-check.mjs <id>` shows where each gag stands.
+
 ## Hooks that fit the format
 
 | Kind | Hook |

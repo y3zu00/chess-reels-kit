@@ -5,6 +5,9 @@ import { AbsoluteFill, Easing, interpolate } from "remotion";
 import * as THREE from "three";
 import type { Anim } from "../anim";
 import { EndCard as HeroCard } from "../Overlay";
+import { Gag } from "../Gag";
+import { GAG_LIFE } from "../gagSpot";
+import { battleGagAt } from "./gagPlace";
 import { clamp, ramp } from "../anim";
 import { key } from "../phrases";
 import { cameraAt, ClipLayer } from "./Clip";
@@ -60,6 +63,7 @@ export const BattleOverlay: React.FC<{ d: Director; t: number; fps: number; font
       {d.tl.fx.filter((f) => f.type === "technique").map((f, i) => <Technique key={i} d={d} t={t - f.t} who={f.who!} title={f.title ?? ""} name={f.name ?? ""} />)}
       {d.tl.fx.filter((f) => f.type === "counter").map((f, i) => <Counter key={i} d={d} t={t - f.t} end={d.tl.beats[f.beat].t1 + 0.5 - f.t} f={f} />)}
       <Badges d={d} t={t} width={width} height={height} />
+      {!cardOn ? <Gags d={d} t={t} width={width} height={height} /> : null}
       {d.tl.fx.filter((f) => f.type === "stamp").map((f, i) => <Stamp key={i} t={t - f.t} text={f.text ?? ""} />)}
       {p ? <Caption d={d} p={p} t={t} /> : null}
       {d.tl.fx.filter((f) => f.type === "cta").map((f, i) => <Cta key={i} t={t - f.t} end={(d.card ?? d.tl.duration) - f.t} />)}
@@ -210,6 +214,15 @@ const Badges: React.FC<{ d: Director; t: number; width: number; height: number }
         <div style={{ marginTop: 8, fontWeight: 900, fontSize: 40, color: b.bg, letterSpacing: "0.04em", ...ink(8) }}>{b.label}</div>
       </div>
     );
+  })}</>;
+};
+
+/** The gags (src/Gag.tsx), on a square or beside a fighter's head (src/battle/gagPlace.ts) */
+const Gags: React.FC<{ d: Director; t: number; width: number; height: number }> = ({ d, t, width, height }) => {
+  const on = d.tl.fx.filter((f) => f.type === "gag" && t >= f.t && t < f.t + GAG_LIFE[f.icon!]);
+  return <>{on.map((f) => {
+    const s = battleGagAt(d, f, t, width, height);
+    return s ? <Gag key={`${f.icon}${f.t}`} icon={f.icon!} u={t - f.t} x={s.x} y={s.y} k={s.k} flip={s.flip} /> : null;
   })}</>;
 };
 

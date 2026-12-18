@@ -30,3 +30,6 @@
 | Loudness pumping around the big hit | one gain and a limiter, not two-pass loudnorm |
 | Owner asked "can you…?" and the agent started building | a question gets an answer first |
 | Project folder too messy to find the video | `videos/` holds finished videos and captions only |
+| A gag floated up and to the side of its piece, and looked like it was about the piece behind | on a tipped board "above" on screen is the square behind: a sticker stands on its piece |
+| A gag was left behind when the camera moved on, and slid off its piece | it's pinned to its piece and goes with it; the build wants 1.1 s in view first |
+| Gags on a fighter in a board shot: far away, hidden behind the giant pieces | a gag on a fighter goes in that fighter's own shot (the build checks) |

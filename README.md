@@ -2,8 +2,8 @@
 
 Makes vertical 3D chess videos (1080×1920, for TikTok, Reels and Shorts) from a short script: real 3D board, narration,
 told one of two ways (a coach who says each line in a speech bubble, or a "you against him" duel with word tiles and
-a wide shot of the board), a camera that moves close to the action, music that lands on the checkmate, and checks that
-catch mistakes before you post. Openings, traps (from either side of the board) and "your turn" puzzles.
+a wide shot of the board), a camera that moves close to the action, music that lands on the checkmate, little cartoon
+gags with their own sounds (a stink off a bad move, a sizzle, a skull…), and checks that catch mistakes before you post. Openings, traps (from either side of the board) and "your turn" puzzles.
 It also includes a skill that teaches an AI agent (Claude Code, Codex, Cursor, …) to make them.
 
 ![Frames from a finished video](docs/preview.jpg)

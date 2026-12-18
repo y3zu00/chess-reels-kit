@@ -18,6 +18,7 @@ mkdirSync("out", { recursive: true });
 node("scripts/build.mjs", id);
 if (!args.includes("--keep-music") || !existsSync(`public/music/${id}.wav`)) node("scripts/music.mjs", id);
 node("scripts/verify.mjs", id);
+node("scripts/gags.mjs"); // the gags' sounds (free, made from code; only rewritten when they change)
 node("node_modules/typescript/bin/tsc");
 const raw = `out/${id}-raw.mp4`, out = draft ? `out/${id}-draft.mp4` : `out/${id}.mp4`;
 node("node_modules/@remotion/cli/remotion-cli.js", "render", "src/index.ts", id, raw, `--crf=${draft ? 22 : 15}`, "--audio-bitrate=320k", "--color-space=bt709", ...(draft ? [] : ["--concurrency=3"]), `--props={"samples":${samples}}`, "--log=error");

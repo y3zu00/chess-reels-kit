@@ -63,11 +63,14 @@ if (!only && Object.values(WOOD).some((s) => !existsSync(wood(s)))) {
 }
 await get("https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/MuseScore_General.sf3", "downloads/MuseScore_General.sf3", "sha256", "5b85b6c2c61d10b2b91cddd41efcce7b25cd31c8271d511c73afafbef20b6fa3");
 await get("https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en.bin", "downloads/ggml-base.en.bin", "sha256", "a03779c86df3323075f5e796cb2ce5029f00ec8869eee3fdfb897afe36c6d002");
+// the gags' sounds are made from code here (free, nothing to download)
+if (!only) { const { writeGagFiles } = await import("./gags.mjs"); writeGagFiles(); }
 line(existsSync(done("chess_set")), "3D chess set", "npm run setup");
 line(existsSync("public/hdri/lythwood_room.hdr"), "lighting (HDRI)", "npm run setup");
 line(Object.values(WOOD).every((s) => existsSync(wood(s))), "wood for the hall's table", "npm run setup");
 line(existsSync("downloads/MuseScore_General.sf3"), "soundfont for the music", "npm run setup");
 line(existsSync("downloads/ggml-base.en.bin"), "whisper model for the voice check", "npm run setup");
+line(existsSync("public/gags/version.txt"), "the gags' sounds", "npm run setup");
 line(existsSync("public/sfx") && readdirSync("public/sfx").length >= 11, "sound effects", "npm run sfx   (once, with your key; a few hundred ElevenLabs credits)");
 
 // battle reels can speak with a free voice that runs on this computer (Kokoro); it's big, so it only comes when asked for

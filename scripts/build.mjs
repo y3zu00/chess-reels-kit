@@ -8,6 +8,8 @@ import { createHash } from "node:crypto";
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { speak } from "./eleven.mjs";
+import { checkGagShots } from "./gag-check.mjs";
+import { checkGags, GAGS } from "./gags.mjs";
 
 const id = process.argv[2], dry = process.argv.includes("--dry");
 if (!/^[a-z0-9-]+$/.test(id ?? "")) throw new Error("the id is lowercase letters, numbers and dashes, like queen-blunder");
@@ -31,7 +33,12 @@ if (script.opponent !== undefined) {
 for (const [i, b] of script.beats.entries()) {
   one(b.mood, Object.keys(JSON.parse(readFileSync("brand.json", "utf8")).moods), `beat ${i}: mood`);
   one(b.stampTone, ["good", "bad"], `beat ${i}: stampTone`);
-  for (const m of b.moves ?? []) one(m.badge, ["??", "!!", "!", "?"], `beat ${i}: badge`);
+  for (const m of b.moves ?? []) { one(m.badge, ["??", "!!", "!", "?"], `beat ${i}: badge`); one(m.punch, [true, false], `beat ${i}: punch`); }
+  for (const g of b.gags ?? []) {
+    if (!g.icon) fail(`beat ${i}: a gag needs an icon: ${GAGS.join(", ")}`);
+    one(g.icon, GAGS, `beat ${i}: gag icon`);
+    if (g.on !== undefined && !/^[a-h][1-8]$/.test(g.on)) fail(`beat ${i}: a gag's "on" is a square like "f7", not "${g.on}"`);
+  }
   for (const a of b.arrows ?? []) one(a.tone, ["white", "black", "danger"], `beat ${i}: arrow tone`);
   for (const [w, h] of Object.entries(b.hot ?? {})) one(h, ["good", "bad", "gold"], `beat ${i}: hot "${w}"`);
   if (b.grey && !b.greyEnd) fail(`beat ${i}: grey needs a greyEnd word`);
@@ -98,7 +105,7 @@ const whole = await take(script.beats.map((b) => b.say).join(" "));
 
 // ---- timeline
 let pos = 0, t = LEAD, ply = script.hookPly ?? 0;
-const beats = [], moves = [], arrows = [], marks = [], rewinds = [], shots = [], greys = [], countdowns = [];
+const beats = [], moves = [], arrows = [], marks = [], rewinds = [], shots = [], greys = [], countdowns = [], gags = [];
 let toppleAt;
 const hook = script.hookPly !== undefined;
 const startState = Object.fromEntries(Object.entries(states[hook ? script.hookPly : 0]).map(([s, p]) => [p, sq(s)]));
@@ -150,7 +157,7 @@ for (const [i, b] of script.beats.entries()) {
     const dist = Math.hypot(f[0] - g[0], f[1] - g[1]);
     const dur = Math.min(0.72, 0.4 + dist * 0.05);
     const t0 = round(Math.max(at(m.at, m.san) - 0.06, free + (plies[ply - 1]?.captured && moves.at(-1)?.ply === ply - 1 ? 0.5 : MOVE_GAP))); // a captured piece clears the board first
-    moves.push({ ...p, ply, beat: i, t0, t1: round(t0 + dur), lead: round(Math.max(0, Math.min(ARROW, t0 - free))), ...(m.badge ? { badge: m.badge } : {}) });
+    moves.push({ ...p, ply, beat: i, t0, t1: round(t0 + dur), lead: round(Math.max(0, Math.min(ARROW, t0 - free))), ...(m.badge ? { badge: m.badge } : {}), ...(m.punch !== undefined ? { punch: m.punch } : {}) });
     free = t0 + dur; ply++;
     involved.push(p.from, p.to);
   }
@@ -161,6 +168,13 @@ for (const [i, b] of script.beats.entries()) {
   }
   cursor = 0;
   for (const m of b.marks ?? []) { marks.push({ squares: m.squares, t0: round(at(m.at, "mark")), beat: i }); involved.push(...m.squares); }
+  // a gag: on its word, or as the beat's last move lands; on its square, or the square that move lands on
+  cursor = 0;
+  for (const g of b.gags ?? []) {
+    const last = moves.filter((m) => m.beat === i).at(-1);
+    const on = g.on ?? last?.to ?? fail(`beat ${i}: say which square the ${g.icon} gag goes on ("on": "f7"): this beat has no move`);
+    gags.push({ icon: g.icon, on, t: round(g.at !== undefined ? at(g.at, "gag") : last ? last.t1 + 0.03 : t), beat: i });
+  }
 
   const end = Math.max(t + a1 - a0, free - 0.02);
   if (b.grey) { cursor = 0; const g0 = at(b.grey, "grey"); greys.push({ t0: g0, t1: round(at(b.greyEnd, "grey end")) }); }
@@ -179,8 +193,13 @@ for (const [i, b] of script.beats.entries()) {
 }
 if (ply !== plies.length) fail(`the beats stop at ply ${ply} of ${plies.length}`);
 const duration = round(t - GAP + (script.tail ?? TAIL));
+checkGags(gags, moves.filter((m) => m.badge).map((m) => ({ san: m.san, badge: m.badge, on: m.to, t0: m.t1 - 0.04,
+  t1: Math.min(...moves.filter((q) => q.t0 > m.t0 + 1e-3).map((q) => q.t0), ...rewinds.filter((r) => r.t0 > m.t0).map((r) => r.t0), duration) + 0.25 })),
+  beats.find((b) => b.card)?.t0 ?? duration, fail);
 
-const tl = { id, title: script.title, duration, pieces, startState, beats, moves, arrows, marks, rewinds, shots, greys, ...(countdowns.length ? { countdowns } : {}), ...(script.side === "b" ? { side: "b" } : {}), ...(script.format === "duel" ? { format: "duel" } : {}), ...(script.opponent ? { opponent: script.opponent } : {}), ...(toppleAt ? { toppleAt } : {}) };
+const tl = { id, title: script.title, duration, pieces, startState, beats, moves, arrows, marks, rewinds, shots, greys, ...(countdowns.length ? { countdowns } : {}), ...(gags.length ? { gags } : {}), ...(script.side === "b" ? { side: "b" } : {}), ...(script.format === "duel" ? { format: "duel" } : {}), ...(script.opponent ? { opponent: script.opponent } : {}), ...(toppleAt ? { toppleAt } : {}) };
+// every gag seen on its square: the camera shows it, and doesn't move off it too soon
+await checkGagShots(tl, fail);
 if (dry) { mkdirSync("out/dry", { recursive: true }); writeFileSync(`out/dry/${id}.json`, JSON.stringify(tl)); console.log(`${id} (dry): about ${Math.round(duration)}s, ${moves.length} moves, ${beats.length} beats, ${script.beats.map((b) => b.say).join(" ").length} characters to speak`); process.exit(0); }
 mkdirSync("src/data", { recursive: true });
 writeFileSync(`src/data/${id}.json`, JSON.stringify(tl, null, 1));

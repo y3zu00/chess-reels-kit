@@ -2,8 +2,11 @@ import React from "react";
 import { AbsoluteFill, Easing, Img, interpolate, staticFile } from "remotion";
 import * as THREE from "three";
 import brand from "../brand.json";
-import { Anim, FOV, SCREEN_LIFT, clamp, ramp } from "./anim";
+import { Anim, clamp, ramp } from "./anim";
 import { BRAND } from "./ChessScene";
+import { Gag } from "./Gag";
+import { cameraAt, coachGagAt, TALL } from "./gagPlace";
+import { GAG_LIFE } from "./gagSpot";
 import { key, phrases, type Phrase } from "./phrases";
 import type { Hot, Mood } from "./types";
 import { Rays } from "./Rays";
@@ -162,14 +165,10 @@ const BADGE: Record<string, { face: string; lip: string; ink: string }> = {
 export const Badges: React.FC<{ anim: Anim; t: number; width: number; height: number; font: string }> = ({ anim, t, width, height, font }) => {
   const on = anim.badges(t);
   if (!on.length) return null;
-  const c = anim.camera(t), cam = new THREE.PerspectiveCamera(FOV, width / height, 1, 120);
-  cam.position.set(...c.pos); cam.lookAt(...c.target);
-  cam.setViewOffset(width, height, 0, height * SCREEN_LIFT, width, height);
-  cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+  const cam = cameraAt(anim, t, width, height);
   return <>{on.map((b) => {
     const q = anim.pose(b.piece, t), type = anim.tl.pieces.find((p) => p.id === b.piece)!.type;
-    const tall: Record<string, number> = { q: 1.75, k: 1.9, b: 1.45, n: 1.25, r: 1.1, p: 1 };
-    const p = new THREE.Vector3(q.x - 0.3, q.y + tall[type] * 1.04, q.z).project(cam);
+    const p = new THREE.Vector3(q.x - 0.3, q.y + TALL[type] * 1.04, q.z).project(cam);
     const u = t - b.t0, out = ramp(t, b.end, b.end + 0.2);
     const s = interpolate(u, [0, 0.14, 0.26, 0.36], [0, 1.25, 0.94, 1], { ...clampOpt, easing: Easing.out(Easing.quad) }) * (1 - out * 0.5);
     const k = BADGE[b.kind] ?? BADGE["!"], size = 96;
@@ -177,6 +176,16 @@ export const Badges: React.FC<{ anim: Anim; t: number; width: number; height: nu
       <div key={b.piece + b.t0} style={{ position: "absolute", left: ((p.x + 1) / 2) * width - size / 2, top: ((1 - p.y) / 2) * height - size / 2, width: size, height: size, borderRadius: "50%", display: "grid", placeItems: "center", opacity: 1 - out, transform: `scale(${s})`,
         background: k.face, border: `4px solid ${BRAND.depth}`, boxShadow: `inset 0 -9px 0 ${k.lip}`, color: k.ink, fontFamily: font, fontWeight: 900, fontSize: 52, lineHeight: 1, paddingBottom: 6 }}>{b.kind}</div>
     );
+  })}</>;
+};
+
+/** The gags (src/Gag.tsx), each on its square (src/gagPlace.ts); a gag whose square is off screen isn't drawn (its sound
+ *  still plays, but the build doesn't let that happen) */
+export const Gags: React.FC<{ anim: Anim; t: number; width: number; height: number }> = ({ anim, t, width, height }) => {
+  const on = (anim.tl.gags ?? []).filter((g) => t >= g.t && t < g.t + GAG_LIFE[g.icon]);
+  return <>{on.map((g) => {
+    const s = coachGagAt(anim, g, t, width, height);
+    return s ? <Gag key={`${g.icon}${g.t}`} icon={g.icon} u={t - g.t} x={s.x} y={s.y} k={s.k} flip={s.flip} /> : null;
   })}</>;
 };
 
