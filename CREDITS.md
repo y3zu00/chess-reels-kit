@@ -12,6 +12,8 @@
 - [Remotion](https://remotion.dev), [three.js](https://threejs.org) (MIT), [chess.js](https://github.com/jhlywa/chess.js) (BSD),
   [Stockfish](https://stockfishchess.org) (GPL, installed separately), [whisper.cpp](https://github.com/ggml-org/whisper.cpp) (MIT)
 - Font: Inter (OFL)
+- Gag emoji: [Noto Emoji](https://github.com/googlefonts/noto-emoji) by Google (SIL Open Font License 1.1, in
+  public/emoji/LICENSE)
 - The example games: Réti vs Tartakower, Vienna 1910; Morphy vs the Duke of Brunswick and Count Isouard, Paris 1858
 
 The BlunderRep name, logo and Coach Rep belong to BlunderRep. They're here as the example brand only.

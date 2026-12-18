@@ -27,7 +27,7 @@ Each beat is one spoken line:
 | `say` | the narration, and the captions unless `show` is given |
 | `show` | captions when they should differ ("1910" for "nineteen-ten"); same number of words |
 | `moves` | `[{ "san": "Qd8+", "at": "give", "badge": "!!" }]`: the move starts on the word `at`; badges "!!", "!", "?", "??". The camera gives a "!!" or "??" move a small punch as it lands; `"punch": true` gives one to another move, `false` takes it away |
-| `gags` | `[{ "icon": "stink", "on": "g8", "at": "stinks" }]`: a cartoon sticker with its own sound (style.md, "Gags"). `on` is the square, the one the beat's last move lands on if it's left out; it pops as that move lands, or on its `at` word |
+| `gags` | `[{ "icon": "stink", "on": "g8", "at": "stinks" }]`: an emoji with its own sound (style.md, "Gags"). `on` is the square, the one the beat's last move lands on if it's left out; it pops as that move lands, or on its `at` word |
 | `arrows` | `[{ "from": "d1", "to": "d8", "at": "rook", "tone": "white" }]`: white (you), black (them), danger |
 | `marks` | `[{ "squares": ["b6","d6"], "at": "no" }]`: red squares; from the mating beat on, exactly the king's escape squares |
 | `rewind` | the word on which the board rewinds |

@@ -1,4 +1,5 @@
-The MIT license covers the code and the documents in this repository.
+The MIT license covers the code and the documents in this repository. The emoji in public/emoji are Google's Noto Emoji,
+under their own license, the SIL Open Font License 1.1 (public/emoji/LICENSE).
 
 It does not cover the BlunderRep name, the logo (public/img/logo.png and public/img/logo-mark.svg) or the Coach Rep
 character (Rep, the knight drawn in public/rep/), or where they appear in docs/preview.jpg. They are included as the example brand only; replace them with your own.

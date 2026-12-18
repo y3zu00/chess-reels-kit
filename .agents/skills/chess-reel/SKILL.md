@@ -58,8 +58,8 @@ Rendering costs no agent usage at all, so spend yours on the writing:
 - Brand (name, colours, logo, tagline): `brand.json` only.
 - Look, camera, lighting, arrows: [references/look.md](references/look.md) before touching `src/ChessScene.ts`.
 - Music: [references/music.md](references/music.md).
-- Gags: the drawings are `src/Gag.tsx`, their sounds `scripts/gags.mjs`, how long each lasts `src/gags.json` (both read
-  it, so a sound always matches its drawing), where they go `src/gagSpot.ts`, and the build's check `scripts/gag-check.mjs`.
+- Gags: the emoji are `public/emoji` (Noto, OFL), animated in `src/Gag.tsx`; their sounds `scripts/gags.mjs`, how long
+  each lasts `src/gags.json` (both read it, so a sound always matches its animation), where they go `src/gagSpot.ts`, and the build's check `scripts/gag-check.mjs`.
 - Something looks wrong: [references/lessons.md](references/lessons.md) first; it's probably there.
 
 ## Limits today

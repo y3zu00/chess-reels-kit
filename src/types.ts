@@ -11,7 +11,7 @@ export type Move = {
   /** the camera punches in as it lands (a "!!" or "??" move does anyway; false turns that off) */
   punch?: boolean;
 };
-/** a gag: a little cartoon sticker and its sound (src/Gag.tsx), on the piece standing on a square */
+/** a gag: an emoji and its sound (src/Gag.tsx), on the piece standing on a square */
 export type GagCue = { icon: string; on: string; t: number; beat: number };
 export type Arrow = { from: string; to: string; tone: Tone; t0: number; t1: number; beat: number };
 export type Word = { text: string; key: string; t0: number; t1: number };

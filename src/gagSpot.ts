@@ -1,4 +1,4 @@
-// Where a gag sticker (src/Gag.tsx) goes and how big. No React here: the overlays use it to draw, and
+// Where a gag (src/Gag.tsx) goes and how big. No React here: the overlays use it to draw, and
 // scripts/gag-check.mjs runs the same code at build time to make sure every gag is seen on its subject.
 import { clamp } from "./anim";
 import life from "./gags.json";
@@ -11,9 +11,9 @@ export const GAG_FADE = 0.3;
 export const RISE = new Set(["stink", "sizzle"]);
 /** the room a gag takes, in pixels at size 1: a rising one is 300 wide and 310 tall above its anchor; a sticker 200 square */
 export const RISE_W = 150, RISE_H = 310, SIDE = 100;
-/** a sticker's middle from the top of its piece, at size 1: standing on it (its lowest point just on the piece's top),
- *  the salt tipped over it so the grains land on it, the sweat drop at its temple, overlapping it a little */
-const ON: Record<string, [number, number]> = { skull: [0, -80], fire: [0, -80], eyes: [0, -52], salt: [40, -90], sweat: [44, -15] };
+/** a sticker's middle from the top of its piece, at size 1: standing on it (its lowest point just on the piece's top:
+ *  src/Gag.tsx sizes each emoji for this), or the salt tipped over it so the grains land on it */
+const ON: Record<string, [number, number]> = { skull: [0, -80], fire: [0, -80], eyes: [0, -52], salt: [40, -90], sweat: [0, -60] };
 for (const n of Object.keys(GAG_LIFE)) if (!RISE.has(n) && !ON[n]) throw new Error(`src/gagSpot.ts has no place on a piece for "${n}"`);
 export type Safe = { top: number; bottom: number; left: number; right: number };
 /** a gag's middle (the bottom middle of a rising one) in pixels, its size, and whether it's mirrored */

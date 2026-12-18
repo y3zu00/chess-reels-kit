@@ -33,3 +33,4 @@
 | A gag floated up and to the side of its piece, and looked like it was about the piece behind | on a tipped board "above" on screen is the square behind: a sticker stands on its piece |
 | A gag was left behind when the camera moved on, and slid off its piece | it's pinned to its piece and goes with it; the build wants 1.1 s in view first |
 | Gags on a fighter in a board shot: far away, hidden behind the giant pieces | a gag on a fighter goes in that fighter's own shot (the build checks) |
+| Gags drawn in our own style looked like clip art; the owner wanted the emoji people know | real emoji, as images from `public/emoji` (Noto, OFL), never typed characters: the render machine's emoji font may differ or be missing |
