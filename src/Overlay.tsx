@@ -9,7 +9,6 @@ import { cameraAt, coachGagAt, TALL } from "./gagPlace";
 import { GAG_LIFE } from "./gagSpot";
 import { key, phrases, type Phrase } from "./phrases";
 import type { Hot, Mood } from "./types";
-import { Rays } from "./Rays";
 
 // The look follows the BlunderRep site (its DESIGN.md): flat fills, chunky pieces that stand on a solid lower edge in
 // their rim colour, a white highlight along the top, no glows and no gradients. A phone's 1px is 2.77px here (390 → 1080).
@@ -82,6 +81,8 @@ const Coach: React.FC<{ mood: Mood; phrase: Phrase; t: number; up: number; face:
   // the site's "bouncy" spring, sampled: 0 → 1.12 → 1
   const pop = t - face < 0 || face <= 0 ? 1 : interpolate(t - face, [0, 0.1, 0.22, 0.34], [0.84, 1.12, 0.97, 1], { ...clampOpt, easing: Easing.out(Easing.quad) });
   const lit = phrase.t0 <= 0, m = MOOD[mood], talk = phrase.words.filter((w) => w.t0 <= t).at(-1)?.t0 ?? -9;
+  // the hook is shown whole: two lines in the usual type, or up to three in smaller type when it's long
+  const len = phrase.words.map((w) => w.text).join(" ").length, size = !phrase.hook || len <= 30 ? 74 : len <= 40 ? 64 : 56;
   return (
     <div style={{ position: "absolute", top: 176, left: 22, right: 40, display: "flex", gap: 8, alignItems: "flex-start", opacity: a, transform: `translateY(${rise}px)` }}>
       <div style={{ flex: "none", width: 236, height: 236, marginTop: 24, transform: `scale(${pop})`, transformOrigin: "50% 85%" }}>
@@ -92,10 +93,12 @@ const Coach: React.FC<{ mood: Mood; phrase: Phrase; t: number; up: number; face:
           {brand.coach}<span style={{ background: BRAND.pill, color: m.ring, borderRadius: 999, padding: "4px 20px 6px", fontSize: 28, fontWeight: 800 }}>{m.label}</span>
         </div>
         <div style={{ height: 190, display: "flex", alignItems: "center" }}>
-          <div style={{ fontWeight: 900, fontSize: 74, lineHeight: 1.08, letterSpacing: "-0.01em", color: BRAND.bubbleText, textWrap: "balance" }}>
+          <div style={{ fontWeight: 900, fontSize: size, lineHeight: 1.08, letterSpacing: "-0.01em", color: BRAND.bubbleText, textWrap: "balance" }}>
             {phrase.words.map((w, i) => {
               const a = lit ? 1 : ramp(t, w.t0 - 0.06, w.t0 + 0.06), hot = phrase.beat.hot[key(w.text)], square = /^[a-h][1-8][.,!?]*$/.test(w.text);
-              return <span key={i} style={{ display: "inline-block", whiteSpace: "pre", opacity: 0.3 + 0.7 * a, color: hot ? HOT[hot] : square ? BRAND.square : undefined, transform: `translateY(${(1 - a) * 5}px)` }}>{w.text.replace(/'/g, "’").replace(/[.]$/, "") + (i < phrase.words.length - 1 ? " " : "")}</span>;
+              // only the line's own last full stop goes: the hook can be two sentences ("Mate in 2. White to move.")
+              const last = i === phrase.words.length - 1, text = w.text.replace(/'/g, "’");
+              return <span key={i} style={{ display: "inline-block", whiteSpace: "pre", opacity: 0.3 + 0.7 * a, color: hot ? HOT[hot] : square ? BRAND.square : undefined, transform: `translateY(${(1 - a) * 5}px)` }}>{(last ? text.replace(/[.]$/, "") : text + " ")}</span>;
             }).reduce<React.ReactNode[]>((o, x, i) => (i ? [...o, <wbr key={`b${i}`} />, x] : [x]), [])}
           </div>
         </div>
@@ -107,12 +110,14 @@ const Coach: React.FC<{ mood: Mood; phrase: Phrase; t: number; up: number; face:
 /** a duel's captions: a few words at a time, each word on its own chunky tile; the word that matters is coloured */
 const Line: React.FC<{ phrase: Phrase; t: number }> = ({ phrase, t }) => {
   const u = t - phrase.t0, a = phrase.t0 <= 0 ? 1 : ramp(u, 0, 0.07), s = phrase.t0 <= 0 ? 1 : interpolate(u, [0, 0.09, 0.16], [0.9, 1.04, 1], { ...clampOpt, easing: Easing.out(Easing.quad) });
+  // the hook is shown whole: up to three rows, in smaller tiles when it's long
+  const fs = phrase.hook && phrase.words.map((w) => w.text).join(" ").length > 30 ? 54 : 62;
   return (
     <div style={{ position: "absolute", top: TOP, left: 56, right: 56, display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "22px 12px", opacity: a, transform: `scale(${s})`, transformOrigin: "50% 40px" }}>
       {phrase.words.map((w, i) => {
         const hot = phrase.beat.hot[key(w.text)], square = /^[a-h][1-8][.,!?]*$/.test(w.text), c = BOX[hot ?? "plain"];
         return (
-          <span key={i} style={{ display: "inline-block", whiteSpace: "pre", color: !hot && square ? BRAND.square : c.ink, fontWeight: 900, fontSize: 62, lineHeight: 1,
+          <span key={i} style={{ display: "inline-block", whiteSpace: "pre", color: !hot && square ? BRAND.square : c.ink, fontWeight: 900, fontSize: fs, lineHeight: 1,
             padding: "10px 18px 14px", borderRadius: 22, ...chunk(c.face, c.rim, 11, 4) }}>
             {w.text.replace(/'/g, "’").replace(/[.]$/, "")}
           </span>
@@ -187,61 +192,4 @@ export const Gags: React.FC<{ anim: Anim; t: number; width: number; height: numb
     const s = coachGagAt(anim, g, t, width, height);
     return s ? <Gag key={`${g.icon}${g.t}`} icon={g.icon} u={t - g.t} x={s.x} y={s.y} k={s.k} flip={s.flip} /> : null;
   })}</>;
-};
-
-/** the board the site's sections stand on: a dark checker floor tipped back toward a horizon */
-const Floor: React.FC<{ t: number }> = ({ t }) => (
-  <div style={{ position: "absolute", left: -540, right: -540, bottom: -260, height: 1100, perspective: 900, perspectiveOrigin: "50% 0%", overflow: "hidden" }}>
-    <div style={{ position: "absolute", inset: 0, transform: "rotateX(62deg)", transformOrigin: "50% 0%",
-      backgroundImage: `linear-gradient(${BRAND.floorLine} 3px, transparent 3px), linear-gradient(90deg, ${BRAND.floorLine} 3px, transparent 3px), repeating-conic-gradient(${BRAND.floorCheck} 0% 25%, ${BRAND.bg} 0% 50%)`,
-      backgroundSize: "90px 90px, 90px 90px, 180px 180px", backgroundPosition: `0 ${(t * 40) % 180}px` }} />
-    <div style={{ position: "absolute", inset: 0, background: `linear-gradient(${BRAND.bg} 0%, rgba(15,18,22,0) 45%)` }} />
-  </div>
-);
-
-/** The last card, set like the site's hero so the tap lands somewhere that looks the same: the wordmark, Rep,
- *  "Turn your blunders into Elo" in chunky type, and the button the site uses to start the free scan. */
-export const EndCard: React.FC<{ anim: Anim; t: number; font: string }> = ({ anim, t, font }) => {
-  const b = anim.tl.beats.find((q) => q.card);
-  if (!b || t < b.t0 - 0.25) return null;
-  const a = ramp(t, b.t0 - 0.2, b.t0 + 0.25), u = t - b.t0;
-  const pop = (d: number) => interpolate(u - d, [0, 0.16, 0.3, 0.42], [0.6, 1.12, 0.97, 1], { ...clampOpt, easing: Easing.out(Easing.quad) });
-  const rise = (d: number) => ({ opacity: ramp(u, d, d + 0.3), transform: `translateY(${(1 - ramp(u, d, d + 0.35)) * 30}px)` });
-  // the button comes up as the address is said: on "at", or else on the first word of the spoken address
-  const said = key(brand.spoken.split(" ")[0]), site = (b.words.find((w) => w.key === "at") ?? b.words.find((w) => w.key === said))?.t0 ?? b.t0 + 1.6, d = Math.max(0.5, site - b.t0);
-  const marks: Record<number, string> = { 1: "??", 2: "!!" };
-  return (
-    <AbsoluteFill style={{ fontFamily: font, opacity: a, background: BRAND.bg, overflow: "hidden" }}>
-      <Floor t={t} />
-      <Rays t={t} color={BRAND.glow} />
-      <div style={{ position: "absolute", top: 230, left: 0, right: 0, display: "flex", justifyContent: "center", alignItems: "center", gap: 22, ...rise(0) }}>
-        <Img src={staticFile(brand.logo)} style={{ width: 92, height: 92 }} />
-        <span style={{ fontWeight: 900, fontSize: 76, letterSpacing: "-0.02em" }}>{brand.name.map(([p, c]) => <span key={p} style={{ color: c }}>{p}</span>)}</span>
-      </div>
-      <div style={{ position: "absolute", top: 360, left: 0, right: 0, display: "flex", justifyContent: "center" }}>
-        <div style={{ transform: `scale(${pop(0.05)})`, transformOrigin: "50% 90%" }}>
-          <Img src={rep("great", "left")} style={{ width: 330, height: 330, overflow: "visible", transform: act("great", t, b.t0 + 0.05, b.words.filter((w) => w.t0 <= t).at(-1)?.t0), transformOrigin: "50% 92%" }} />
-        </div>
-      </div>
-      <div style={{ position: "absolute", top: 720, left: 70, right: 70, textAlign: "left" }}>
-        {brand.headline.map(([line, col], i) => {
-          const green = col !== "#ffffff", mark = marks[i];
-          return (
-            <div key={line} style={{ display: "flex", alignItems: "center", gap: 26, fontWeight: 900, fontSize: 148, lineHeight: 1.02, color: col, textShadow: `0 12px 0 ${green ? BRAND.titleEdgeGreen : BRAND.titleEdge}`, ...rise(0.12 + i * 0.12) }}>
-              <span>{line}</span>
-              {mark ? <span style={{ flex: "none", width: 120, height: 120, borderRadius: "50%", display: "grid", placeItems: "center", textShadow: "none", fontSize: 64, paddingBottom: 8, transform: `scale(${pop(0.3 + i * 0.12)}) rotate(${mark === "??" ? -8 : 8}deg)`,
-                ...(mark === "??" ? { background: BRAND.blunderBadge, color: "#fff", boxShadow: `inset 0 -10px 0 ${BRAND.blunderBadgeLip}` } : { background: BRAND.brilliantBadge, color: BRAND.brilliantBadgeInk, boxShadow: `inset 0 -10px 0 ${BRAND.brilliantBadgeLip}` }), border: `5px solid ${BRAND.depth}` }}>{mark}</span> : null}
-            </div>
-          );
-        })}
-      </div>
-      <div style={{ position: "absolute", top: 1230, left: 70, right: 70, ...rise(d) }}>
-        <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 22, borderRadius: 44, padding: "34px 0 40px", color: BRAND.goodInk, fontWeight: 900, fontSize: 70, ...chunk(BRAND.good, BRAND.goodRim, 18, 6) }}>
-          {brand.cta}<svg width="64" height="64" viewBox="0 0 256 256"><path d="M224.49 136.49l-72 72a12 12 0 0 1-17-17L187 140H40a12 12 0 0 1 0-24h147l-51.49-51.51a12 12 0 0 1 17-17l72 72a12 12 0 0 1-.02 17z" fill={BRAND.goodInk} /></svg>
-        </div>
-        <div style={{ marginTop: 40, textAlign: "center", fontWeight: 900, fontSize: 64, color: "#ffffff" }}>{brand.url}</div>
-        <div style={{ marginTop: 10, textAlign: "center", fontWeight: 700, fontSize: 44, color: BRAND.taglineInk }}>{brand.tagline.join(" ")}</div>
-      </div>
-    </AbsoluteFill>
-  );
 };

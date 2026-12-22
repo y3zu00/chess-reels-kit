@@ -6,24 +6,29 @@
 // 2. voices every line: ElevenLabs when the key is set and the speaker has an `eleven` voice, otherwise the free local
 //    voice (Kokoro + faster-whisper, scripts/local-voice.py). Both are cached: only changed words cost anything.
 // 3. places every word, move, shot, pose and effect in time -> src/data/battles/<id>.json
+// The hook and the ending have their own rules (scripts/hooks.mjs, scripts/comment.mjs), and the captions file gets
+// its DM section from the script.
 import { Chess } from "chess.js";
 import { createHash } from "node:crypto";
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { key, speak } from "./eleven.mjs";
 import { dims } from "./glb-dims.mjs";
-import { checkGagShots } from "./gag-check.mjs";
+import { checkGagShots, placeAsk } from "./gag-check.mjs";
 import { checkGags, GAGS } from "./gags.mjs";
+import { askTime, checkEnding, syncCaptions } from "./comment.mjs";
+import { checkHook, checkPace } from "./hooks.mjs";
 
 const id = process.argv.slice(2).find((a) => !a.startsWith("--")), dry = process.argv.includes("--dry"), look = dry && process.argv.includes("--look");
 if (!/^[a-z0-9-]+$/.test(id ?? "")) throw new Error("usage: node scripts/battle-build.mjs <id>   (battles/<id>.json)");
 const script = JSON.parse(readFileSync(`battles/${id}.json`, "utf8"));
 if (script.id !== id) throw new Error(`battles/${id}.json says its id is ${script.id}`);
 const fail = (m) => { throw new Error(`${id}: ${m}`); };
+const note = (m) => console.log(`note: ${m}`);
 const round = (x) => Math.round(x * 1000) / 1000;
 const norm = (w) => w.toLowerCase().replace(/[^\p{L}\p{N}+#-]/gu, "").replace(/[+#]$/, "");
 const sq = (s) => [s.charCodeAt(0) - 97, Number(s[1]) - 1];
-const LEAD = 0.12, GAP = 0.1, TAIL = 0.6, MOVE = 0.95, AFTER_CAPTURE = 0.3, CARD_MIN = 3.2;
+const LEAD = 0.12, GAP = 0.1, TAIL = 0.5, MOVE = 0.95, AFTER_CAPTURE = 0.3;
 // in the hall a hand moves the pieces: a little slower than a piece flying; a remembered move is quicker
 const HALL_MOVE = 0.9, FLASH_MOVE = 0.75;
 
@@ -61,6 +66,11 @@ for (const [i, b] of script.beats.entries()) {
   if ((b.show ?? b.say).split(" ").length !== b.say.split(" ").length) fail(`beat ${i}: say and show have different word counts`);
   for (const w of (b.show ?? b.say).split(" ")) if (w.length > 16) fail(`beat ${i}: "${w}" is too long for a caption`);
 }
+if (script.beats.flatMap((b) => b.fx ?? []).filter((f) => f.type === "cta").length > 1) fail(`one "cta": it pops the comment sticker, once, and it stays to the end`);
+// the hook and the ending (scripts/hooks.mjs, scripts/comment.mjs); a promo in the hall ends on the app instead
+const ask = checkEnding(script, `battles/${id}.json`, fail);
+checkHook(script, `battles/${id}.json`, hall ? "hall" : "battle", fail, note);
+if (hall && script.beats.some((b) => (b.fx ?? []).some((f) => f.type === "cta"))) fail(`"cta" is the park's comment sticker: a promo in the hall ends on the app`);
 
 // ---- chess: every ply, with stable piece ids ("wNb1" = the piece that started on b1)
 // "played": moves made before the reel starts (on the board and the scoresheets at the first frame, castling allowed);
@@ -104,7 +114,16 @@ const jobs = script.beats.map((b, i) => {
   const hash = createHash("sha1").update(JSON.stringify([b.say, eleven.id ? eleven : { local: v.local, speed: v.speed }])).digest("hex").slice(0, 10);
   return { i, text: b.say, words, voice: v.local, speed: v.speed ?? 1, eleven: eleven.id ? eleven : false, tempo: eleven.id ? tempo : 1, out: `voice-cache/${id}/${hash}` };
 });
-if (dry) for (const j of jobs) { const per = 0.068 / (j.speed ?? 1); let c = 0; takes[j.i] = { duration: j.text.length * per, words: j.words.map((w) => { const t0 = c * per; c += w.length + 1; return [t0, t0 + w.length * per]; }) }; }
+// made-up word times, fitted to the real ElevenLabs takes of episodes 6 and 7 (four voices, 21 lines: off by 0.3 s a
+// line, 0.7 at worst, and each whole video within 0.1 s): a line's letters at its voice's tempo, a breath of 0.63 s, and
+// 0.54 s for each full stop in it, 0.32 for each comma
+if (dry) for (const j of jobs) {
+  const v = speakerOf(script.beats[j.i]), pace = v.eleven?.tempo ?? v.speed ?? 1;
+  const n = j.text.length, rate = (0.755 * n * 0.068 / pace + 0.631) / n;
+  let c = 0;
+  const words = j.words.map((w) => { const t0 = c; c += w.length * rate; const t1 = c; c += rate + (/[.!?]$/.test(w) ? 0.54 : /,$/.test(w) ? 0.321 : 0); return [t0, t1]; });
+  takes[j.i] = { duration: words.at(-1)[1], words };
+}
 else {
   for (const j of jobs.filter((j) => j.eleven && !existsSync(`${j.out}.json`))) {
     console.log(`ElevenLabs: ${j.text}`);
@@ -196,20 +215,28 @@ for (const [i, b] of script.beats.entries()) {
     clipTl = { src: c.src, t0: round(fill - lead), fill, parts, end: c.hold !== undefined ? round(parts.at(-1).t + c.hold) : undefined };
   }
   for (const h of Object.keys(b.hot ?? {})) if (!words.some((w) => norm(w.text) === h || w.key === h)) fail(`beat ${i}: no word "${h}" to colour`);
-  if (b.card && shots.length && shots.at(-1).beat !== i) shots.push({ type: "card", beat: i, t: round(t - 0.25) });
-  const tEnd = b.card ? Math.max(end, t + CARD_MIN) : end;
-  beats.push({ i, by: b.by ?? "narrator", t0: round(t), t1: round(tEnd), audio: file, words, hot: b.hot ?? {}, ...(b.card ? { card: true } : {}) });
-  t = tEnd + GAP + (b.pause ?? 0);
+  beats.push({ i, by: b.by ?? "narrator", t0: round(t), t1: round(end), audio: file, words, hot: b.hot ?? {} });
+  t = end + GAP + (b.pause ?? 0);
 }
 if (ply !== plies.length) fail(`the beats stop at ply ${ply} of ${plies.length}`);
-// a badge shows over its piece for 1.9 s from the landing (src/battle/Overlay.tsx)
+if (fb && fply !== fb.plies.length) fail(`the beats stop at flashback ply ${fply} of ${fb.plies.length}`);
+// the end: the last line, a short hold, and the video loops back into the hook
+let duration = round(t - GAP + (script.tail ?? TAIL));
+// the comment sticker: on the "cta" effect's word, or the last line (the end holds a little longer if it must, to read
+// it). The domain ends in a white flash (src/battle/direct.ts: it peaks FLASH_PEAK after "undomain"): a sticker that
+// would pop under it pops at its peak instead, so the park comes back with the sticker already on it.
+const FLASH_PEAK = 0.12, undoAt = fx.find((f) => f.type === "undomain")?.t;
+const afterFlash = (t) => (undoAt !== undefined && t > undoAt - 0.1 && t < undoAt + FLASH_PEAK ? undoAt + FLASH_PEAK : t);
+let askAt;
+if (ask) { const a = askTime(beats, duration, fx.find((f) => f.type === "cta")?.t, fail, afterFlash); askAt = round(a.t); duration = round(a.duration); }
+// a badge shows over its piece for 1.9 s from the landing (src/battle/Overlay.tsx); every gag is over before the sticker
 checkGags(fx.filter((f) => f.type === "gag").map((f) => ({ icon: f.icon, on: f.square, t: f.t, beat: f.beat })),
   moves.filter((m) => m.badge).map((m) => { const land = m.t0 + 0.88 * (m.t1 - m.t0); return { san: m.san, badge: m.badge, on: m.to, t0: land, t1: land + 1.9 }; }),
-  beats.find((b) => b.card)?.t0 ?? round(t - GAP + TAIL), fail);
-if (fb && fply !== fb.plies.length) fail(`the beats stop at flashback ply ${fply} of ${fb.plies.length}`);
-let duration = round(t - GAP + TAIL);
+  askAt ?? duration, fail);
+// the story gets going right after the hook (a promo in the hall takes its time on purpose)
+if (!hall) checkPace({ firstMove: moves[0]?.t0, dry }, fail, note);
 // a clip that holds past the last line sets the length (its last part plays out)
-if (clipTl?.end !== undefined) { if (clipTl.end < duration - TAIL) fail(`the clip's hold ends before the last line does`); duration = clipTl.end; }
+if (clipTl?.end !== undefined) { if (clipTl.end < round(t - GAP)) fail(`the clip's hold ends before the last line does`); duration = clipTl.end; }
 if (clipTl) {
   const c = script.clip, src = `public/${c.src}`;
   if (!existsSync(src)) fail(`the clip ${src} isn't there: put the video in public/${c.src.split("/").slice(0, -1).join("/")}/ (see the battle docs)`);
@@ -253,9 +280,14 @@ const tl = {
   ...(hall ? { set: "hall", props: props() } : {}),
   ...(fbShot ? { flashback: [fbShot.t, fbEnd] } : {}),
   ...(clipTl ? { clip: clipTl } : {}),
+  ...(ask ? { ask: { t: askAt, ...ask } } : {}),
 };
+// the captions file: its DM section written from the script, and the keyword asked for in the TikTok and Instagram captions
+for (const problem of syncCaptions(`battles/${id}.captions.txt`, script, ask)) fail(problem);
 // every gag seen on what it's about: in the shot, not cut away from too soon, not under a stamp or a banner
 await checkGagShots(tl, fail);
+// the comment sticker goes where it covers no one's face
+await placeAsk(tl, script.comment?.place, fail);
 if (dry) {
   mkdirSync("out/dry", { recursive: true }); writeFileSync(`out/dry/${id}.json`, JSON.stringify(tl));
   console.log(`${id} (dry): about ${Math.round(duration)}s, ${moves.length} moves, ${beats.length} lines`);

@@ -44,6 +44,7 @@
       "eleven": {"id": "pNInz6obpgDQGcFmaJgB", "name": "Adam", "model": "eleven_v4", "seed": 7, "tempo": 1.3}
     }
   },
+  "comment": { "word": "GRANDMA", "gift": "the whole game" },
   "beats": [
     {
       "say": "This hustler just challenged the wrong grandma.",
@@ -567,36 +568,6 @@
         }
       ],
       "pause": 0.25
-    },
-    {
-      "say": "Who should grandma hustle next?",
-      "hot": {
-        "next": "gold"
-      },
-      "pause": 0.5,
-      "shots": [
-        {
-          "type": "face",
-          "who": "gloria",
-          "side": 1
-        }
-      ],
-      "poses": [
-        {
-          "who": "gloria",
-          "pose": "cane"
-        }
-      ],
-      "fx": [
-        {
-          "type": "cta"
-        }
-      ]
-    },
-    {
-      "say": "Turn your blunders into Elo. Free, at Blunder Rep dot com.",
-      "card": true,
-      "pause": 0.3
     }
   ]
 }

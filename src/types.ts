@@ -15,7 +15,11 @@ export type Move = {
 export type GagCue = { icon: string; on: string; t: number; beat: number };
 export type Arrow = { from: string; to: string; tone: Tone; t0: number; t1: number; beat: number };
 export type Word = { text: string; key: string; t0: number; t1: number };
-export type Beat = { i: number; t0: number; t1: number; audio: string; words: Word[]; mood: Mood; hot: Record<string, Hot>; stamp?: string; stampTone?: "good" | "bad"; card?: boolean };
+/** `ask`: the comment sticker pops as this line starts */
+export type Beat = { i: number; t0: number; t1: number; audio: string; words: Word[]; mood: Mood; hot: Record<string, Hot>; stamp?: string; stampTone?: "good" | "bad"; ask?: boolean };
+/** the comment sticker at the end (src/Ask.tsx, scripts/comment.mjs): from `t` to the last frame it asks for `word`, and the
+ *  owner's auto-DM sends `gift` (the moves, or the free scan). `style` picks its wording, `place` low or high on screen. */
+export type Ask = { t: number; word: string; gift: string; send: "line" | "scan"; style: "a" | "b" | "c"; place: "low" | "high" };
 export type Shot = { beat: number; t: number; involved: string[]; focus?: string; az?: number; el?: number; d?: number; ease?: number; push?: number; wide?: boolean; y?: number };
 /** how the video is told: "coach" (Coach Rep explains it in his speech bubble) or "duel" (you against him: word tiles, a wide shot of the desk to open and close) */
 export type Format = "coach" | "duel";
@@ -38,4 +42,6 @@ export type Timeline = {
   /** "your turn" pauses: a timer counts down while the viewer looks for the move */
   countdowns?: { t0: number; t1: number }[];
   gags?: GagCue[];
+  /** the comment sticker at the end (every video has one) */
+  ask?: Ask;
 };

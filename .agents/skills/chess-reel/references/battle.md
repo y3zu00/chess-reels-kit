@@ -4,7 +4,7 @@ The third format: an anime-style fight told as a chess game. Two characters face
 a rainy park at night; every move is an attack (the piece lifts, flies, slams down with a shockwave); one of them has a
 "power" moment, opens a domain (the board grows colossal in a green void), and finishes with the mate. Narration and the
 fighters' own lines carry it, with word-by-word captions, name banners, technique cards, move badges, a rating counter
-and an end card. **About 30 seconds, never more than 40** (see [Pace and JJK](#pace-and-jjk)): the first episode ran
+and a comment sticker at the end. **About 30 seconds, never more than 40** (see [Pace and JJK](#pace-and-jjk)): the first episode ran
 58, and the owner saw the watch rate fall off on long reels.
 
 `battles/wrong-grandma.json` is a complete, checked example: copy its shape.
@@ -18,15 +18,15 @@ and an end card. **About 30 seconds, never more than 40** (see [Pace and JJK](#p
    → the opening as trades of blows → the villain gloats at the trap move → the blunder (badge `??`) → the hero's
    quiet line ("Oh, sweetie.") with `power` + `hush` → `domain` → the rating counter → the mating move (badge `!!`,
    `drop` shot) → "Checkmate." with a `stamp` → the proof (`top` shot with `mark`, `pin` shot with `beam`) → `undomain`
-   back in the park, the payoff line → the `cta` question → the card.
+   back in the park, the payoff line, which the video ends on, with the comment sticker ([The end](#the-end)).
 3. **Write the post captions**: `battles/<id>.captions.txt`, the same headings as [posting.md](posting.md) plus
    `SOUND (ADD IN THE APP)` (below).
 4. **Check for free.** `npm run battle:check -- <id>`: legal moves, known shot/pose/effect names, words to colour, and a
-   rough length. No voice, no internet.
+   length, close to the real one (the made-up word times are fitted to real takes). No voice, no internet.
 5. **Build and look.** `npm run battle:build -- <id>` makes the voices and the timeline, then
    `npm run battle:stills -- <id> 0.4 3 6 …` renders a contact sheet (`out/<id>-stills.png`; about 2 s a frame).
    Look at every shot at least once: hook, both banners, each move, the gloat, the power, the domain reveal, the drop,
-   the mate, the proof, the CTA, the card. [What goes wrong](#lessons) is below.
+   the mate, the proof, the last line with the sticker. [What goes wrong](#lessons) is below.
 6. **Sound.** `npm run battle:audio -- <id>` (5 seconds) writes the mixes. It prints the tempo it fitted.
 7. **Render.** `npm run battle:draft -- <id>` for a quick look at timing; `npm run battle -- <id>` for the real one
    (16 samples a frame; about 3 minutes for 52 seconds on an Intel Arc A580). Results go to `videos/`, with the captions.
@@ -38,13 +38,13 @@ and an end card. **About 30 seconds, never more than 40** (see [Pace and JJK](#p
 The owner's notes after episode 6 ("The Wrong Grandma", 58 s): **shorter videos, faster pace, and more Jujutsu Kaisen
 references worked right into the story**. For every new battle reel:
 
-- **About 30 seconds, 40 at most**, card included. Watch rate drops with every extra second, so when in doubt cut.
+- **About 30 seconds, 40 at most**, the sticker's hold included. Watch rate drops with every extra second, so when in doubt cut.
   Fewer lines, not faster talking alone: cut the lines that only describe ("The wall nobody
   breaks"), say several moves in one line ("Knight c3. He takes. She takes back."), keep every line under about 8
   words, and use `pause` only before the domain and after the mate.
 - **Fast voices.** With ElevenLabs, narrator `tempo` 1.3 or a little more (Adam), fighters 1.15 to 1.2. Check the
   length with `npm run battle:build` before rendering anything.
-- **The hook in the first second**, the bet by second 3, the trap by about second 10, the domain by about 17, the card by about 27.
+- **The hook in the first second**, the bet by second 3, the trap by about second 10, the domain by about 17, the last line by about 27.
 - **JJK references in the words, the technique cards and the stamps**, each one tied to what happens on the board, so
   the anime fans get it and the chess still reads right:
   - the trap move, or a piece nobody can touch: "Infinity", or "Nah, I'd win" from the one about to lose;
@@ -75,7 +75,8 @@ references worked right into the story**. For every new battle reel:
   "narrator": { "voice": { "local": "am_michael", "speed": 1.12,
                 "eleven": { "id": "pNInz6obpgDQGcFmaJgB", "name": "Adam", "model": "eleven_v4", "seed": 7, "tempo": 1.3 } } },
   "beats": [ { "say": "…", "by": "vince", "show": "…", "hot": { "word": "good|bad|gold" }, "pause": 0.3,
-               "shots": [ … ], "poses": [ … ], "fx": [ … ], "moves": [ … ], "card": true } ]
+               "shots": [ … ], "poses": [ … ], "fx": [ … ], "moves": [ … ] } ],
+  "comment": { "word": "GRANDMA", "gift": "the whole game" }   // the ending: script.md, "The ending"
 }
 ```
 
@@ -97,7 +98,8 @@ references worked right into the story**. For every new battle reel:
   while its piece flies, and the mated one slumps after the mate.
 - `fx`: `banner` (`who`), `technique` (`who`, `title`, `name`), `impact` (`square`, `big`), `mark` (`squares`, red),
   `power` (`who`: glowing eyes, glasses glint, aura), `hush`, `domain`, `undomain`, `counter` (`label`, `from`,
-  `to`, `tag`), `stamp` (`text`), `beam` (`from`, `to`), `cta`, `gag` (`icon`, and `square` for one on a piece or
+  `to`, `tag`), `stamp` (`text`), `beam` (`from`, `to`), `cta` (the comment sticker pops here instead of on the last
+  line; once at most, and usually left out), `gag` (`icon`, and `square` for one on a piece or
   `who` for one beside a fighter's head; with neither it goes on the square the beat's last move lands on, as it
   lands: see style.md, "Gags"). A beat's effects with `at` words are listed in the order the words are said.
 
@@ -123,7 +125,7 @@ the voices are AI: the captions file ends with the label reminder.
 - effects on every event (lift, slam, shatter, badges, banners, power, glint, domain, counter, beam, the mate);
 - an original phonk-style beat (808, cowbell riff, claps, hats) fitted to the story: the tempo is chosen so the domain
   drop and the mate both land on a downbeat; it cuts dead on the `power` line, drops on `domain`, breaks and rises
-  into the mate, and ends with a hit on the card;
+  into the mate, and ends with a hit on the last word (a swoosh brings the comment sticker in);
 - the voices levelled line by line, with the music ducking under them.
 
 Every render gives **two videos**: `<NN> <Title>.mp4` (with the beat) and `<NN> <Title> (for in-app sound).mp4`
@@ -137,7 +139,7 @@ mute label music; that risk is the owner's call.
 git) and set `"sound": { "file": "own-music/<file>", "start": <second of the track at the reel's first frame>,
 "gain": 0.7 }`. `gain` is the level next to the beat (1 = as loud; 0.7 sits under the voices). Instead of `start`,
 `"drop": <second>` puts that second of the track on the domain's drop. The track dips through the hush before the
-domain, ducks under the voices and plays on under the card, fading out with the video. The agent never downloads a
+domain, ducks under the voices and plays on under the sticker, fading out with the video. The agent never downloads a
 song for this; the owner adds the file and decides about the rights and the muting risk. The in-app cut is made either
 way.
 
@@ -152,12 +154,18 @@ lay it under the finished picture, so nothing renders again:
 `ffmpeg -i "videos/<NN> <Title>.mp4" -i public/<id>/mix.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 256k -ar 48000 -shortest -movflags +faststart "videos/<NN> <Title> (with Delirious).mp4"`.
 Then take `file` back out of the script, so the repository's copy still builds without the song.
 
-## The end card
+## The end
 
-A battle reel ends on the same hero card as the other formats (`EndCard` in `src/Overlay.tsx`, in Nunito): the logo
-and the name, Rep, "Turn your blunders into Elo" with the `??` and the `!!`, the `cta` button, the url and the
-tagline, all from `brand.json`. The button comes up on "at" in the closing line, so the last beat says
-"Turn your blunders into Elo. Free, at Blunder Rep dot com." like the openings do.
+A battle reel ends the way the other formats do ([script.md, "The ending"](script.md#the-ending)): on its payoff line,
+never the site, with the comment sticker (`src/Ask.tsx`, in Nunito) asking for the script's `comment.word`. There's no
+end card and no "comment a name" question: on the owner's numbers half of the viewers were still there when the card
+came up, and three in four of them left during it.
+
+- The sticker pops as the last line starts and holds 2.2 s at least; the end holds up to 1 s after the last word.
+- It never pops under the white flash of `undomain`: then it waits for the flash to peak.
+- It goes low (over the park) or high (in the sky); the build takes the first that covers no fighter's face from the
+  moment it pops to the end, and stops if neither is clear.
+- A hall promo keeps its own ending (the app's clip and the logo): that's its point, so it has no sticker.
 
 ## Promos in the hall
 
@@ -218,7 +226,10 @@ of the app. `battles/gm-scoresheet-promo.json` (episode 7, "Why GMs Write Every 
   (`clash`), and in the park the `hero` shot stands beside the fighter, since their own pieces are right in front.
 - In the domain the pieces are giants and the loser stands among his own back rank: any camera behind him is inside a
   piece. The `drop` shot sits on the line from him through the mating square, low on the board.
-- The first caption phrase is allowed to be longer (28 characters) so the very first frame carries the hook.
+- The hook is one caption of up to 50 characters, on screen whole from the very first frame, so the thumbnail and the
+  first second carry the whole stake.
+- The sticker popped mid-screen over Gloria's face in the `versus` shot, and under the white flash: it now picks low or
+  high by the fighters' faces, and waits for the flash.
 - Check the mix by ear if you can. If you can't, `python -I scripts/battle-hear.py public/<id>/mix.wav
   src/data/battles/<id>.json` must hear every line over the music.
 - In the hall the camera is inches from people: anything on the player's side of a move is inside an arm. The `hand`

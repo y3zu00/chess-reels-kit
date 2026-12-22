@@ -8,8 +8,9 @@
   "tempo": 1.15,
   "side": "b",
   "line": "e4 e5 Nf3 Nc6 Bb5 Nf6 O-O Ng4 h3 h5 hxg4 hxg4 Nxe5 Qh4 Nf3 Qh1#",
+  "comment": { "word": "EIGHT", "gift": "the trap, move by move" },
   "beats": [
-    { "say": "Give him a free knight on move four, and you can mate him on move eight.", "show": "Give him a free knight on move 4, and you can mate him on move 8.",
+    { "say": "Give him a free knight. Mate him on move eight.", "show": "Give him a free knight. Mate him on move 8.", "solo": true,
       "hot": { "free": "gold", "mate": "good", "8": "gold" }, "pause": 0.2 },
     { "say": "You're Black. He opens with e4, you answer e5.",
       "moves": [{ "san": "e4", "at": "e4" }, { "san": "e5", "at": "e5" }] },
@@ -37,7 +38,6 @@
     { "say": "Your rook guards the queen. His own pieces block the rest.", "hot": { "rook": "good" },
       "arrows": [{ "from": "h8", "to": "h1", "at": "rook" }], "marks": [{ "squares": ["h1", "h2"], "at": "guards" }],
       "topple": true, "pause": 1.25 },
-    { "say": "He took the knight. You took the king.", "hot": { "king": "good" }, "pause": 0.4 },
-    { "say": "Turn your blunders into Elo. Free, at Blunder Rep dot com.", "card": true, "pause": 0.3 }
+    { "say": "He took the knight. You took the king.", "hot": { "king": "good" } }
   ]
 }

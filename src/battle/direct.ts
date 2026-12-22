@@ -93,7 +93,6 @@ export class Director {
   readonly impacts: { t: number; at: V3 | string; amp: number; color: string; big: boolean }[] = [];
   readonly mate?: Ply;
   readonly power?: Fx;
-  readonly card?: number;
   readonly hall: boolean;
   /** the hall's actions: every clock tap and written move, the resignation, the phone */
   readonly writes: Write[] = [];
@@ -127,7 +126,6 @@ export class Director {
     this.impacts.sort((a, b) => a.t - b.t);
     this.mate = tl.plies.find((p) => p.mate);
     this.power = tl.fx.find((f) => f.type === "power");
-    this.card = tl.beats.find((b) => b.card)?.t0;
   }
 
   fighterOf(side: "w" | "b") { return this.fighters.find((f) => f.side === side)!; }
@@ -466,8 +464,7 @@ export class Director {
   nextCut(s: Shot) { return this.shots.find((q) => q.t > s.t + 1e-6)?.t ?? this.tl.duration; }
 
   camera(t: number): Cam {
-    let s = this.shot(t);
-    if (s.type === "card") s = this.shots[this.shots.indexOf(s) - 1] ?? s;
+    const s = this.shot(t);
     const u = Math.max(0, t - s.t), D = Math.max(0.5, this.nextCut(s) - s.t), k = smooth(u / D);
     let c = this.frame(s, t, u, k);
     // a small punch-in on every cut, and the shake from every hit (the hall is calm: a smaller punch, no shake)

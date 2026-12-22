@@ -1,10 +1,10 @@
-import type { Color, Hot, Sq, Word } from "../types";
+import type { Ask, Color, Hot, Sq, Word } from "../types";
 
 export type Side = Color;
 export type PoseName = "idle" | "cane" | "cross" | "point" | "cast" | "summon" | "laugh" | "shock" | "defeat"
   // seated, at a tournament table (the "hall" set)
   | "sit" | "write" | "think" | "review" | "phone" | "slump";
-export type ShotType = "face" | "hero" | "over" | "board" | "clash" | "piece" | "reveal" | "drop" | "top" | "pin" | "versus" | "card"
+export type ShotType = "face" | "hero" | "over" | "board" | "clash" | "piece" | "reveal" | "drop" | "top" | "pin" | "versus"
   // the hall set
   | "hand" | "clock" | "sheet" | "review" | "flashback" | "medium" | "table" | "phone";
 /** where the story happens: a giant chess set in a rainy park (the anime fights), or a tournament hall (seated, a real board) */
@@ -19,7 +19,7 @@ export type Ply = {
   /** a move in the flashback (another game, on its own pieces) */
   flash?: boolean;
 };
-export type Line = { i: number; by: string; t0: number; t1: number; audio: string; words: Word[]; hot: Record<string, Hot>; card?: boolean };
+export type Line = { i: number; by: string; t0: number; t1: number; audio: string; words: Word[]; hot: Record<string, Hot> };
 export type Shot = { type: ShotType; beat: number; t: number; who?: string; side?: number; close?: boolean; low?: boolean; focus?: string[]; from?: Side; square?: string };
 export type PoseKey = { who: string; pose: PoseName; t: number };
 export type Fx = { type: string; beat: number; t: number; who?: string; title?: string; name?: string; text?: string; square?: string; squares?: string[];
@@ -67,4 +67,6 @@ export type BattleTimeline = {
   /** when the board shows the flashback's pieces instead of the game's */
   flashback?: [number, number];
   clip?: Clip;
+  /** the comment sticker at the end (src/Ask.tsx); a hall promo has none */
+  ask?: Ask;
 };

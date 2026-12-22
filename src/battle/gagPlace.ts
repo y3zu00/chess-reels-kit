@@ -2,6 +2,7 @@
 // scripts/gag-check.mjs runs it at build time to make sure each gag is seen on its subject for its whole life.
 import * as THREE from "three";
 import { clamp } from "../anim";
+import { ASK_BOX, askTop, type AskPlace } from "../askBox";
 import { gagMiss, gagPush, gagSpot, gagWant, type Safe } from "../gagSpot";
 import { cameraAt, TALL, type Director } from "./direct";
 import type { Fx, Shot } from "./types";
@@ -61,6 +62,27 @@ export function gagShotMiss(d: Director, f: Fx): string | null {
   return `${s.type}${s.who ? ` (${s.who})` : ""}`;
 }
 
+/** Whether the comment sticker (src/Ask.tsx), at `place`, covers a fighter's face while it's up, from the frame it pops
+ *  to the last: the first face it covers, and when; null when it covers none. (Over a chest is fine: that's the low spot.) */
+export function battleAskCovers(d: Director, width: number, height: number, place: AskPlace) {
+  const ask = d.tl.ask;
+  if (!ask) return null;
+  const top = askTop("battle", place), box = { x0: ASK_BOX.left, x1: ASK_BOX.left + ASK_BOX.width, y0: top, y1: top + ASK_BOX.height };
+  for (let t = ask.t; t <= d.tl.duration + 1e-6; t += 1 / 15) {
+    const cam = cameraAt(d, t, width, height);
+    for (const f of d.fighters) {
+      const h = d.head(f.id, t), c = new THREE.Vector3(...h).project(cam);
+      if (c.z > 1) continue; // behind the camera
+      const r = 0.12 * d.size(f.id), rim = new THREE.Vector3(h[0], h[1] + r, h[2]).project(cam);
+      // the face, with the hair and the chin
+      const R = 1.25 * (Math.abs(rim.y - c.y) / 2) * height, x = ((c.x + 1) / 2) * width, y = ((1 - c.y) / 2) * height;
+      if (x < -R || x > width + R || y < -R || y > height + R) continue; // off the picture
+      if (Math.hypot(x - clamp(x, box.x0, box.x1), y - clamp(y, box.y0, box.y1)) < R) return { t, what: `${f.name}'s face` };
+    }
+  }
+  return null;
+}
+
 /** when each big graphic in the middle of the screen is up, as src/battle/Overlay.tsx shows it (a gag can't share the
  *  screen with one: the build stops it) */
 export const BIG: Record<string, (f: Fx, d: Director) => [number, number]> = {
@@ -68,5 +90,5 @@ export const BIG: Record<string, (f: Fx, d: Director) => [number, number]> = {
   technique: (f) => [f.t - 0.05, f.t + 2.6],
   stamp: (f) => [f.t - 0.05, f.t + 2.4],
   counter: (f, d) => [f.t - 0.1, d.tl.beats[f.beat].t1 + 0.5],
-  cta: (f, d) => [f.t - 0.1, d.card ?? d.tl.duration],
+  // (the comment sticker at the end: every gag is over before it pops, scripts/gags.mjs checkGags)
 };

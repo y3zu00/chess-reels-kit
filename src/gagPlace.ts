@@ -2,6 +2,7 @@
 // scripts/gag-check.mjs runs it at build time to make sure each gag is seen on its square for its whole life.
 import * as THREE from "three";
 import { Anim, FOV, SCREEN_LIFT, clamp, world } from "./anim";
+import { ASK_BOX, askTop, type AskPlace } from "./askBox";
 import { gagMiss, gagPush, gagSpot, gagWant, type Safe } from "./gagSpot";
 import type { GagCue } from "./types";
 
@@ -40,4 +41,30 @@ export function coachGagAt(anim: Anim, g: GagCue, t: number, width: number, heig
   if (!s0 || !s) return null;
   const at0 = gagWant(g.icon, s0.a, s0.k, safe), spot = gagSpot(g.icon, at0, gagWant(g.icon, s.a, s.k, safe, at0.flip), safe);
   return { ...spot, push: gagPush(g.icon, spot, safe), push0: gagMiss(g.icon, s0.a, at0, safe), ax: s.a.x, ay: s.a.y };
+}
+
+/** Whether the comment sticker (src/Ask.tsx) covers what the end is about, while it's up: the mated king (standing or
+ *  fallen) and the escape squares still marked. Wide shots of the desk are left out (the pieces are tiny there). The first
+ *  thing it covers, and when; null when it covers nothing. */
+export function coachAskCovers(anim: Anim, width: number, height: number, place: AskPlace = anim.tl.ask?.place ?? "low") {
+  const ask = anim.tl.ask;
+  if (!ask) return null;
+  const top = askTop(anim.tl.format, place), box = { x0: ASK_BOX.left - 10, x1: ASK_BOX.left + ASK_BOX.width + 10, y0: top - 10, y1: top + ASK_BOX.height + 10 };
+  const things: { sq: string; ys: number[]; t0: number; t1: number; what: string }[] = [];
+  if (anim.mate?.king) things.push({ sq: anim.mate.king, ys: [0.2, TALL.k], t0: ask.t, t1: anim.tl.duration, what: `the mated king on ${anim.mate.king}` });
+  for (const m of anim.tl.marks) if (m.t1 > ask.t) for (const s of m.squares) things.push({ sq: s, ys: [0.05], t0: Math.max(ask.t, m.t0), t1: m.t1, what: `the marked square ${s}` });
+  const wide = anim.wideShots();
+  for (let t = ask.t; t <= anim.tl.duration + 1e-6; t += 1 / 15) {
+    if (wide.some((w) => t >= w.t && t < w.end)) continue;
+    const cam = cameraAt(anim, t, width, height);
+    for (const k of things) {
+      if (t < k.t0 || t > k.t1) continue;
+      const [x, z] = world(k.sq);
+      for (const y of k.ys) {
+        const p = new THREE.Vector3(x, y, z).project(cam), px = ((p.x + 1) / 2) * width, py = ((1 - p.y) / 2) * height;
+        if (p.z <= 1 && px > box.x0 && px < box.x1 && py > box.y0 && py < box.y1) return { t, what: k.what };
+      }
+    }
+  }
+  return null;
 }

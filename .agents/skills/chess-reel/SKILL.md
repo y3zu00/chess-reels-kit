@@ -24,12 +24,15 @@ clock, a flashback, a phone that hands over to a clip of the app): "Promos in th
    `--fen "<FEN>"`). Read it: know which move is the
    mistake, which replies are forced (`legal=1`), and what happens on every other reply. If the game is famous, confirm
    the players and year from two sources before saying them.
-2. **Write the script.** Pick the format first: the coach (the default) or a duel ("you against him", word tiles, a wide
-   shot of the desk); [references/script.md](references/script.md) has both, the fields and the writing rules and
+2. **Write the script.** Pick the format first: the coach (the default) or a duel ("you against him", word tiles, the
+   opponent across the board); [references/script.md](references/script.md) has both, the fields and the writing rules and
    [references/style.md](references/style.md) (what makes these work). Say every line aloud in your head: one idea each.
+   The hook and the ending decide the numbers: a short hook with a stake ("The hook" in script.md), and the video ends on
+   its payoff with a comment sticker, its own keyword and promise in `comment` ("The ending"). Never the site's name.
    Two to four **gags** (a stink, a sizzle, a skull… with their own sounds) on the real moments, each a pun on the
    line: style.md, "Gags".
-3. **Write the post captions.** [references/posting.md](references/posting.md).
+3. **Write the post captions.** [references/posting.md](references/posting.md). The TikTok and Instagram captions ask
+   for the keyword with the sticker's promise; the build writes the DM message in.
 4. **Check for free.** `npm run check -- <id>` must print `READY`: no key, no internet, no credits. It catches illegal
    moves, words that don't match, wrong escape squares and wrong moves in the captions. `npm run preview -- <id> 0.5 4 12`
    shows the look at those seconds without a voice (words timed by their length, no sound). Only then make the voice.
@@ -38,7 +41,8 @@ clock, a flashback, a phone that hands over to a clip of the app): "Promos in th
    [references/checks.md](references/checks.md). Voice notes: [references/voice.md](references/voice.md).
 6. **Render.** `npm run video -- <id>` (10 to 20 minutes). It stops if a check fails. The result is in `videos/`.
 7. **Hand over.** Show the video, give ready-to-paste captions, say what was checked and what wasn't (you can't hear
-   music: ask the owner to listen once). Don't post it.
+   music: ask the owner to listen once), and remind the owner to set up the auto-DM for the keyword before posting
+   (the captions file's `COMMENT TO DM` section). Don't post it.
 
 ## Running it from Codex, or with little usage left
 

@@ -1,10 +1,10 @@
 // Everything readable in a battle reel, drawn crisp over the 3D: the captions (big, word by word), the fighters' name
-// cards, technique cards, move badges pinned to the piece that earned them, the rating counter, speed lines, the end card.
+// cards, technique cards, move badges pinned to the piece that earned them, the rating counter, speed lines, and the
+// comment sticker that ends it (src/Ask.tsx).
 import React from "react";
 import { AbsoluteFill, Easing, interpolate } from "remotion";
 import * as THREE from "three";
-import type { Anim } from "../anim";
-import { EndCard as HeroCard } from "../Overlay";
+import { Ask, askTop } from "../Ask";
 import { Gag } from "../Gag";
 import { GAG_LIFE } from "../gagSpot";
 import { battleGagAt } from "./gagPlace";
@@ -20,13 +20,16 @@ const rgba = (hex: string, a: number) => { const n = parseInt(hex.slice(1), 16);
 const darker = (hex: string, k: number) => { const c = new THREE.Color(hex).multiplyScalar(k); return `#${c.getHexString()}`; };
 const ink = (w: number, c = "#05060a") => ({ WebkitTextStroke: `${w}px ${c}`, paintOrder: "stroke fill" as const });
 
-type Phrase = { words: Line["words"]; t0: number; t1: number; line: Line };
-/** the narration, a few words at a time: cut at punctuation, and in two when it's still long */
-export function cut(lines: Line[], card?: number): Phrase[] {
+type Phrase = { words: Line["words"]; t0: number; t1: number; line: Line; hook?: boolean };
+/** the hook is on screen whole from the first frame (up to three lines, in smaller type); scripts/hooks.mjs keeps it to this */
+export const HOOK_MAX = 50;
+/** the narration, a few words at a time: cut at punctuation, and in two when it's still long. The park's hook stays
+ *  whole, so the very first frame already says the whole stake (a hall promo's longer opening is cut like the rest). */
+export function cut(lines: Line[], hall = false): Phrase[] {
   const out: Phrase[] = [], MAX = 20;
   for (const line of lines) {
-    if (line.card) continue;
-    // the hook gets longer phrases, so the very first frame already says what this is
+    if (!out.length && !hall && line.words.map((w) => w.text).join(" ").length <= HOOK_MAX) { out.push({ words: line.words, t0: 0, t1: 0, line, hook: true }); continue; }
+    // a long first line gets longer phrases, so the very first frame already says what this is
     const M = out.length ? MAX : 28;
     const parts: Line["words"][] = [[]];
     for (const w of line.words) { parts.at(-1)!.push(w); if (/[.,!?…]$/.test(w.text)) parts.push([]); }
@@ -46,28 +49,27 @@ export function cut(lines: Line[], card?: number): Phrase[] {
     for (const ws of segs) out.push({ words: ws, t0: ws[0].t0 - 0.06, t1: 0, line });
   }
   if (out[0]) out[0].t0 = 0;
-  out.forEach((p, i) => { p.t1 = Math.min(out[i + 1]?.t0 ?? Infinity, p.words.at(-1)!.t1 + 0.9, (card ?? Infinity) - 0.1); });
+  // each phrase stays up until the next one, but not long after its last word (the hook stays until the next line)
+  out.forEach((p, i) => { p.t1 = Math.min(out[i + 1]?.t0 ?? Infinity, p.hook ? Infinity : p.words.at(-1)!.t1 + 0.9); });
   return out;
 }
 
 export const BattleOverlay: React.FC<{ d: Director; t: number; fps: number; font: string; brandFont: string; width: number; height: number }> = ({ d, t, fps, font, brandFont, width, height }) => {
-  const phrases = React.useMemo(() => cut(d.tl.beats, d.card), [d]);
+  const phrases = React.useMemo(() => cut(d.tl.beats, d.hall), [d]);
   const p = phrases.find((q) => t >= q.t0 && t < q.t1);
-  const cardOn = d.card !== undefined && t >= d.card - 0.25;
   return (
     <AbsoluteFill style={{ fontFamily: font }}>
       <ClipLayer d={d} t={t} fps={fps} width={width} height={height} />
       <SpeedLines d={d} t={t} />
-      {!cardOn && !d.hall ? <Header d={d} t={t} /> : null}
+      {!d.hall ? <Header d={d} t={t} /> : null}
       {d.tl.fx.filter((f) => f.type === "banner").map((f, i) => <Banner key={i} d={d} t={t - f.t} who={f.who!} />)}
       {d.tl.fx.filter((f) => f.type === "technique").map((f, i) => <Technique key={i} d={d} t={t - f.t} who={f.who!} title={f.title ?? ""} name={f.name ?? ""} />)}
       {d.tl.fx.filter((f) => f.type === "counter").map((f, i) => <Counter key={i} d={d} t={t - f.t} end={d.tl.beats[f.beat].t1 + 0.5 - f.t} f={f} />)}
       <Badges d={d} t={t} width={width} height={height} />
-      {!cardOn ? <Gags d={d} t={t} width={width} height={height} /> : null}
+      <Gags d={d} t={t} width={width} height={height} />
       {d.tl.fx.filter((f) => f.type === "stamp").map((f, i) => <Stamp key={i} t={t - f.t} text={f.text ?? ""} />)}
       {p ? <Caption d={d} p={p} t={t} /> : null}
-      {d.tl.fx.filter((f) => f.type === "cta").map((f, i) => <Cta key={i} t={t - f.t} end={(d.card ?? d.tl.duration) - f.t} />)}
-      <EndCard d={d} t={t} font={brandFont} />
+      {d.tl.ask ? <Ask ask={d.tl.ask} t={t} font={brandFont} top={askTop("battle", d.tl.ask.place)} /> : null}
     </AbsoluteFill>
   );
 };
@@ -92,7 +94,7 @@ const Caption: React.FC<{ d: Director; p: Phrase; t: number }> = ({ d, p, t }) =
   const by = p.line.by !== "narrator" ? d.fighter(p.line.by) : null;
   const text = p.words.map((w) => w.text).join(" ").toUpperCase();
   const clip = d.tl.clip, up = !!clip && p.t0 >= clip.fill - 0.3;
-  const size = up ? (text.length > 18 ? 58 : 66) : text.length > 26 ? 74 : 86;
+  const size = up ? (text.length > 18 ? 58 : 66) : p.hook && text.length > 34 ? 66 : text.length > 26 ? 74 : 86;
   return (
     // over the spliced video the line goes up top, on a dark pill of its own, so the video's own words never run into it
     <div style={{ position: "absolute", top: up ? 140 : 1150, left: up ? 0 : 70, right: up ? 0 : 70, display: "flex", justifyContent: "center" }}>
@@ -240,22 +242,3 @@ const SpeedLines: React.FC<{ d: Director; t: number }> = ({ d, t }) => {
   }
   return <svg width={1080} height={1920} style={{ position: "absolute", inset: 0, opacity: a * 0.75, mixBlendMode: "screen" }}>{lines}</svg>;
 };
-
-/** the comment ask */
-const Cta: React.FC<{ t: number; end: number }> = ({ t, end }) => {
-  if (t < -0.1 || t > end) return null;
-  const s = interpolate(t, [0, 0.12, 0.22], [0.5, 1.1, 1], CL), a = ramp(t, 0, 0.1) * (1 - ramp(t, end - 0.2, end));
-  const bob = Math.sin(t * 7) * 8;
-  return (
-    <div style={{ position: "absolute", top: 1010, left: 0, right: 0, display: "flex", justifyContent: "center", opacity: a, transform: `translateY(${bob}px) scale(${s})` }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 16, background: "#fff", color: "#07080c", fontWeight: 900, fontSize: 46, padding: "14px 30px 16px", borderRadius: 999, boxShadow: "0 10px 0 rgba(0,0,0,.35), 0 0 40px rgba(255,255,255,.35)" }}>
-        <svg width="50" height="50" viewBox="0 0 24 24"><path d="M4 4h16v12H8l-4 4z" fill="#07080c" /><circle cx="9" cy="10" r="1.4" fill="#fff" /><circle cx="12.5" cy="10" r="1.4" fill="#fff" /><circle cx="16" cy="10" r="1.4" fill="#fff" /></svg>
-        COMMENT A NAME
-      </div>
-    </div>
-  );
-};
-
-/** the brand's last card: the same hero card as every other format (EndCard in src/Overlay.tsx), which only reads the
- *  timeline's beats (the card beat and its words) */
-const EndCard: React.FC<{ d: Director; t: number; font: string }> = ({ d, t, font }) => <HeroCard anim={{ tl: d.tl } as unknown as Anim} t={t} font={font} />;

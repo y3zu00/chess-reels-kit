@@ -11,7 +11,7 @@ import type { BattleTimeline } from "./types";
 
 const inter = loadFont("normal", { weights: ["600", "700", "800", "900"], subsets: ["latin"] });
 const interItalic = loadFont("italic", { weights: ["900"], subsets: ["latin"] });
-const nunito = loadNunito("normal", { weights: ["700", "800", "900"], subsets: ["latin"] }); // the brand's font, for the end card
+const nunito = loadNunito("normal", { weights: ["700", "800", "900"], subsets: ["latin"] }); // the brand's font, for the comment sticker at the end
 const caveat = loadCaveat("normal", { weights: ["600", "700"], subsets: ["latin"] }); // a hand, for the scoresheets
 
 export type BattleProps = { tl: BattleTimeline; samples: number; audio?: boolean };

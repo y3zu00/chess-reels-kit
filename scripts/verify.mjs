@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { visibility } from "./visibility.mjs";
+import { syncCaptions } from "./comment.mjs";
 
 const dry = process.argv.includes("--dry"), [id, video] = process.argv.slice(2).filter((a) => a !== "--dry");
 if (!/^[a-z0-9-]+$/.test(id ?? "")) throw new Error("the id is lowercase letters, numbers and dashes, like queen-blunder");
@@ -14,7 +15,7 @@ const dir = mkdtempSync(join(tmpdir(), "chess-"));
 buildSync({ entryPoints: ["src/anim.ts"], bundle: true, format: "esm", outfile: `${dir}/anim.mjs`, logLevel: "error" });
 const { Anim } = await import(pathToFileURL(`${dir}/anim.mjs`));
 buildSync({ entryPoints: ["src/phrases.ts"], bundle: true, format: "esm", outfile: `${dir}/phrases.mjs`, logLevel: "error" });
-const { phrases, maxLine } = await import(pathToFileURL(`${dir}/phrases.mjs`)); // the captions exactly as the video cuts them
+const { phrases, maxLine, hookMax } = await import(pathToFileURL(`${dir}/phrases.mjs`)); // the captions exactly as the video cuts them
 const tl = JSON.parse(readFileSync(dry ? `out/dry/${id}.json` : `src/data/${id}.json`, "utf8"));
 const script = JSON.parse(readFileSync(`openings/${id}.json`, "utf8")), brand = JSON.parse(readFileSync("brand.json", "utf8"));
 const anim = new Anim(tl);
@@ -61,7 +62,8 @@ for (const a of tl.arrows) {
 // the captions: every stamp shows as its own big tile, and every line fits
 const captionLines = phrases(tl);
 for (const b of tl.beats) if (b.stamp) ok(captionLines.some((p) => p.stamp && p.beat.i === b.i), `beat ${b.i}: the stamp "${b.stamp}" never shows (it has to be a whole phrase, cut at . , ! or ?)`);
-for (const p of captionLines) { const s = p.words.map((w) => w.text).join(" "); ok(s.length <= maxLine(tl), `the caption "${s}" is too long for one line`); }
+for (const p of captionLines) { const s = p.words.map((w) => w.text).join(" "); ok(s.length <= (p.hook ? hookMax(tl) : maxLine(tl)), `the caption "${s}" is too long for ${p.hook ? "the hook" : "one line"}`); }
+ok(captionLines[0]?.hook === true, "the hook isn't on screen whole from the first frame (scripts/hooks.mjs keeps it short enough)");
 // marks from the mating beat on are the king's escape squares
 const mateMarks = anim.mate ? tl.marks.filter((m) => m.beat >= anim.mate.beat) : [];
 if (anim.mate) for (const m of mateMarks) for (const s of m.squares) {
@@ -94,6 +96,8 @@ tl.beats.forEach((b, i) => {
 const capFile = `openings/${id}.captions.txt`;
 ok(existsSync(capFile), `there's no ${capFile}`);
 if (existsSync(capFile)) {
+  // the DM section comes from the script (written in if it's missing), and the captions ask for the keyword
+  for (const problem of syncCaptions(capFile, script, tl.ask)) ok(false, problem);
   const text = readFileSync(capFile, "utf8").replace(/\r\n/g, "\n"); // a Windows checkout has CRLF line ends
   const SAN = "(?:O-O(?:-O)?|[KQRBN]?[a-h]?[1-8]?x?[a-h][1-8](?:=[QRBN])?)";
   let played = [], count = 0, full = false;

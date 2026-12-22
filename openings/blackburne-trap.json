@@ -8,6 +8,7 @@
   "line": "e4 e5 Nf3 Nc6 Bc4 Nd4 Nxe5 Qg5 Nxf7 Qxg2 Rf1 Qxe4+ Be2 Nf3#",
   "hookPly": 13,
   "music": "turca",
+  "comment": { "word": "KNIGHT", "gift": "the whole trap" },
   "beats": [
     { "say": "This knight move is checkmate on move seven.", "show": "This knight move is checkmate on move 7.", "mood": "great", "hot": { "checkmate": "good", "7": "gold" },
       "arrows": [{ "from": "d4", "to": "f3", "at": "This" }], "pause": 0.15 },
@@ -36,8 +37,6 @@
     { "say": "Knight f3. Checkmate!", "mood": "great", "stamp": "Checkmate!",
       "moves": [{ "san": "Nf3#", "at": "Knight" }], "pause": 0.6 },
     { "say": "His bishop is pinned, so nothing can take your knight.", "mood": "good", "hot": { "pinned": "good", "nothing": "bad" },
-      "arrows": [{ "from": "e4", "to": "e1", "at": "pinned" }], "topple": true, "pause": 0.9 },
-    { "say": "Turn your blunders into Elo. Free, at Blunder Rep dot com.", "card": true, "pause": 0.3,
-      "cam": { "focus": "center", "az": 0, "ease": 1.4 } }
+      "arrows": [{ "from": "e4", "to": "e1", "at": "pinned" }], "topple": true }
   ]
 }

@@ -1,7 +1,7 @@
 // The background music, played by us to fit one video: node scripts/music.mjs <id>
 // Grieg's "In the Hall of the Mountain King" (1875, public domain), notes from the public-domain Mutopia edition (no. 1888,
 // University Society 1918), played with MuseScore's MIT soundfont. It speeds up as in the score and lands its big chord
-// exactly on the word "checkmate", then plays quietly under the last lines and ends on the logo. Needs fluidsynth. Your own track works too: put it at
+// exactly on the word "checkmate", then plays quietly under the last lines and ends under the comment sticker. Needs fluidsynth. Your own track works too: put it at
 // public/music/<id>.wav and run the video with --keep-music.
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -73,7 +73,7 @@ const hit = (t, v, long = 0.32) => {
 };
 PH.forEach(([k, l], i) => phrase(k, l, i * 16, time));
 hit(T, 116, 0.42); note(9, 49, T, 2, 92);
-// after the mate: the tune tiptoes back, then closes on the logo
+// after the mate: the tune tiptoes back, then closes under the comment sticker
 const C0 = T + 1.35, bars = 16, close = 8, span = END - C0, rate = span / (bars + close);
 const clock2 = (x) => C0 + x * rate;
 if (60 / rate < 100 || 60 / rate > 210) throw new Error(`the ending would be at ${(60 / rate).toFixed(0)} bpm`);

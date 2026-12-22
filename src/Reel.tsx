@@ -4,7 +4,8 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "re
 import { AbsoluteFill, Sequence, cancelRender, continueRender, delayRender, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { Anim, ramp } from "./anim";
 import { BRAND, ChessScene } from "./ChessScene";
-import { Badges, Captions, EndCard, Gags } from "./Overlay";
+import { Ask, askTop } from "./Ask";
+import { Badges, Captions, Gags } from "./Overlay";
 import { Rays } from "./Rays";
 import { phrases } from "./phrases";
 import type { Timeline } from "./types";
@@ -47,7 +48,7 @@ export const Reel: React.FC<ReelProps> = ({ tl, samples, silent }) => {
       <Gags anim={anim} t={t} width={width} height={height} />
       <Captions anim={anim} t={t} font={inter.fontFamily} />
       <Badges anim={anim} t={t} width={width} height={height} font={inter.fontFamily} />
-      <EndCard anim={anim} t={t} font={inter.fontFamily} />
+      {tl.ask ? <Ask ask={tl.ask} t={t} font={inter.fontFamily} top={askTop(tl.format, tl.ask.place)} /> : null}
       {silent ? null : <Soundtrack anim={anim} fps={fps} />}
     </AbsoluteFill>
   );
@@ -71,9 +72,12 @@ const Soundtrack: React.FC<{ anim: Anim; fps: number }> = React.memo(({ anim, fp
   for (const p of phrases(anim.tl)) if (p.stamp) fx("whoosh", p.t0 - 0.12, 0.22);
   for (const c of tl.countdowns ?? []) for (let k = 0; k < Math.round(c.t1 - c.t0); k++) fx("tick", c.t0 + k + 0.02, 0.5);
   if (anim.mate) { fx("topple", anim.toppleAt + 0.6, 0.4); }
+  // the comment sticker pops in
+  if (tl.ask) { fx("whoosh", tl.ask.t - 0.1, 0.2); fx("tick", tl.ask.t + 0.1, 0.32); }
   // the gags' own sounds (made by scripts/gags.mjs, which scripts/render.mjs runs first)
   for (const g of tl.gags ?? []) cues.push({ src: `gags/${g.icon}.wav`, t: g.t, v: 0.8 });
-  // music: under the narration, a little up between lines, a held breath before the checkmate, then out
+  // music: under the narration, a little up between lines, a held breath before the checkmate, and out at the last
+  // frame (short: the video loops straight back into the hook)
   const last = tl.duration;
   const music = (f: number) => {
     const t = f / fps;
@@ -81,7 +85,7 @@ const Soundtrack: React.FC<{ anim: Anim; fps: number }> = React.memo(({ anim, fp
     for (const b of tl.beats) talk = Math.max(talk, ramp(t, b.t0 - 0.2, b.t0) * (1 - ramp(t, b.t1, b.t1 + 0.35)));
     let v = 0.25 - 0.115 * talk;
     if (anim.mate) v *= 1 - ramp(t, anim.mateFx - 0.5, anim.mateFx - 0.15) * (1 - ramp(t, anim.mateFx + 0.35, anim.mateFx + 1.1));
-    return v * ramp(t, 0, 0.15) * (1 - ramp(t, last - 1.1, last - 0.05));
+    return v * ramp(t, 0, 0.15) * (1 - ramp(t, last - 0.6, last - 0.03));
   };
   return <><Audio src={staticFile(`music/${tl.id}.wav`)} volume={music} />{cues.map((c, i) => <Sequence key={i} from={Math.max(0, Math.round(c.t * fps))} layout="none" name={c.src}><Audio src={staticFile(c.src)} volume={c.v} /></Sequence>)}</>;
 });

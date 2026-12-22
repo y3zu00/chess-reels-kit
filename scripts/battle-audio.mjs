@@ -1,7 +1,8 @@
 // The sound of a battle reel, made from its timeline. Nothing is downloaded, so there is nothing to license:
 //   - effects on every hit: pieces lifting and slamming, captures, badges, banners, the power, the domain, the mate …
 //   - an original phonk-style beat (808, cowbell riff, claps, hats) fitted to the story: a groove through the opening,
-//     a hush on the power, the drop on the domain, a break before the mate, the hit on it, an outro to the card
+//     a hush on the power, the drop on the domain, a break before the mate, the hit on it, an outro, and a last hit
+//     on the last word (the video then loops straight back into the hook)
 //   - the voices on top, with the music ducking under them
 // Writes, each at -14 LUFS with peaks under -1 dB (what TikTok, Reels and Shorts play at):
 //   public/<id>/mix.wav       voices + effects + music   (the normal video)
@@ -240,7 +241,6 @@ const land = (p) => p.t0 + 0.88 * (p.t1 - p.t0);
 const fxBus = bus(), fxSend = bus();
 const cue = (name, t, v, pan = 0, wet = 0) => { put(fxBus, sfx(name), t, v, pan); if (wet) put(fxSend, sfx(name), t, v * wet, pan); };
 const HALL = tl.set === "hall";
-const card = tl.beats.find((b) => b.card)?.t0;
 // ------------------------------------------------------------------ the hall (a tournament hall: "set": "hall")
 // No phonk here: wood on wood, the clock's click, a pen on paper, a quiet room; under it a tense pulse (a clock's tick,
 // a heartbeat, a low drone), a cold memory for the flashback, and a bright groove when the app takes the screen.
@@ -415,7 +415,7 @@ for (const p of tl.plies) {
   if (p.captured) cue("shatter", land(p) + 0.01, 0.55, 0, 0.2);
   if (p.badge) cue(p.badge.startsWith("!") ? "brilliant" : "blunder", land(p) + 0.05, 0.5, 0, 0.3);
 }
-tl.shots.forEach((s, i) => { if (i && s.type !== "card") cue("cut", s.t - 0.04, 0.16); });
+tl.shots.forEach((s, i) => { if (i) cue("cut", s.t - 0.04, 0.16); });
 for (const f of tl.fx) {
   if (f.type === "banner" || f.type === "technique") cue("swoosh", f.t - 0.05, f.type === "technique" ? 0.6 : 0.45);
   if (f.type === "impact") cue("impact", f.t, f.big ? 0.8 : 0.55, 0, 0.2);
@@ -427,7 +427,7 @@ for (const f of tl.fx) {
   if (f.type === "beam") cue("beam", f.t, 0.45);
   if (f.type === "mark") cue("tick", f.t, 0.3);
 }
-if (card !== undefined) cue("swoosh", card - 0.1, 0.5);
+if (tl.ask) cue("swoosh", tl.ask.t - 0.06, 0.45); // the comment sticker pops in
 }
 // the gags' own sounds, in either set (scripts/gags.mjs: made from code, in time with their stickers)
 for (const f of tl.fx) if (f.type === "gag") { put(fxBus, gagSound(f.icon), f.t, 1); put(fxSend, gagSound(f.icon), f.t, 0.15); }
@@ -437,7 +437,8 @@ function parkMusic() {
 const fxAt = (type) => tl.fx.find((f) => f.type === type)?.t;
 const mate = tl.plies.find((p) => p.mate);
 const D0 = tl.domain?.[0] ?? fxAt("domain"), D1 = tl.domain?.[1] ?? fxAt("undomain"), M = mate ? land(mate) : undefined, POWER = fxAt("power");
-const END = card ?? tl.duration - 2.5;
+// the beat ends with a hit as the last word ends; only the hit's tail and a pad ring on into the loop
+const END = Math.min(tl.beats.at(-1).t1 + 0.04, tl.duration - 0.2);
 // a whole number of bars between the drop and the mate, so both land on a downbeat (about 120 bpm)
 let BAR = 2.0;
 if (D0 !== undefined && M !== undefined && M > D0 + 3) BAR = (M - D0) / Math.max(1, Math.round((M - D0) / 2));
@@ -516,7 +517,7 @@ if (HUSH !== undefined) {
 }
 // the drop and the mate each start with a hit
 for (const t of [D0, M]) if (t !== undefined) { put(drums, crash(2.2), t, 0.35); put(low, bass(N.A1, BAR * 0.5, 3.5), t, 0.9); }
-// the button on the card
+// the last hit
 { put(drums, kick(1.5), END, 1); put(drums, crash(2.4), END, 0.4); put(low, bass(N.A1, 1.6, 2.6), END, 0.85); put(keys, cowbell(N.A4, 0.6), END, 0.45); put(send, cowbell(N.A4, 0.6), END, 0.5); put(free, pad(CHORDS[0], Math.max(1, tl.duration - END), 1200), END, 0.2); }
 
 // sidechain: the keys breathe with the kick
@@ -539,7 +540,7 @@ const { music, HUSH, D0 } = score;
 // battles/<id>.json "sound": { "file": "own-music/track.mp3", "start": 6.5 } puts a file the owner has the rights to
 // under the reel instead of the beat, from its second `start` at the reel's first frame. Or "drop": 61.4 instead of
 // "start": that second of the track lands on the domain's drop. "gain" sets its level (1 = as loud as the beat).
-// It dips through the hush before the domain and plays on under the card. Nobody downloads songs for this: the owner
+// It dips through the hush before the domain and plays on to the end. Nobody downloads songs for this: the owner
 // adds the file (own-music/ is ignored by git, so it never reaches the repository).
 const own = JSON.parse(readFileSync(`battles/${id}.json`, "utf8")).sound ?? {};
 if (own.file) {
@@ -548,10 +549,10 @@ if (own.file) {
   if (r.status || !r.stdout?.length) throw new Error(`ffmpeg couldn't read ${own.file}`);
   const f = new Float32Array(r.stdout.buffer.slice(r.stdout.byteOffset, r.stdout.byteOffset + r.stdout.length));
   const shift = Math.round((own.start !== undefined ? -own.start : (D0 ?? 0) - (own.drop ?? 0)) * SR), frames = f.length / 2;
-  const fadeIn = shift < 0 ? 0.3 : 0.03; // the song plays on under the card and fades out with the video
+  const fadeIn = shift < 0 ? 0.3 : 0.03; // the song plays on to the end and fades out quickly with the video
   for (let i = 0; i < LEN; i++) {
     const j = i - shift, t = i / SR;
-    const g = j < 0 || j >= frames ? 0 : ramp(t, 0, fadeIn) * (HUSH !== undefined && t >= HUSH && t < D0 ? 0.3 : 1) * (1 - ramp(t, tl.duration - 1.6, tl.duration));
+    const g = j < 0 || j >= frames ? 0 : ramp(t, 0, fadeIn) * (HUSH !== undefined && t >= HUSH && t < D0 ? 0.3 : 1) * (1 - ramp(t, tl.duration - 0.8, tl.duration));
     music.L[i] = g ? f[2 * j] * g : 0;
     music.R[i] = g ? f[2 * j + 1] * g : 0;
   }

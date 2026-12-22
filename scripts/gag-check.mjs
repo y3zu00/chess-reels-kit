@@ -24,8 +24,8 @@ let mod;
 async function load() {
   if (mod) return mod;
   const kit = process.cwd(), isFile = (f) => { try { return statSync(f).isFile(); } catch { return false; } };
-  const entry = [`export { Anim } from "./src/anim";`, `export { coachGagAt } from "./src/gagPlace";`, `export { GAG_FADE, GAG_LIFE } from "./src/gagSpot";`,
-    `export { Director } from "./src/battle/direct";`, `export { battleGagAt, BIG, gagShotMiss } from "./src/battle/gagPlace";`].join("\n");
+  const entry = [`export { Anim } from "./src/anim";`, `export { coachGagAt, coachAskCovers } from "./src/gagPlace";`, `export { GAG_FADE, GAG_LIFE } from "./src/gagSpot";`,
+    `export { Director } from "./src/battle/direct";`, `export { battleAskCovers, battleGagAt, BIG, gagShotMiss } from "./src/battle/gagPlace";`].join("\n");
   const files = { name: "kit-files", setup(b) {
     b.onResolve({ filter: /.*/ }, (a) => {
       if (a.kind === "entry-point") return { path: "entry", namespace: "kit" };
@@ -82,6 +82,22 @@ export async function checkGagShots(tl, fail) {
     if (r.cut < SEEN - 1e-9) fail(`${r.name}: the shot cuts away ${r.cut.toFixed(2)} s after it pops, and it has to be seen for ${SEEN} s. Give it an earlier "at" word, or put it on a line with a longer shot`);
     if (r.seen < SEEN - 1e-9) fail(`${r.name}: the camera moves off ${r.subject} ${r.seen.toFixed(2)} s after it pops, and it has to be seen for ${SEEN} s. Give it an earlier "at" word, or put it on a longer line`);
   }
+}
+
+/** Where the comment sticker goes (src/askBox.ts): the script's "place" if it says, else low, else high; never over what
+ *  the end is about while it's up (a coach or duel reel: the mated king and the escape squares; a battle: a face). It
+ *  writes the spot into the timeline, and stops the build if neither spot is clear. */
+export async function placeAsk(tl, wanted, fail) {
+  if (!tl.ask) return;
+  const m = await load(), battle = tl.format === "battle", seen = battle ? new m.Director(tl) : new m.Anim(tl);
+  const covers = (place) => (battle ? m.battleAskCovers(seen, W, H, place) : m.coachAskCovers(seen, W, H, place));
+  const hits = [];
+  for (const place of wanted ? [wanted] : ["low", "high"]) {
+    const hit = covers(place);
+    if (!hit) { tl.ask.place = place; return; }
+    hits.push(`${place}, it would cover ${hit.what} at ${hit.t.toFixed(2)} s`);
+  }
+  fail(`the comment sticker has nowhere clear to go (${hits.join("; ")}). ${wanted ? `Take "place" out of "comment" so the build can pick, or g` : "G"}ive the last line a shot that leaves ${battle ? "the faces" : "that part of the board"} clear of the top or the bottom of the screen`);
 }
 
 if (process.argv[1].endsWith("gag-check.mjs")) {

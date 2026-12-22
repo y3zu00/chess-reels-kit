@@ -28,7 +28,10 @@ coach's bubble, or a duel's word tiles (lower when the action is on the far two 
 bottom, but nothing the beat is about goes under the apps' buttons. `d` is written for a 30° lens and converted. A slow
 2 to 5% push while a shot holds; it starts moving about 0.6 s before the move and settles as the piece lands. A duel adds
 a wide shot (`wide`: 28° up, `d` 42, 20° to the side) for the hook and the last line; the shot after it swoops in over
-1.6 s. When a duel's action runs the whole length of the board (a rook down a file), the camera steps back until its far
+1.6 s. With an opponent both face him: the hook's is closer (his head and shoulders over the board, `d` 34, 12° up) and
+pushes in harder, the last line's pulls back (`d` 52, 15° up). Every hook starts with the camera already moving: 12%
+further out and 5° round, settling over 1.2 s (`HOOK_PUSH`, `HOOK_TURN`, `HOOK_IN` in `src/anim.ts`), so the first
+frames are never a still picture. When a duel's action runs the whole length of the board (a rook down a file), the camera steps back until its far
 end clears the tiles. Usually leave `cam` out of scripts.
 
 **Floor and light (the site's backdrop):** no desk and no props. The board stands on the site's `ChessFloor`: night
@@ -37,7 +40,7 @@ thin charcoal lines (`floorLine`), and now and then a square that lights up gree
 the frame's time). A soft green light pools round the board and far out everything fades to night, so a wide shot never
 finds an edge. It's a flat, unlit shader like the site's canvas; the board's shadow falls on a shadow-only layer above
 it. Over the whole picture the site's `Rays` (`src/Rays.tsx`, ported from its code) shine green from the top centre,
-swaying and swelling slowly, blended as light. The end card uses the same floor and rays.
+swaying and swelling slowly, blended as light.
 
 **Opponent (a duel's `opponent`):** a MakeHuman person (CC0; `scripts/make-opponent.py` builds one in Blender from a
 recipe in `scripts/opponents.json`) sitting across the board, his hips below the floor so it hides his legs. He's
@@ -62,9 +65,11 @@ a `#090B0E` lower edge. Move badges are flat circles with a darker lip: `!!` tea
 The coach is Rep (the site's mascot: a white knight with a green sweatband and a whistle), drawn by the site's own
 component into `public/rep/<mood>.svg`, one file per mood, facing left and right. `brand.json`'s `moods` map the
 script's moods to his faces (good is happy, great is proud, blunder is shocked, inaccuracy is confused). He moves like a cartoon (`act()` in `Overlay.tsx`): he breathes, bobs on each word, jolts and shakes at a blunder, hops once for good and twice for great, double-takes at an inaccuracy and tilts his head while thinking. The board uses
-the app's classic squares (`#EEEED2` and `#769656`). The end card is the site's hero: wordmark, Rep, "Turn your /
-blunders ?? / into Elo !!" in chunky type, the "Find my blunders" button, the address and "Free scan. No password
-needed." `npm run preview -- <id> [seconds…]` shows all of it without a voice.
+the app's classic squares (`#EEEED2` and `#769656`). There's no end card: the video ends on its last line with the
+comment sticker (`src/Ask.tsx`): a white card tilted a little, Nunito 900, the keyword on a green chunky tile and the
+real 💬 and 👇 emoji, popping in with a bounce. It sizes itself to fit its box (`src/askBox.ts`) whatever the keyword
+and promise, and sits under the board or high in the picture, wherever it covers nothing that matters (the mated king,
+the escape squares, a fighter's face). `npm run preview -- <id> [seconds…]` shows all of it without a voice.
 
 **Overlay:** everything readable is HTML/SVG over the canvas (crisp). The coach (Coach Rep in the example brand: a knight in a ring)
 says each line in a dark speech bubble at the top, under his name and a tag for his mood (`mood` in the script: the face,

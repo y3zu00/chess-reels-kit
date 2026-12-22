@@ -18,9 +18,12 @@ From watching a popular chess channel's five biggest reels frame by frame (168K 
 - **Puzzles: ask, then wait.** "Mate in 2. White to move. Can you find it?" then a 3-second "your turn" timer, then the
   answer. 20 to 30 seconds. People pause and comment.
 - **Play either side.** When the trap is Black's, film from Black's side and say "you" for Black.
-- **End card, about 3 seconds:** the site's own hero ("Turn your blunders into Elo"), Rep, the "Find my blunders"
-  button and the address. Short: a long sales card ends the loop. Say it in one line: "Turn your blunders into Elo.
-  Free, at Blunder Rep dot com."
+- **End on the payoff, then ask for a comment.** No end card and no sales line. On the owner's 29-second reel the
+  watch line was flat through the middle, about half the viewers were still there when the end card came up, and three
+  in four of them left during its five seconds. So the last line is the payoff, and a sticker pops on it: "Comment
+  LIVER, I'll send you the whole trap 👇". The owner's auto-DM sends the moves and the free scan's link to everyone who
+  comments the word, which also brings the comments the apps reward. The site is on the board's frame the whole video;
+  it's never said. The rules: script.md, "The ending".
 - **Sound:** voice on top, music clearly under it (about 18 to 25 dB), final loudness −14 LUFS, peaks under −1 dB.
 
 ## What the competition shows (researched December 2026)
@@ -47,7 +50,9 @@ Evidence, not guesses. Where it's inference it says so.
   its first week. A video built on a real scanned game ("this blunder cost him 200 Elo", with the player's OK) sells the
   scan better than a famous trap. Only with a real game and the player's permission.
 - **Rotate formats.** YouTube's "inauthentic content" rule (renamed July 2025) covers mass-produced template videos.
-  Rotate: trap, your turn, roast a blunder, myth bust, a viewer's game. Vary the wording of the hook and the card.
+  Rotate: trap, your turn, roast a blunder, myth bust, a viewer's game. Vary the wording of the hook and the ending:
+  the build stops on a hook or a last line too close to another video's, and the sticker's words and promise change
+  from one video to the next.
 - **Lead with free.** "Free scan. No password needed." Pro and prices never appear in a video.
 
 Build your own look from this. Copying someone's board, caption boxes or logo makes you the cheap version of them.
@@ -76,10 +81,15 @@ sounds are made on this computer (scripts/gags.mjs), so they cost nothing:
   shot of what it's about (in a battle: that fighter's own shot, or a shot of the board for a piece); it sits on it,
   not pushed off it by the captions, the bubble or the apps' buttons; it stays in view for at least 1.1 s before the
   camera moves on or cuts; it never shares the screen with a stamp, a counter, a banner, a technique card or the
-  comment ask; and it's over before the end card. The usual fix is an earlier `at` word, or another line.
+  comment sticker; and it's over before the sticker pops. The usual fix is an earlier `at` word, or another line.
   `node scripts/gag-check.mjs <id>` shows where each gag stands.
 
 ## Hooks that fit the format
+
+The hook decides most of the numbers: on the owner's 29-second reel a quarter of the viewers were gone 2 seconds in and
+40% by second 5, while almost nobody left in the middle. 12 words at most, the stake in it (a number, mate, the queen,
+a trap), no greeting, and the board already moving on it. The build holds every hook to this (script.md, "The hook").
+Each kind below is a shape: write your own words, never another video's hook again.
 
 | Kind | Hook |
 |---|---|
@@ -88,7 +98,7 @@ sounds are made on this computer (scripts/gags.mjs), so they cost nothing:
 | Puzzle | Can you find mate in three? |
 | Mistake | This is why you're stuck. |
 | Challenge | Your opponent just blundered. Can you see it? |
-| Duel | Give him a free knight on move four, and you can mate him on move eight. |
+| Duel | Give him a free knight. Mate him on move eight. |
 
 ## Layout (1080×1920)
 

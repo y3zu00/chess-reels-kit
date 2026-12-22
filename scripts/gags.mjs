@@ -164,14 +164,14 @@ export function gagSound(name) {
 }
 
 /** The rules both formats keep, checked by the builds: a few gags, one at a time, never on a square whose piece is
- *  wearing a badge, and gone before `end` (the end card). `badges`: { san, badge, on, t0, t1 } (the square, and when it shows). */
+ *  wearing a badge, and gone before `end` (when the comment sticker pops, near the end). `badges`: { san, badge, on, t0, t1 } (the square, and when it shows). */
 export function checkGags(gags, badges, end, fail) {
   const all = [...gags].sort((a, b) => a.t - b.t), where = (g) => `the ${g.icon} gag (beat ${g.beat})`;
   if (all.length > 4) fail(`${all.length} gags: 4 at most. They're for the big moments; more and they stop being funny`);
   all.forEach((g, k) => {
     const prev = all[k - 1];
     if (prev && g.t < prev.t + LIFE[prev.icon]) fail(`${where(prev)} is still on screen when ${where(g)} starts: one at a time (${LIFE[prev.icon]} s apart at least)`);
-    if (g.t + LIFE[g.icon] > end) fail(`${where(g)} runs into the end card: give it an earlier beat`);
+    if (g.t + LIFE[g.icon] > end) fail(`${where(g)} is still on screen when the comment sticker pops at the end: give it an earlier beat`);
     if (g.on) for (const b of badges) if (b.on === g.on && g.t < b.t1 && g.t + LIFE[g.icon] > b.t0)
       fail(`${where(g)} sits on ${g.on} while ${b.san} wears its ${b.badge} badge there: the two would cover each other, so pick one (or another square)`);
   });

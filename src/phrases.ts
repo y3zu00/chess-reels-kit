@@ -5,13 +5,21 @@ import type { Beat, Timeline, Word } from "./types";
 export const key = (w: string) => w.toLowerCase().replace(/[^\p{L}\p{N}+#-]/gu, "").replace(/[+#]$/, "");
 /** the longest caption line: Coach Rep's bubble holds two lines of up to 28 characters; a duel's word tiles, 24 */
 export const maxLine = (tl: Timeline) => (tl.format === "duel" ? 24 : 28);
+/** the hook is on screen whole from the first frame, in smaller type when it's long: the bubble holds three lines of it,
+ *  a duel's tiles three rows (scripts/hooks.mjs keeps it to this) */
+export const hookMax = (tl: Timeline) => (tl.format === "duel" ? 48 : 52);
 
-export type Phrase = { words: Word[]; t0: number; t1: number; beat: Beat; stamp: boolean };
+/** `hook`: the first line, shown whole (a longer phrase than the others, in smaller type) */
+export type Phrase = { words: Word[]; t0: number; t1: number; beat: Beat; stamp: boolean; hook?: boolean };
 /** what's said, a few words at a time: cut at punctuation, and in half when a piece is still too long to read at a glance */
 export const phrases = (tl: Timeline): Phrase[] => {
   const out: Phrase[] = [], MAX = maxLine(tl);
   tl.beats.forEach((beat) => {
-    if (beat.card) return;
+    // the hook stays whole: the first frame (the thumbnail, and what a scroller sees first) says the whole stake at once
+    if (beat.i === 0 && beat.words.length && !beat.stamp && beat.words.map((w) => w.text).join(" ").length <= hookMax(tl)) {
+      out.push({ words: beat.words, t0: 0, t1: 0, beat, stamp: false, hook: true });
+      return;
+    }
     const cut: Word[][] = [[]];
     for (const w of beat.words) { cut.at(-1)!.push(w); if (/[.,!?…]$/.test(w.text)) cut.push([]); }
     const len = (ws: Word[]) => ws.map((w) => w.text).join(" ").length;
@@ -34,8 +42,8 @@ export const phrases = (tl: Timeline): Phrase[] => {
     for (const ws of segs.flatMap(split)) out.push({ words: ws, t0: ws[0].t0 - 0.05, t1: 0, beat, stamp: beat.stamp === ws.map((w) => w.text).join(" ") });
   });
   if (out[0]) out[0].t0 = 0; // the hook is on screen from the first frame
-  const card = tl.beats.find((b) => b.card)?.t0 ?? tl.duration;
-  out.forEach((p, i) => { p.t1 = Math.min(out[i + 1]?.t0 ?? Infinity, card - 0.1); if (p.stamp) p.t1 = Math.min(p.t1, p.words.at(-1)!.t1 + 1.1); }); // each line stays up until the next one
+  // each line stays up until the next one (the last one to the end, under the comment sticker)
+  out.forEach((p, i) => { p.t1 = Math.min(out[i + 1]?.t0 ?? Infinity, tl.duration); if (p.stamp) p.t1 = Math.min(p.t1, p.words.at(-1)!.t1 + 1.1); });
   for (const c of tl.countdowns ?? []) for (const p of out) if (p.t0 < c.t0 && p.t1 > c.t0) p.t1 = c.t0; // ...or until a "your turn" timer, so it doesn't flash back after it
   return out;
 };

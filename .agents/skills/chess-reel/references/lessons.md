@@ -34,3 +34,8 @@
 | A gag was left behind when the camera moved on, and slid off its piece | it's pinned to its piece and goes with it; the build wants 1.1 s in view first |
 | Gags on a fighter in a board shot: far away, hidden behind the giant pieces | a gag on a fighter goes in that fighter's own shot (the build checks) |
 | Gags drawn in our own style looked like clip art; the owner wanted the emoji people know | real emoji, as images from `public/emoji` (Noto, OFL), never typed characters: the render machine's emoji font may differ or be missing |
+| Half the viewers were still watching when the end card came up, and three in four of them left during it | no card and no sales line: end on the payoff with a comment sticker (script.md, "The ending") |
+| A quarter of the viewers gone 2 seconds in, 40% by second 5 | a short hook with a stake, whole on screen from the first frame, the camera already moving, the board moving by word 4 (script.md, "The hook") |
+| A short last word after a pause was cut off ("So it runs to c7." lost "c7.") | the trim only looks for silence after the line's last word has started |
+| The comment sticker covered a fighter's face, and popped under the white flash | it goes low or high, wherever nothing that matters is, and waits for the flash to peak |
+| A long keyword pushed the sticker off the screen | it measures itself and shrinks to fit its box |

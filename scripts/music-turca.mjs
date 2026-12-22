@@ -4,7 +4,7 @@
 // domain), parsed from its MIDI into the strings below; its one trill (bar 7 of the second A-minor strain), which that MIDI
 // leaves out, is played as the score marks it. Solo piano from MuseScore's MIT soundfont. The A-minor theme and the A-major
 // march speed up gently and land the march's closing chord exactly on the word "checkmate", then the theme tiptoes back
-// under the last lines and ends on a soft chord on the logo (with no mate, the march's chord is the ending, on the logo).
+// under the last lines and ends on a soft chord under the comment sticker (with no mate, the march's chord is the ending, there).
 // Which strains play, and how fast, is worked out from the timeline: see PLANS and TAILS. A third argument writes the wav there, with its .mid and
 // -raw.wav beside it, instead of public/music/ and out/ (to try it without touching the video's music).
 import { execFileSync, spawnSync } from "node:child_process";
@@ -94,12 +94,12 @@ plan.forEach(([s, keep], i) => { // the last strain stops before its final note:
 if (mate) {
   chord(BIG, T, 1.05, 116);
   if (JANISSARY) { note(9, 36, T, 0.4, 84); note(9, 49, T, 1.5, 60); }
-} else chord(BIG, T, 0.9, 104); // no mate: the march's last chord is the ending, on the logo
+} else chord(BIG, T, 0.9, 104); // no mate: the march's last chord is the ending, under the sticker
 
-// after the mate: a pause, then the A-minor theme again, softly, slowing into one soft chord on the logo
+// after the mate: a pause, then the A-minor theme again, softly, slowing into one soft chord under the comment sticker
 let ending = "no ending";
 if (mate) {
-  // it closes with the second strain's cadence ("aa", its last note left to the logo chord), whole or with bars left out
+  // it closes with the second strain's cadence ("aa", its last note left to the last chord), whole or with bars left out
   // (always its upbeat and its last bar), after the theme or more of the first section when there's time; longest first
   const a = ["a", [[0, 16]]], b = ["b", [[0, 16]]], aa = (...keep) => ["aa", keep];
   const CLOSES = [aa([0, 15]), aa([0, 5], [7, 15]), aa([0, 5], [9, 15]), aa([0, 5], [11, 15]), aa([0, 5], [13, 15]), aa([0, 3], [13, 15]), aa([0, 1], [13, 15])];
@@ -115,7 +115,7 @@ if (mate) {
     const clock2 = (x) => (x <= m - RIT ? C0 + (60 * x) / tb : t1 + (60 / kk) * Math.log((tb + kk * (x - m + RIT)) / tb));
     let x0 = 0;
     for (const [s, keep] of pick.segs) { strain(s, x0, clock2, 56, { keep }); x0 += len(keep); }
-    if (Math.abs(clock2(m) - END) > 1e-6) throw new Error("the ending doesn't land on the logo");
+    if (Math.abs(clock2(m) - END) > 1e-6) throw new Error("the ending doesn't land on its last chord");
     ending = `${pick.what} from ${C0.toFixed(2)}s at ${tb.toFixed(0)} bpm`;
   }
   if (pick || END - T > 1.2) chord(SOFT, END, 0.9, 76);

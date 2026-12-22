@@ -10,6 +10,8 @@ export const world = (s: string | Sq): [number, number] => { const [f, r] = type
 
 export const FOV = 22; // a longer lens: the near squares don't dwarf the far ones
 const LONG = Math.tan((30 * Math.PI) / 360) / Math.tan((FOV * Math.PI) / 360); // the shots' distances are written for a 30 degree lens
+/** the hook's move-in: the camera starts this much further out (and HOOK_TURN degrees round), settling over HOOK_IN seconds */
+const HOOK_PUSH = 0.12, HOOK_TURN = 5, HOOK_IN = 1.2;
 export const ASPECT = 9 / 16;
 export const SCREEN_LIFT = -0.018; // the board fills the middle: the coach speaks above it, the apps' buttons sit over the table below it
 
@@ -230,9 +232,12 @@ export class Anim {
       const k = smooth((t - start) / v.ease);
       cur = { ...v, x: lerp(cur.x, v.x, k), z: lerp(cur.z, v.z, k), y: lerp(cur.y, v.y, k), az: lerp(cur.az, v.az, k), el: lerp(cur.el, v.el, k), d: lerp(cur.d, v.d, k) };
     }
-    const az = ((cur.az + 0.7 * Math.sin(t * 0.42) + (this.tl.side === "b" ? 180 : 0)) * Math.PI) / 180;
+    // the hook: the camera is already moving on the first frame, pushing in and turning a little as it settles, so the
+    // opening never sits still (a quarter of the viewers decide in the first two seconds)
+    const hook = Math.pow(Math.max(0, 1 - t / HOOK_IN), 3);
+    const az = ((cur.az + HOOK_TURN * hook + 0.7 * Math.sin(t * 0.42) + (this.tl.side === "b" ? 180 : 0)) * Math.PI) / 180;
     const el = ((cur.el + 0.5 * Math.sin(t * 0.31 + 1)) * Math.PI) / 180;
-    let d = cur.d * LONG * (1 - 0.012 * Math.sin(t * 0.37));
+    let d = cur.d * LONG * (1 + HOOK_PUSH * hook) * (1 - 0.012 * Math.sin(t * 0.37));
     let sx = 0, sy = 0;
     // the big moments: a quick push in and a small shake as the piece lands (the mate has its own, below)
     for (const p of this.punches) {
@@ -287,8 +292,8 @@ export class Anim {
     const open = { x: 0, y: 0.2, z: 0, az: 0, el: 60, d: 31, ease: 1, push: 0, wide: false };
     let prev = open;
     // a duel opens on a wide, low shot of the desk (the hook plays over it) and pulls back to it for the last line
-    const card = this.tl.beats.find((b) => b.card)?.i, duel = this.tl.format === "duel";
-    const last = this.tl.shots.filter((s) => s.beat !== card).at(-1)?.beat;
+    const duel = this.tl.format === "duel";
+    const last = this.tl.shots.at(-1)?.beat;
     return (this.cached = this.tl.shots.map((s, i) => {
       if (s.focus === "opponent" && this.tl.opponent) { // close on his face
         const shot = { t: s.t, x: 0, y: s.y ?? 6.8, z: -near * 10.8, az: s.az ?? 0, el: s.el ?? 9, d: s.d ?? 16, ease: s.ease ?? 1.2, push: s.push ?? 0.04, wide: true };
@@ -296,9 +301,12 @@ export class Anim {
         return shot;
       }
       if (s.wide ?? (duel && (i === 0 || s.beat === last) && !s.focus && s.d === undefined)) {
-        // with an opponent the wide shot faces him across the board, at about eye level; without one it looks down across the desk
+        // with an opponent the wide shot faces him across the board, at about eye level; without one it looks down across
+        // the desk. The hook's is closer, his head and shoulders over the board, and pushes in harder: a face and the
+        // board from the first frame, and never a still picture
+        const hookShot = i === 0;
         const shot = this.tl.opponent
-          ? { t: s.t, x: 0, y: 4.2, z: -near * 4.5, az: s.az ?? (i === 0 ? -7 : 7), el: s.el ?? 15, d: s.d ?? 52, ease: s.ease ?? 1.7, push: s.push ?? 0.05, wide: true }
+          ? { t: s.t, x: 0, y: s.y ?? (hookShot ? 5.4 : 4.2), z: -near * 4.5, az: s.az ?? (hookShot ? -7 : 7), el: s.el ?? (hookShot ? 12 : 15), d: s.d ?? (hookShot ? 34 : 52), ease: s.ease ?? 1.7, push: s.push ?? (hookShot ? 0.1 : 0.05), wide: true }
           : { t: s.t, x: 0, y: 0.3, z: 0, az: s.az ?? (i === 0 ? -20 : 18), el: s.el ?? 28, d: s.d ?? 42, ease: s.ease ?? 1.7, push: s.push ?? 0.06, wide: true };
         prev = { ...open, wide: true };
         return shot;
