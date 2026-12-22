@@ -6,7 +6,7 @@
 reminder to label AI content and the `LINKS`.
 
 - First line = the hook, again. It's what shows before "more". If the video asks for the trap's name, keep the name out
-  of the first line (`openings/fishing-pole-trap.captions.txt`).
+  of the first line.
 - Instagram/Facebook: the full game, one move pair per line, so people save it. Say what happens on the other defence.
 - One question that's easy to answer ("Who played this in 1910?"). Know the answer.
 - One link line, 4 or 5 hashtags, no more. TikTok and Instagram captions can't hold a working link: say "link in bio".

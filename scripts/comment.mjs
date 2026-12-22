@@ -1,8 +1,9 @@
-// The ending, for every format but the hall promos. There's no end card and no sales line: the owner's numbers showed
-// half the viewers still watching at the card, and three of every four of them gone by the end of it. A reel ends on
-// its payoff and a sticker asks for a comment ("Comment LIVER"); the owner's auto-DM sends what the sticker promises:
-// the whole line (the moves, from the script) or the free scan, with a link tagged for the DM.
-// scripts/build.mjs and scripts/battle-build.mjs check the script with it; the captions checks write the DM section.
+// The ending of a Coach Rep reel (a hall promo ends on the app instead). There's no end card and no sales line: the
+// owner's numbers showed half the viewers still watching at the card, and three of every four of them gone by the end
+// of it. A reel ends on its payoff and a sticker asks for a comment ("Comment LIVER"); the owner's auto-DM sends what
+// the sticker promises: the whole line (the moves, from the script) or the free scan, with a link tagged for the DM.
+// scripts/build.mjs checks the script with it (scripts/promo-build.mjs only its number); the captions checks write the DM
+// section.
 import { Chess } from "chess.js";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 
@@ -14,6 +15,8 @@ export const TAIL_MAX = 1;
 const SENDS = ["line", "scan"], STYLES = ["a", "b", "c"];
 /** neighbouring videos: the ones within this many episode numbers never promise the same gift */
 const NEAR = 2;
+/** the numbers of episodes made in a format the kit no longer has: nobody gets them again */
+const RETIRED = { 5: "fishing-pole-trap (the duel)", 6: "wrong-grandma (the anime battle)" };
 /** the site, said aloud ("Blunder Rep", "blunderrep", "dot com") */
 export const SAYS_SITE = /blunder[\s-]*rep|\bdot\s+com\b|\.com\b/i;
 const PAID = /\b(pro|premium|price|prices|discount|paid|subscription|trial)\b|[$€£]/i;
@@ -22,10 +25,10 @@ const brand = JSON.parse(readFileSync("brand.json", "utf8"));
 export const words = (s) => (s ?? "").split(/\s+/).filter(Boolean);
 const plain = (s) => words(s).map((w) => w.toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "")).filter(Boolean);
 
-/** every other episode: openings/*.json and battles/*.json, but not `file` itself */
+/** every other episode: openings/*.json and promos/*.json, but not `file` itself */
 export function others(file) {
   const out = [];
-  for (const dir of ["openings", "battles"]) {
+  for (const dir of ["openings", "promos"]) {
     if (!existsSync(dir)) continue;
     for (const f of readdirSync(dir)) {
       if (!f.endsWith(".json") || `${dir}/${f}` === file) continue;
@@ -47,13 +50,19 @@ export function sameLine(a, b) {
  *  before and the one after always end in other words (from the id when there's no number) */
 export const styleOf = (s) => s.comment?.style ?? STYLES[Number.isInteger(s.number) ? s.number % 3 : [...(s.id ?? "")].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7) % 3];
 
+/** The episode's number: 1 or more, and its own (a coach reel's, a promo's or a retired episode's is taken). */
+export function checkNumber(script, file, fail) {
+  if (!Number.isInteger(script.number) || script.number < 1) fail(`"number" is the episode's number, 1 or more: the next one after the last video posted`);
+  if (RETIRED[script.number]) fail(`"number": ${script.number} was ${RETIRED[script.number]}'s: every episode keeps its own, so take the next free one`);
+  for (const o of others(file)) if (o.s.number === script.number) fail(`"number": ${script.number} is ${o.file}'s already: every episode has its own`);
+}
+
 /** The script's ending: no card, the site never said aloud, a short last line of its own, a short hold after it, and a
  *  `comment` the auto-DM can keep, that the videos around it don't repeat. Returns { word, gift, send, style, place }
- *  (place only if the script says: the build picks it otherwise), or null for a hall promo. */
+ *  (place only if the script says: the build picks it otherwise). A promo ends on the app instead: it isn't checked here,
+ *  and the coach reels aren't checked against it. */
 export function checkEnding(script, file, fail) {
-  if (!Number.isInteger(script.number) || script.number < 1) fail(`"number" is the episode's number, 1 or more: the next one after the last video posted`);
-  for (const o of others(file)) if (o.s.number === script.number) fail(`"number": ${script.number} is ${o.file}'s already: every episode has its own`);
-  if (script.set === "hall") return null; // a promo in the hall ends on the app: that's its point
+  checkNumber(script, file, fail);
   script.beats.forEach((b, i) => {
     if (b.card) fail(`beat ${i}: there's no end card any more: the owner's numbers showed most of the viewers still watching leave on it. End on the payoff, with a "comment" sticker (script.md, "The ending")`);
     if (SAYS_SITE.test(b.say)) fail(`beat ${i}: a reel never says the site's name or address. The board's frame shows it, and the comment DM sends the link`);
@@ -72,7 +81,7 @@ export function checkEnding(script, file, fail) {
   if (c.place !== undefined && !["low", "high"].includes(c.place)) fail(`comment.place is "low" or "high", not "${c.place}"`);
   const style = styleOf(script);
   for (const o of others(file)) {
-    if (o.s.set === "hall") continue;
+    if (o.file.startsWith("promos/")) continue;
     if (typeof o.s.comment?.word === "string" && o.s.comment.word.toUpperCase() === c.word) fail(`comment.word ${c.word} is ${o.file}'s already: every video gets its own word, so the auto-DMs never cross`);
     const theirs = (o.s.beats ?? []).filter((b) => !b.card).at(-1)?.say;
     if (theirs && sameLine(last, theirs)) fail(`the last line is too close to ${o.file}'s ("${theirs}"): every video ends its own way`);
@@ -84,19 +93,19 @@ export function checkEnding(script, file, fail) {
   return { word: c.word, gift: c.gift, send: c.send ?? "line", style, ...(c.place ? { place: c.place } : {}) };
 }
 
-/** When the sticker pops, and how long the video then runs: { t, duration }. It pops on the beat marked "ask" (a
- *  battle: its `cta` effect), else as the last line starts; `later(t)` may move that on (a battle's white flash). It's
- *  up ASK_MIN at least: the end holds a little longer for it if it must (TAIL_MAX after the last word at most), and only
- *  if that's still too short does it pop on an earlier line. `beats` are the built beats, in order. */
-export function askTime(beats, duration, marked, fail, later = (t) => t) {
+/** When the sticker pops, and how long the video then runs: { t, duration }. It pops on the beat marked "ask", else as
+ *  the last line starts. It's up ASK_MIN at least: the end holds a little longer for it if it must (TAIL_MAX after the
+ *  last word at most), and only if that's still too short does it pop on an earlier line. `beats` are the built beats,
+ *  in order. */
+export function askTime(beats, duration, marked, fail) {
   const longest = Math.max(duration, beats.at(-1).t1 + TAIL_MAX), at = (t) => ({ t, duration: Math.max(duration, t + ASK_MIN) });
   if (marked !== undefined) {
-    const t = later(marked);
+    const t = marked;
     if (longest - t < ASK_MIN) fail(`the comment sticker would be up for only ${(longest - t).toFixed(1)} s: ${ASK_MIN} s at least. Put it on an earlier line`);
     return at(t);
   }
   for (let k = beats.length - 1; k >= 0; k--) {
-    const t = later(Math.max(0, beats[k].t0 - 0.05));
+    const t = Math.max(0, beats[k].t0 - 0.05);
     if (longest - t >= ASK_MIN) return at(t);
   }
   return at(0);

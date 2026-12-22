@@ -7,7 +7,6 @@ import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { FullScreenQuad } from "three/examples/jsm/postprocessing/Pass.js";
 import { Anim, FOV, SCREEN_LIFT, clamp, ramp, smooth, sq, world } from "./anim";
-import { Opponent } from "./opponent";
 import type { Timeline, Tone } from "./types";
 
 // The dome light is one random direction per sample, so it must be diffuse only: its highlights would show as specks.
@@ -32,7 +31,6 @@ const rnd = (n: number) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
 /** the board, in squares: the printed top runs out to TOP, then a rounded crest, an angled edge out to EDGE, and straight
  *  sides H down to the table. The print texture covers ±PRINT. */
 const H = 0.95, TOP = 4.45, EDGE = 4.75, PRINT = 4.68, BORDER = [4.05, TOP];
-/** which way the room photo turns behind a duel's opponent (radians) */
 const NODE: Record<string, string> = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen", k: "king" };
 
 export class ChessScene {
@@ -48,8 +46,6 @@ export class ChessScene {
   private confetti?: THREE.InstancedMesh;
   /** the floor's shader, for its twinkle clock */
   private floor?: THREE.ShaderMaterial;
-  /** a duel's opponent, sitting across the board */
-  private opponent?: Opponent;
   private sampleRT: THREE.WebGLRenderTarget;
   private acc: [THREE.WebGLRenderTarget, THREE.WebGLRenderTarget];
   private bloom: [THREE.WebGLRenderTarget, THREE.WebGLRenderTarget];
@@ -119,8 +115,7 @@ export class ChessScene {
     this.scene.background = lin(BRAND.bg);
 
     // ---- lights: jittered per sample in render()
-    const far = tl.opponent ? 1.5 : 1; // the opponent sits outside the board's shadow area
-    for (const [l, size, ext] of [[this.key, 2048, 12 * far], [this.dome, 1024, 14 * far]] as const) {
+    for (const [l, size, ext] of [[this.key, 2048, 12], [this.dome, 1024, 14]] as const) {
       l.castShadow = true; l.shadow.mapSize.set(size, size);
       Object.assign(l.shadow.camera, { left: -ext, right: ext, top: ext, bottom: -ext, near: 1, far: 70 });
       l.shadow.bias = -0.0004; l.shadow.normalBias = 0.02; l.shadow.radius = 1;
@@ -158,16 +153,6 @@ export class ChessScene {
     const shade = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), new THREE.ShadowMaterial({ opacity: 0.5 }));
     shade.rotation.x = -Math.PI / 2; shade.position.y = -H + 0.002; shade.receiveShadow = true;
     this.scene.add(shade);
-    if (tl.opponent) { // he looks at you through the hook's wide shot, and reacts when the camera comes back to him for the last line
-      // the floor ends at his side, where his desk used to; behind him is the night, with the site's light from above
-      this.r.localClippingEnabled = true;
-      const cut = [new THREE.Plane(new THREE.Vector3(0, 0, near), 11.2)];
-      floorMat.clipping = true; floorMat.clippingPlanes = cut; (shade.material as THREE.Material).clippingPlanes = cut;
-      this.cam.far = 400;
-      const wide = this.anim.wideShots();
-      this.opponent = await Opponent.load(gltf, url(`opponents/${tl.opponent}.glb`), near, -H, { hookEnd: wide[0]?.end ?? 2, reactAt: (wide.at(-1)?.t ?? tl.duration) + 0.2, seed: tl.id.length * 1.7 });
-      this.scene.add(this.opponent.root);
-    }
     table.rotation.x = -Math.PI / 2; table.position.y = -H;
     this.scene.add(table);
 
@@ -406,7 +391,6 @@ export class ChessScene {
     }
     if (this.confetti && this.anim.mate) this.poseConfetti(t - this.anim.mateFx);
     const c = this.anim.camera(t);
-    this.opponent?.pose(t, new THREE.Vector3(...c.pos), new THREE.Vector3(0, 0.5, 0));
     return c;
   }
 

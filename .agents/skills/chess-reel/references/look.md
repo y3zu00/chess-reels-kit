@@ -24,15 +24,13 @@ Needed: black on dark 50, black on light 90, white on light 45, white on dark 70
 **Camera:** long lens (22°), elevation 58 to 62°, azimuth about ±5° (180° more from Black's side). Each beat gets its
 own shot, framed by `autoShots()` in `src/anim.ts`: close on the squares that beat is about (`d` 21 to 26, the pieces read
 big on a phone), the whole board (`d` 31) for overviews and puzzles. The board's far edge is solved to sit just under the
-coach's bubble, or a duel's word tiles (lower when the action is on the far two ranks, so the pieces' heads have room); the near side may run off the
+coach's bubble (lower when the action is on the far two ranks, so the pieces' heads have room); the near side may run off the
 bottom, but nothing the beat is about goes under the apps' buttons. `d` is written for a 30° lens and converted. A slow
-2 to 5% push while a shot holds; it starts moving about 0.6 s before the move and settles as the piece lands. A duel adds
-a wide shot (`wide`: 28° up, `d` 42, 20° to the side) for the hook and the last line; the shot after it swoops in over
-1.6 s. With an opponent both face him: the hook's is closer (his head and shoulders over the board, `d` 34, 12° up) and
-pushes in harder, the last line's pulls back (`d` 52, 15° up). Every hook starts with the camera already moving: 12%
+2 to 5% push while a shot holds; it starts moving about 0.6 s before the move and settles as the piece lands. A beat can
+ask for a wide shot (`"cam": { "wide": true }`: 28° up, `d` 42, 20° to the side); the shot after it swoops in over
+1.6 s. Every hook starts with the camera already moving: 12%
 further out and 5° round, settling over 1.2 s (`HOOK_PUSH`, `HOOK_TURN`, `HOOK_IN` in `src/anim.ts`), so the first
-frames are never a still picture. When a duel's action runs the whole length of the board (a rook down a file), the camera steps back until its far
-end clears the tiles. Usually leave `cam` out of scripts.
+frames are never a still picture. Usually leave `cam` out of scripts.
 
 **Floor and light (the site's backdrop):** no desk and no props. The board stands on the site's `ChessFloor`: night
 squares (`bg`, `floorCheck`), one board square each and lined up with the board so it looks set into an endless floor,
@@ -42,14 +40,10 @@ finds an edge. It's a flat, unlit shader like the site's canvas; the board's sha
 it. Over the whole picture the site's `Rays` (`src/Rays.tsx`, ported from its code) shine green from the top centre,
 swaying and swelling slowly, blended as light.
 
-**Opponent (a duel's `opponent`):** a MakeHuman person (CC0; `scripts/make-opponent.py` builds one in Blender from a
-recipe in `scripts/opponents.json`) sitting across the board, his hips below the floor so it hides his legs. He's
-posed in code like everything else (`src/opponent.ts`): forearms at the floor's level by two-bone IK, kept wide so close-ups don't
-catch a stray hand; breathing and a little sway; his head on you through the hook, on the board while you play, and in his
-hands for the last line. Hair, brows, lashes and the eyes' clear outer layer use hashed alpha, which the many-sample
-average turns into smooth transparency. With an opponent the floor ends at his side and behind him is the night, under the
-site's light from above. The rig must be added before the clothes, hair and eyes, or
-they don't move with him.
+**People:** the coach reels have none. The promos' players are MakeHuman people (CC0; `scripts/make-opponent.py` builds
+one in Blender from a recipe in `scripts/opponents.json`, into `public/opponents/`), posed in code in `src/promo/Fighter.ts`;
+their look is in [promo.md](promo.md). They're toon shaded, and hair, brows, lashes and the eyes' clear outer layer are
+cut at half alpha. The rig must be added before the clothes, hair and eyes, or they don't move with the body.
 
 **Board:** a thick slate board (`H` 0.95): the printed top, then a polished rounded crest, a lighter 45° angled face, and darker
 straight sides (the rim is swept around the top's outline by `sweep()`, shaded per profile point). Its outer edge is 4.75
@@ -69,13 +63,12 @@ the app's classic squares (`#EEEED2` and `#769656`). There's no end card: the vi
 comment sticker (`src/Ask.tsx`): a white card tilted a little, Nunito 900, the keyword on a green chunky tile and the
 real 💬 and 👇 emoji, popping in with a bounce. It sizes itself to fit its box (`src/askBox.ts`) whatever the keyword
 and promise, and sits under the board or high in the picture, wherever it covers nothing that matters (the mated king,
-the escape squares, a fighter's face). `npm run preview -- <id> [seconds…]` shows all of it without a voice.
+the escape squares). `npm run preview -- <id> [seconds…]` shows all of it without a voice.
 
 **Overlay:** everything readable is HTML/SVG over the canvas (crisp). The coach (Coach Rep in the example brand: a knight in a ring)
 says each line in a dark speech bubble at the top, under his name and a tag for his mood (`mood` in the script: the face,
 the ring colour and the tag change together, and he pops when they do). Lines are phrases of up to 28 characters, cut at
 punctuation and never ending on a little word ("This knight move / is checkmate on move 7"); each word lights up as it's
 spoken, key words are coloured (good, bad, gold), squares in the square colour. The hook's line is lit from the first
-frame (it's the thumbnail), and the bubble eases back in after a stamp or a timer. A duel uses word tiles instead: lines of up to 24 characters, each
-word on its own dark tile, the key word on a coloured tile. Stamps are a tilted tile. Puzzles get a "YOUR TURN" tile
+frame (it's the thumbnail), and the bubble eases back in after a stamp or a timer. Stamps are a tilted tile. Puzzles get a "YOUR TURN" tile
 and a ring timer. `src/phrases.ts` cuts the narration into lines, and `verify` checks the same lines.

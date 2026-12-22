@@ -48,7 +48,7 @@ export const Reel: React.FC<ReelProps> = ({ tl, samples, silent }) => {
       <Gags anim={anim} t={t} width={width} height={height} />
       <Captions anim={anim} t={t} font={inter.fontFamily} />
       <Badges anim={anim} t={t} width={width} height={height} font={inter.fontFamily} />
-      {tl.ask ? <Ask ask={tl.ask} t={t} font={inter.fontFamily} top={askTop(tl.format, tl.ask.place)} /> : null}
+      {tl.ask ? <Ask ask={tl.ask} t={t} font={inter.fontFamily} top={askTop(tl.ask.place)} /> : null}
       {silent ? null : <Soundtrack anim={anim} fps={fps} />}
     </AbsoluteFill>
   );

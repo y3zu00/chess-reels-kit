@@ -2,8 +2,8 @@
 // timed to its sound). 🤢 rising off a move that stinks with flies circling it, 🍳 sizzling on a piece that just got fried,
 // 💀 for a move that dies, 🔥 for a sacrifice, 👀 for something suspicious, 🧂 for whoever is salty, 😰 for whoever is
 // nervous. The art is Google's Noto Emoji (public/emoji; SIL Open Font License 1.1, in public/emoji/LICENSE), shown as
-// images, never typed characters, so every computer renders the same faces. Used by both overlays: src/Overlay.tsx
-// (coach and duel) and src/battle/Overlay.tsx (battles). Where each one goes is src/gagSpot.ts; the sizes here fit it.
+// images, never typed characters, so every computer renders the same faces. Drawn by src/Overlay.tsx; where each one
+// goes is src/gagSpot.ts, and the sizes here fit it.
 import React from "react";
 import { Easing, Img, interpolate, staticFile } from "remotion";
 import { clamp, ramp } from "./anim";

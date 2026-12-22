@@ -2,9 +2,8 @@
 // list of gags and how long each stays on screen is src/gags.json (both sides read it).
 // The sounds are little cartoon effects (a stink, a sizzle, a skull's rattle …) made from code. Nothing is downloaded or
 // generated online: they cost nothing and come out the same on every computer.
-//   import { gagSound } from "./gags.mjs"   one gag's sound, mono at 48 kHz (scripts/battle-audio.mjs mixes it in)
-//   node scripts/gags.mjs                    writes public/gags/<name>.wav for the coach and duel videos
-//                                            (scripts/render.mjs runs it; the files are only rewritten when this file changes)
+//   node scripts/gags.mjs   writes public/gags/<name>.wav, mono at 48 kHz, for the coach videos (scripts/render.mjs runs
+//                           it; the files are only rewritten when this file changes)
 // Each sound starts on its first sample, the moment its sticker pops, and keeps time with the sticker's animation
 // (src/Gag.tsx): the fly circles at 1.6 turns a second, the eyes glance at 0.06 s and 0.46 s, the salt shakes three times.
 import { createHash } from "node:crypto";

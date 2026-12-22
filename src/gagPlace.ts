@@ -1,4 +1,4 @@
-// Where a coach or duel gag is drawn on a frame. No React here: src/Overlay.tsx draws with it, and
+// Where a gag is drawn on a frame. No React here: src/Overlay.tsx draws with it, and
 // scripts/gag-check.mjs runs it at build time to make sure each gag is seen on its square for its whole life.
 import * as THREE from "three";
 import { Anim, FOV, SCREEN_LIFT, clamp, world } from "./anim";
@@ -17,8 +17,8 @@ export const cameraAt = (anim: Anim, t: number, width: number, height: number) =
 /** how tall each piece stands, in squares */
 export const TALL: Record<string, number> = { q: 1.75, k: 1.9, b: 1.45, n: 1.25, r: 1.1, p: 1 };
 
-/** clear of the apps' buttons and the coach's bubble (the duel's tiles), the TikTok icons down the right, and the captions */
-export const coachSafe = (anim: Anim): Safe => ({ top: anim.tl.format === "duel" ? 400 : 450, bottom: 1520, left: 40, right: 950 });
+/** clear of the apps' buttons and the coach's bubble, the TikTok icons down the right, and the captions */
+export const coachSafe = (): Safe => ({ top: 450, bottom: 1520, left: 40, right: 950 });
 
 /** what a coach gag is about, on a frame: the top of the piece standing on its square as the gag starts (it stays on
  *  the square if that piece is then taken or moves on), in pixels, and its size from how wide a square looks there;
@@ -37,7 +37,7 @@ function subject(anim: Anim, g: GagCue, t: number, width: number, height: number
 /** A coach gag on a frame (src/gagSpot.ts): where it's drawn, and how far it sits outside the safe area (`push`, px at
  *  size 1), and how far it was off what it's about as it popped (`push0`). Null when its square is behind the camera. */
 export function coachGagAt(anim: Anim, g: GagCue, t: number, width: number, height: number) {
-  const safe = coachSafe(anim), s0 = subject(anim, g, g.t, width, height), s = subject(anim, g, t, width, height);
+  const safe = coachSafe(), s0 = subject(anim, g, g.t, width, height), s = subject(anim, g, t, width, height);
   if (!s0 || !s) return null;
   const at0 = gagWant(g.icon, s0.a, s0.k, safe), spot = gagSpot(g.icon, at0, gagWant(g.icon, s.a, s.k, safe, at0.flip), safe);
   return { ...spot, push: gagPush(g.icon, spot, safe), push0: gagMiss(g.icon, s0.a, at0, safe), ax: s.a.x, ay: s.a.y };
@@ -49,7 +49,7 @@ export function coachGagAt(anim: Anim, g: GagCue, t: number, width: number, heig
 export function coachAskCovers(anim: Anim, width: number, height: number, place: AskPlace = anim.tl.ask?.place ?? "low") {
   const ask = anim.tl.ask;
   if (!ask) return null;
-  const top = askTop(anim.tl.format, place), box = { x0: ASK_BOX.left - 10, x1: ASK_BOX.left + ASK_BOX.width + 10, y0: top - 10, y1: top + ASK_BOX.height + 10 };
+  const top = askTop(place), box = { x0: ASK_BOX.left - 10, x1: ASK_BOX.left + ASK_BOX.width + 10, y0: top - 10, y1: top + ASK_BOX.height + 10 };
   const things: { sq: string; ys: number[]; t0: number; t1: number; what: string }[] = [];
   if (anim.mate?.king) things.push({ sq: anim.mate.king, ys: [0.2, TALL.k], t0: ask.t, t1: anim.tl.duration, what: `the mated king on ${anim.mate.king}` });
   for (const m of anim.tl.marks) if (m.t1 > ask.t) for (const s of m.squares) things.push({ sq: s, ys: [0.05], t0: Math.max(ask.t, m.t0), t1: m.t1, what: `the marked square ${s}` });

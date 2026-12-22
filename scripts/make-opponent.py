@@ -1,4 +1,4 @@
-# Builds a duel opponent with MakeHuman (MPFB in Blender, CC0 assets) and exports it as public/opponents/<name>.glb.
+# Builds a player for the promos with MakeHuman (MPFB in Blender, CC0 assets) and exports it as public/opponents/<name>.glb.
 # blender --background --python scripts/make-opponent.py -- vince          (a recipe from scripts/opponents.json)
 # blender --background --python scripts/make-opponent.py -- '<json>'      (a new one)
 #   json: {"name": "vince", "macro": {...MakeHuman macros...}, "skin": "...", "hair": "...", "clothes": ["..."],

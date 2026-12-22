@@ -1,5 +1,5 @@
-// A fighter: a MakeHuman person (CC0) drawn like a cel-shaded anime character (flat light bands, an ink outline, a rim of
-// light), bent into poses by code: two-bone IK for arms and legs, a bending spine, a head that looks at things.
+// A player: a MakeHuman person (CC0), cel-shaded (flat light bands, an ink outline, a rim of light), bent into poses by
+// code: two-bone IK for arms and legs, a bending spine, a head that looks at things, fingers that close on what they hold.
 import * as THREE from "three";
 import { clamp } from "../anim";
 import type { Pose, V3 } from "./direct";
@@ -36,13 +36,9 @@ function bands() {
 export class FighterRig {
   private rest = new Map<THREE.Bone, THREE.Quaternion>();
   private pelvisRest: THREE.Vector3;
-  readonly rim = { value: new THREE.Color("#9fb7ff") };
-  readonly rimK = { value: 0.55 };
-  readonly auraCol = { value: new THREE.Color("#ffffff") };
-  readonly auraK = { value: 0 };
-  private glow: THREE.Sprite[] = [];
-  private cane?: THREE.Mesh;
-  private lens?: THREE.MeshBasicMaterial;
+  /** the rim of light on the edges: cool, soft */
+  readonly rim = { value: new THREE.Color("#a9c2ff") };
+  readonly rimK = { value: 0.35 };
   readonly k: number;
 
   private constructor(readonly info: Info, readonly root: THREE.Object3D, private b: Record<string, THREE.Bone>) {
@@ -51,7 +47,7 @@ export class FighterRig {
     this.k = info.dims.head[1] / 1.623;
   }
 
-  static async load(loader: { loadAsync: (u: string) => Promise<{ scene: THREE.Object3D }> }, url: string, info: Info, glowTex: THREE.Texture) {
+  static async load(loader: { loadAsync: (u: string) => Promise<{ scene: THREE.Object3D }> }, url: string, info: Info) {
     const g = await loader.loadAsync(url), root = g.scene, b: Record<string, THREE.Bone> = {};
     const grad = bands();
     const meshes: THREE.SkinnedMesh[] = [];
@@ -65,10 +61,10 @@ export class FighterRig {
       if (src.map) src.map.colorSpace = THREE.SRGBColorSpace;
       if (!eyes) {
         mat.onBeforeCompile = (sh) => {
-          sh.uniforms.rimCol = f.rim; sh.uniforms.rimK = f.rimK; sh.uniforms.auraCol = f.auraCol; sh.uniforms.auraK = f.auraK;
-          sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform vec3 rimCol, auraCol; uniform float rimK, auraK;")
+          sh.uniforms.rimCol = f.rim; sh.uniforms.rimK = f.rimK;
+          sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform vec3 rimCol; uniform float rimK;")
             .replace("#include <opaque_fragment>", `{ float fr = 1. - saturate(dot(normal, normalize(vViewPosition)));
-              outgoingLight += rimCol * rimK * smoothstep(.55, .85, fr) + auraCol * auraK * pow(fr, 3.4) * 0.75; }
+              outgoingLight += rimCol * rimK * smoothstep(.55, .85, fr); }
 #include <opaque_fragment>`);
         };
         mat.customProgramCacheKey = () => `fighter-${strands}`;
@@ -82,28 +78,6 @@ export class FighterRig {
         const o = new THREE.SkinnedMesh(m.geometry, ink); o.frustumCulled = false; o.castShadow = false;
         o.bind(m.skeleton, m.bindMatrix);
         m.parent!.add(o);
-        // the aura: a second, bigger shell that glows at its edges
-        const auraMat = new THREE.ShaderMaterial({
-          transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
-          uniforms: { col: f.auraCol, k: f.auraK, time: { value: 0 } },
-          vertexShader: `#include <common>
-            #include <skinning_pars_vertex>
-            varying vec3 vN; varying vec3 vV; varying float vY;
-            void main(){
-              #include <skinbase_vertex>
-              #include <beginnormal_vertex>
-              #include <skinnormal_vertex>
-              vec3 transformed = vec3(position) + normal * 0.022;
-              #include <skinning_vertex>
-              vec4 mv = modelViewMatrix * vec4(transformed, 1.);
-              vN = normalize(normalMatrix * objectNormal); vV = -mv.xyz; vY = transformed.y;
-              gl_Position = projectionMatrix * mv; }`,
-          fragmentShader: `uniform vec3 col; uniform float k; varying vec3 vN; varying vec3 vV; varying float vY;
-            void main(){ float fr = pow(1. - abs(dot(normalize(vN), normalize(vV))), 3.2); float a = fr * k * 0.85; if (a < .004) discard; gl_FragColor = vec4(col * a, a); }`,
-        });
-        const shell = new THREE.SkinnedMesh(m.geometry, auraMat); shell.frustumCulled = false; shell.castShadow = false; shell.renderOrder = 5;
-        shell.bind(m.skeleton, m.bindMatrix);
-        m.parent!.add(shell);
       }
     }
     root.updateWorldMatrix(true, true);
@@ -121,47 +95,6 @@ export class FighterRig {
       toe.scale.set(1, 0.8, 1.1); toe.position.set(0, -0.002, len / 2 - 0.03); shoe.add(toe);
       const ink = new THREE.Mesh(shoe.geometry, shoeInk); ink.scale.setScalar(1.07); shoe.add(ink);
       root.add(shoe); shoe.updateWorldMatrix(true, false); foot.attach(shoe);
-    }
-    // the eyes: where they are, in the head bone's space
-    const eyeMesh = meshes.find((m) => /high-poly|low-poly/i.test((m.material as THREE.Material).name ?? "") || /high-poly/.test(m.name));
-    const head = b.head, inv = head.matrixWorld.clone().invert();
-    let eyeL = v(0.032, info.dims.head[1] + 0.06, info.dims.head[2] + 0.085), eyeR = v(-0.032, eyeL.y, eyeL.z);
-    if (eyeMesh) {
-      const pos = eyeMesh.geometry.getAttribute("position"), l = v(), r = v(); let nl = 0, nr = 0;
-      for (let i = 0; i < pos.count; i++) { const p = v(pos.getX(i), pos.getY(i), pos.getZ(i)); if (p.x > 0) { l.add(p); nl++; } else { r.add(p); nr++; } }
-      if (nl && nr) { eyeL = l.divideScalar(nl); eyeR = r.divideScalar(nr); }
-    }
-    const eL = eyeL.clone().applyMatrix4(inv), eR = eyeR.clone().applyMatrix4(inv);
-    // glowing eyes (used when her power comes)
-    for (const e of [eL, eR]) {
-      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(info.color).multiplyScalar(3), blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, toneMapped: false, transparent: true }));
-      s.position.copy(e).add(v(0, 0, 0.004)); s.scale.setScalar(0.05); s.renderOrder = 20; s.visible = false;
-      head.add(s); f.glow.push(s);
-    }
-    if (info.props.includes("glasses")) {
-      const gold = new THREE.MeshStandardMaterial({ color: "#d8b46a", metalness: 1, roughness: 0.28 });
-      const glasses = new THREE.Group(), mid = eL.clone().add(eR).multiplyScalar(0.5), w = eL.distanceTo(eR);
-      for (const e of [eL, eR]) {
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.019, 0.0022, 8, 28), gold);
-        ring.position.copy(e).add(v(0, 0, 0.016)); ring.scale.set(1.08, 0.86, 1); glasses.add(ring);
-      }
-      f.lens = new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
-      for (const e of [eL, eR]) { const l = new THREE.Mesh(new THREE.CircleGeometry(0.0185, 24), f.lens); l.position.copy(e).add(v(0, 0, 0.0165)); l.scale.set(1.08, 0.86, 1); glasses.add(l); }
-      const bridge = new THREE.Mesh(new THREE.CylinderGeometry(0.0016, 0.0016, Math.max(0.005, w - 0.04), 6), gold);
-      bridge.rotation.z = Math.PI / 2; bridge.position.copy(mid).add(v(0, 0.004, 0.018)); glasses.add(bridge);
-      for (const [e, s] of [[eL, 1], [eR, -1]] as const) {
-        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.0025, 0.0025, 0.1), gold);
-        arm.position.copy(e).add(v(s * 0.021, 0.004, -0.032)); glasses.add(arm);
-      }
-      head.add(glasses);
-    }
-    if (info.props.includes("cane")) {
-      const L = 0.88 * f.k;
-      f.cane = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.012, L, 10), new THREE.MeshToonMaterial({ color: "#3a2416", gradientMap: grad }));
-      f.cane.castShadow = true;
-      const handle = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.013, 8, 16, Math.PI), f.cane.material);
-      handle.position.set(0.045, L / 2, 0); f.cane.add(handle);
-      root.add(f.cane);
     }
     return f;
   }
@@ -181,52 +114,43 @@ export class FighterRig {
 
   /** `reachW`: hands sent to points in the world (a piece, the clock, a pen on paper, a phone), each with a weight and how
    *  closed the fingers are (`g`); `relax`: how curled the fingers of a hand that holds nothing are (0 = the model's own) */
-  apply(p: Pose, place: { pos: V3; yaw: number }, look: V3, cast: { at: V3; w: number } | null, t: number, aura: number, eyes: number, glint: number,
+  apply(p: Pose, place: { pos: V3; yaw: number }, look: V3,
     reachW: { l: { at: V3; w: number; g?: number } | null; r: { at: V3; w: number; g?: number } | null } = { l: null, r: null }, relax = 0) {
     const { b, k } = this;
     for (const [bone, q] of this.rest) bone.quaternion.copy(q);
     b.pelvis.position.copy(this.pelvisRest);
-    this.root.position.set(place.pos[0], place.pos[1] + p.float, place.pos[2]);
+    this.root.position.set(place.pos[0], place.pos[1], place.pos[2]);
     this.root.rotation.set(0, place.yaw, 0);
     this.root.updateWorldMatrix(true, true);
     const F = v(Math.sin(place.yaw), 0, Math.cos(place.yaw)), R = v(-Math.cos(place.yaw), 0, Math.sin(place.yaw)), U = v(0, 1, 0);
     const local = (a: V3, s = k) => R.clone().multiplyScalar(a[0] * s).add(U.clone().multiplyScalar(a[1] * s)).add(F.clone().multiplyScalar(a[2] * s));
-    const ground = v(place.pos[0], place.pos[1] + p.float, place.pos[2]);
+    const ground = v(place.pos[0], place.pos[1], place.pos[2]);
 
     // where the head points before any bending: its forward is the body's
     const headRest = b.head.getWorldQuaternion(new THREE.Quaternion());
 
-    // hips down (and a laugh's bounce), then the spine
-    const bounce = p.bounce * 0.018 * Math.abs(Math.sin(t * 13));
-    const hipW = wpos(b.pelvis).add(U.clone().multiplyScalar(-p.drop * k + bounce));
+    // hips down, then the spine
+    const hipW = wpos(b.pelvis).add(U.clone().multiplyScalar(-p.drop * k));
     b.pelvis.position.copy(b.pelvis.parent!.worldToLocal(hipW));
     b.pelvis.updateWorldMatrix(false, true);
-    if (p.kneel) turn(b.pelvis, R, -0.15 * p.kneel);
     for (const [bone, share] of [[b.spine_01, 0.3], [b.spine_02, 0.36], [b.spine_03, 0.34]] as const) {
       turn(bone, R, -p.lean * share); turn(bone, F, p.side * share); turn(bone, U, p.twist * share);
     }
 
-    // legs: feet planted (or a knee down)
+    // legs: feet planted
     for (const [side, foot, s] of [["l", p.footL, -1], ["r", p.footR, 1]] as const) {
-      const kneeDown = side === "r" ? p.kneel : 0;
-      const target = ground.clone().add(local(foot)).add(U.clone().multiplyScalar(0.075 * k + kneeDown * 0.04));
-      const pole = wpos(this.b[`calf_${side}`]).add(F.clone().multiplyScalar(1.2)).add(R.clone().multiplyScalar(s * 0.25)).add(U.clone().multiplyScalar(-kneeDown * 0.6));
+      const target = ground.clone().add(local(foot)).add(U.clone().multiplyScalar(0.075 * k));
+      const pole = wpos(this.b[`calf_${side}`]).add(F.clone().multiplyScalar(1.2)).add(R.clone().multiplyScalar(s * 0.25));
       this.limb(`thigh_${side}`, `calf_${side}`, `foot_${side}`, target, pole);
-      const toe = kneeDown > 0.5 ? U.clone().multiplyScalar(-1).add(F.clone().multiplyScalar(-0.3)) : F.clone().add(R.clone().multiplyScalar(s * 0.18)).add(U.clone().multiplyScalar(-0.3));
+      const toe = F.clone().add(R.clone().multiplyScalar(s * 0.18)).add(U.clone().multiplyScalar(-0.3));
       aim(this.b[`foot_${side}`], this.b[`ball_${side}`], toe);
     }
 
-    // arms: hands placed around the chest; a cast reaches out towards the piece it moves
+    // arms: hands placed around the chest, or sent to what they reach for
     const sL = wpos(b.upperarm_l), sR = wpos(b.upperarm_r), C = sL.clone().add(sR).multiplyScalar(0.5);
-    const reach = wpos(b.lowerarm_r).distanceTo(sR) + wpos(b.hand_r).distanceTo(wpos(b.lowerarm_r));
     for (const [side, hand, elbow, sh] of [["l", p.handL, p.elbowL, sL], ["r", p.handR, p.elbowR, sR]] as const) {
-      let target = C.clone().add(local(hand));
-      let pole = sh.clone().add(local(elbow, 1));
-      if (cast && side === "r" && cast.w > 0) {
-        const dir = V(cast.at).sub(sh).normalize();
-        target.lerp(sh.clone().add(dir.multiplyScalar(reach * 0.96)), cast.w);
-        pole.lerp(sh.clone().add(R.clone().multiplyScalar(1)).add(U.clone().multiplyScalar(-1)), cast.w);
-      }
+      const target = C.clone().add(local(hand));
+      const pole = sh.clone().add(local(elbow, 1));
       const want = side === "l" ? reachW.l : reachW.r;
       if (want && want.w > 0) {
         // the elbow drops and opens out to its own side
@@ -252,22 +176,6 @@ export class FighterRig {
     }
     turn(b.head, R, -p.pitch); turn(b.head, U, p.yaw); turn(b.head, F, p.roll);
     this.root.updateWorldMatrix(true, true);
-
-    // looks
-    const col = new THREE.Color(this.info.color);
-    this.auraCol.value.copy(col); this.auraK.value = aura;
-    this.rim.value.set("#a9c2ff").lerp(col, clamp(aura * 1.4)); this.rimK.value = 0.35 + aura * 0.5;
-    for (const g of this.glow) { g.visible = eyes > 0.01; g.material.opacity = 0.85 * eyes; g.scale.setScalar(0.013 + 0.008 * eyes + 0.002 * Math.sin(t * 20)); }
-    if (this.lens) this.lens.opacity = glint;
-    if (this.cane) {
-      const hand = wpos(b.hand_r).add(wpos(b.middle_01_r)).multiplyScalar(0.5);
-      const len = 0.88 * k, dir = U.clone().multiplyScalar(-1).add(F.clone().multiplyScalar(0.12)).normalize();
-      const mid = hand.clone().add(dir.clone().multiplyScalar(len / 2 - 0.05));
-      this.root.worldToLocal(mid);
-      this.cane.position.copy(mid);
-      const qWorld = new THREE.Quaternion().setFromUnitVectors(v(0, -1, 0), dir), rootQ = this.root.getWorldQuaternion(new THREE.Quaternion());
-      this.cane.quaternion.copy(rootQ.invert().multiply(qWorld));
-          }
   }
 
   /** close a hand's fingers towards its palm: 0 = as modelled, 1 = a fist */

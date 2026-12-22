@@ -63,7 +63,7 @@ export const Captions: React.FC<{ anim: Anim; t: number; font: string }> = ({ an
   while (face > up && all[face - 1].beat.mood === p.beat.mood) face--;
   return (
     <AbsoluteFill style={{ fontFamily: font }}>
-      {cd ? <Countdown t={t} c={cd} /> : p?.stamp ? <Stamp text={p.words.map((w) => w.text).join(" ").replace(/[.]$/, "")} u={t - p.t0} left={p.t1 - t} tone={p.beat.stampTone ?? "good"} /> : p && anim.tl.format === "duel" ? <Line phrase={p} t={t} /> : p ? <Coach mood={p.beat.mood} phrase={p} t={t} up={all[up].t0} face={face > up ? all[face].t0 : all[up].t0} /> : null}
+      {cd ? <Countdown t={t} c={cd} /> : p?.stamp ? <Stamp text={p.words.map((w) => w.text).join(" ").replace(/[.]$/, "")} u={t - p.t0} left={p.t1 - t} tone={p.beat.stampTone ?? "good"} /> : p ? <Coach mood={p.beat.mood} phrase={p} t={t} up={all[up].t0} face={face > up ? all[face].t0 : all[up].t0} /> : null}
     </AbsoluteFill>
   );
 };
@@ -103,26 +103,6 @@ const Coach: React.FC<{ mood: Mood; phrase: Phrase; t: number; up: number; face:
           </div>
         </div>
       </div>
-    </div>
-  );
-};
-
-/** a duel's captions: a few words at a time, each word on its own chunky tile; the word that matters is coloured */
-const Line: React.FC<{ phrase: Phrase; t: number }> = ({ phrase, t }) => {
-  const u = t - phrase.t0, a = phrase.t0 <= 0 ? 1 : ramp(u, 0, 0.07), s = phrase.t0 <= 0 ? 1 : interpolate(u, [0, 0.09, 0.16], [0.9, 1.04, 1], { ...clampOpt, easing: Easing.out(Easing.quad) });
-  // the hook is shown whole: up to three rows, in smaller tiles when it's long
-  const fs = phrase.hook && phrase.words.map((w) => w.text).join(" ").length > 30 ? 54 : 62;
-  return (
-    <div style={{ position: "absolute", top: TOP, left: 56, right: 56, display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "22px 12px", opacity: a, transform: `scale(${s})`, transformOrigin: "50% 40px" }}>
-      {phrase.words.map((w, i) => {
-        const hot = phrase.beat.hot[key(w.text)], square = /^[a-h][1-8][.,!?]*$/.test(w.text), c = BOX[hot ?? "plain"];
-        return (
-          <span key={i} style={{ display: "inline-block", whiteSpace: "pre", color: !hot && square ? BRAND.square : c.ink, fontWeight: 900, fontSize: fs, lineHeight: 1,
-            padding: "10px 18px 14px", borderRadius: 22, ...chunk(c.face, c.rim, 11, 4) }}>
-            {w.text.replace(/'/g, "’").replace(/[.]$/, "")}
-          </span>
-        );
-      })}
     </div>
   );
 };

@@ -150,7 +150,7 @@ export class Hall {
     // the chairs
     const cloth = new THREE.MeshStandardMaterial({ color: "#252a33", roughness: 0.9 });
     for (const f of d.fighters) {
-      const { pos } = d.place(f.id, 0), F = d.forward(f.id, 0), chair = new THREE.Group();
+      const { pos } = d.place(f.id), F = d.forward(f.id), chair = new THREE.Group();
       const seat = new THREE.Mesh(new RoundedBoxGeometry(0.46, 0.06, 0.44, 2, 0.02), cloth); seat.position.set(0, 0.43, 0); chair.add(seat);
       const back = new THREE.Mesh(new RoundedBoxGeometry(0.44, 0.46, 0.05, 2, 0.02), cloth); back.position.set(0, 0.74, -0.23); back.rotation.x = -0.1; chair.add(back);
       for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.4, 8), metal); l.position.set(x * 0.2, 0.2, z * 0.19); chair.add(l); }
@@ -184,7 +184,7 @@ export class Hall {
       N.add(clip);
       // the opponent's sheet: the same game, in their own hand, by their right hand
       const opp = d.opponent(s.who).id, q = paper((g) => drawSheet(g, { ...s, who: opp }, hand, print, s.moves.length));
-      const R = d.right(opp, 0), F = d.forward(opp, 0), c = Math.cos(0.1), sn = Math.sin(0.1);
+      const R = d.right(opp), F = d.forward(opp), c = Math.cos(0.1), sn = Math.sin(0.1);
       place(q.mesh, { pos: d.tablePoint(opp, 0.4, 0.2, 0.0007), x: [R[0] * c + F[0] * sn, 0, R[2] * c + F[2] * sn], y: [F[0] * c - R[0] * sn, 0, F[2] * c - R[2] * sn], z: [0, 1, 0] });
       N.add(q.mesh);
       this.pen = this.makePen(); N.add(this.pen);

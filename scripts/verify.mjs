@@ -15,7 +15,7 @@ const dir = mkdtempSync(join(tmpdir(), "chess-"));
 buildSync({ entryPoints: ["src/anim.ts"], bundle: true, format: "esm", outfile: `${dir}/anim.mjs`, logLevel: "error" });
 const { Anim } = await import(pathToFileURL(`${dir}/anim.mjs`));
 buildSync({ entryPoints: ["src/phrases.ts"], bundle: true, format: "esm", outfile: `${dir}/phrases.mjs`, logLevel: "error" });
-const { phrases, maxLine, hookMax } = await import(pathToFileURL(`${dir}/phrases.mjs`)); // the captions exactly as the video cuts them
+const { phrases, MAX_LINE, HOOK_MAX } = await import(pathToFileURL(`${dir}/phrases.mjs`)); // the captions exactly as the video cuts them
 const tl = JSON.parse(readFileSync(dry ? `out/dry/${id}.json` : `src/data/${id}.json`, "utf8"));
 const script = JSON.parse(readFileSync(`openings/${id}.json`, "utf8")), brand = JSON.parse(readFileSync("brand.json", "utf8"));
 const anim = new Anim(tl);
@@ -62,7 +62,7 @@ for (const a of tl.arrows) {
 // the captions: every stamp shows as its own big tile, and every line fits
 const captionLines = phrases(tl);
 for (const b of tl.beats) if (b.stamp) ok(captionLines.some((p) => p.stamp && p.beat.i === b.i), `beat ${b.i}: the stamp "${b.stamp}" never shows (it has to be a whole phrase, cut at . , ! or ?)`);
-for (const p of captionLines) { const s = p.words.map((w) => w.text).join(" "); ok(s.length <= (p.hook ? hookMax(tl) : maxLine(tl)), `the caption "${s}" is too long for ${p.hook ? "the hook" : "one line"}`); }
+for (const p of captionLines) { const s = p.words.map((w) => w.text).join(" "); ok(s.length <= (p.hook ? HOOK_MAX : MAX_LINE),`the caption "${s}" is too long for ${p.hook ? "the hook" : "one line"}`); }
 ok(captionLines[0]?.hook === true, "the hook isn't on screen whole from the first frame (scripts/hooks.mjs keeps it short enough)");
 // marks from the mating beat on are the king's escape squares
 const mateMarks = anim.mate ? tl.marks.filter((m) => m.beat >= anim.mate.beat) : [];

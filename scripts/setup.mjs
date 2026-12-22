@@ -55,7 +55,7 @@ for (const [m, res] of Object.entries(MODELS)) {
   writeFileSync(done(m), "");
 }
 if (!only && !existsSync("public/hdri/lythwood_room.hdr")) { const h = (await api("lythwood_room")).hdri["2k"].hdr; await get(h.url, "public/hdri/lythwood_room.hdr", "md5", h.md5); }
-// the wood of the tournament table in the hall promos (battle reels with "set": "hall")
+// the wood of the tournament table in the promos
 const WOOD = { Diffuse: "diff", nor_gl: "nor", Rough: "rough" }, wood = (s) => `public/textures/walnut_veneer_02_${s}.jpg`;
 if (!only && Object.values(WOOD).some((s) => !existsSync(wood(s)))) {
   const w = await api("walnut_veneer_02");
@@ -73,14 +73,14 @@ line(existsSync("downloads/ggml-base.en.bin"), "whisper model for the voice chec
 line(existsSync("public/gags/version.txt"), "the gags' sounds", "npm run setup");
 line(existsSync("public/sfx") && readdirSync("public/sfx").length >= 11, "sound effects", "npm run sfx   (once, with your key; a few hundred ElevenLabs credits)");
 
-// battle reels can speak with a free voice that runs on this computer (Kokoro); it's big, so it only comes when asked for
+// a promo can speak with a free voice that runs on this computer (Kokoro); it's big, so it only comes when asked for
 if (!only && process.argv.includes("--kokoro")) {
   await get("https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx", "downloads/kokoro/kokoro-v1.0.onnx", "sha256", "7d5df8ecf7d4b1878015a32686053fd0eebe2bc377234608764cc0ef3636a6c5");
   await get("https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin", "downloads/kokoro/voices-v1.0.bin", "sha256", "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d");
 }
 const kokoro = existsSync("downloads/kokoro/kokoro-v1.0.onnx") && existsSync("downloads/kokoro/voices-v1.0.bin");
-console.log(`${kokoro ? "ok     " : "-      "} free local voice for battle reels (optional)${kokoro ? "" : "\n          → npm run setup -- --kokoro   (about 340 MB), and: pip install kokoro-onnx soundfile faster-whisper"}`);
+console.log(`${kokoro ? "ok     " : "-      "} free local voice for the promos (optional)${kokoro ? "" : "\n          → npm run setup -- --kokoro   (about 340 MB), and: pip install kokoro-onnx soundfile faster-whisper"}`);
 
-if (!only && !existsSync("src/data/battles/index.ts")) { mkdirSync("src/data/battles", { recursive: true }); writeFileSync("src/data/battles/index.ts", 'import type { BattleTimeline } from "../../battle/types";\nexport const battles: BattleTimeline[] = [];\n'); }
+if (!only && !existsSync("src/data/promos/index.ts")) { mkdirSync("src/data/promos", { recursive: true }); writeFileSync("src/data/promos/index.ts", 'import type { PromoTimeline } from "../../promo/types";\nexport const promos: PromoTimeline[] = [];\n'); }
 if (!only && !existsSync("src/data/index.ts")) { mkdirSync("src/data", { recursive: true }); writeFileSync("src/data/index.ts", 'import type { Timeline } from "../types";\nexport const timelines: Timeline[] = [];\n'); }
 console.log(missing ? `\n${missing} thing${missing > 1 ? "s" : ""} to fix above.` : "\nReady: npm run video -- queen-blunder");

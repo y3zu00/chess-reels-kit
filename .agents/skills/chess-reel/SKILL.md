@@ -7,15 +7,13 @@ description: Make a vertical 3D chess video (opening trap, queen sacrifice, chec
 
 One video is `openings/<id>.json` (script) and `openings/<id>.captions.txt` (post captions). The scripts do the rest.
 `openings/queen-blunder.json` is a complete, checked example: copy its shape. `openings/mate-in-two.json` is a puzzle
-with a "your turn" timer, `openings/blackburne-trap.json` is filmed from Black's side, and
-`openings/fishing-pole-trap.json` is the second format, a duel.
+with a "your turn" timer, and `openings/blackburne-trap.json` is filmed from Black's side.
 
-The third format, a **battle** (an anime-style fight told as a chess game: two characters, a giant board, a domain
-expansion, the mate as the final blow), has its own scripts and steps: [references/battle.md](references/battle.md),
-example `battles/wrong-grandma.json`. Its videos come out twice, with and without music, because the owner adds a
-trending sound in the app. The same engine makes **promos in a tournament hall** (seated Grandmasters, a scoresheet, a
-clock, a flashback, a phone that hands over to a clip of the app): "Promos in the hall" in the same file, example
-`battles/gm-scoresheet-promo.json`.
+The kit also makes **promos in a tournament hall** (seated Grandmasters, a scoresheet, a clock, a flashback, a phone
+that hands over to a clip of the app). They have their own scripts and steps: [references/promo.md](references/promo.md),
+example `promos/gm-scoresheet-promo.json`. Their videos come out twice, with and without music, because the owner adds a
+trending sound in the app. Those are the only two kinds: the duel and the anime battle were retired in December 2026,
+and the builds stop on their fields.
 
 ## Steps
 
@@ -24,9 +22,8 @@ clock, a flashback, a phone that hands over to a clip of the app): "Promos in th
    `--fen "<FEN>"`). Read it: know which move is the
    mistake, which replies are forced (`legal=1`), and what happens on every other reply. If the game is famous, confirm
    the players and year from two sources before saying them.
-2. **Write the script.** Pick the format first: the coach (the default) or a duel ("you against him", word tiles, the
-   opponent across the board); [references/script.md](references/script.md) has both, the fields and the writing rules and
-   [references/style.md](references/style.md) (what makes these work). Say every line aloud in your head: one idea each.
+2. **Write the script.** [references/script.md](references/script.md) has the fields and the writing rules, and
+   [references/style.md](references/style.md) what makes these work. Say every line aloud in your head: one idea each.
    The hook and the ending decide the numbers: a short hook with a stake ("The hook" in script.md), and the video ends on
    its payoff with a comment sticker, its own keyword and promise in `comment` ("The ending"). Never the site's name.
    Two to four **gags** (a stink, a sizzle, a skull… with their own sounds) on the real moments, each a pun on the
@@ -68,5 +65,6 @@ Rendering costs no agent usage at all, so spend yours on the writing:
 
 ## Limits today
 
-No promotions yet (castling neither, in a battle's shown moves; a hall promo's `played` moves may castle), and two music pieces for the coach and duel formats. Say so instead of faking it, or add the feature properly with its own check in
+No promotions yet (and no castling in a promo's shown moves; its `played` moves may castle), and two music pieces for the
+coach reels. Say so instead of faking it, or add the feature properly with its own check in
 `verify.mjs`.

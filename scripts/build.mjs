@@ -27,13 +27,10 @@ const note = (m) => console.log(`note: ${m}`);
 
 // ---- the script's fields, checked before any voice is made (a typo here would otherwise only show up as a broken render)
 const one = (v, allowed, what) => { if (v !== undefined && !allowed.includes(v)) fail(`${what} is ${allowed.map((x) => `"${x}"`).join(" or ")}, not "${v}"`); };
-one(script.format, ["coach", "duel"], "format");
+// the duel (word tiles, a person across the board) is retired: every reel is told by Coach Rep now
+if ((script.format !== undefined && script.format !== "coach") || script.opponent !== undefined) fail(`the duel format ("format": "duel", "opponent") is retired: take both out, and Coach Rep tells it`);
 one(script.side, ["w", "b"], "side");
 one(script.music, ["mountain-king", "turca"], "music");
-if (script.opponent !== undefined) {
-  if (script.format !== "duel") fail("an opponent sits at the desk in a duel only: add \"format\": \"duel\"");
-  if (!/^[a-z0-9-]+$/.test(script.opponent) || !existsSync(`public/opponents/${script.opponent}.glb`)) fail(`opponent: there's no public/opponents/${script.opponent}.glb (scripts/make-opponent.py makes one)`);
-}
 for (const [i, b] of script.beats.entries()) {
   one(b.mood, Object.keys(JSON.parse(readFileSync("brand.json", "utf8")).moods), `beat ${i}: mood`);
   one(b.stampTone, ["good", "bad"], `beat ${i}: stampTone`);
@@ -54,7 +51,7 @@ if (script.beats.every((b) => b.solo)) fail(`"solo" is for a line or two (like t
 if (script.beats.filter((b) => b.ask).length > 1) fail(`"ask" goes on one beat: the comment sticker pops once and stays to the end`);
 // the hook and the ending (scripts/hooks.mjs, scripts/comment.mjs)
 const ask = checkEnding(script, `openings/${id}.json`, fail);
-checkHook(script, `openings/${id}.json`, script.format === "duel" ? "duel" : "coach", fail, note);
+checkHook(script, `openings/${id}.json`, "coach", fail, note);
 
 // ---- chess: every ply of the line, with stable piece ids ("wNb1" = the piece that started on b1)
 const game = new Chess(script.fen); // a puzzle can start from any position
@@ -243,7 +240,7 @@ checkGags(gags, moves.filter((m) => m.badge).map((m) => ({ san: m.san, badge: m.
 const story = rewinds.length ? moves.find((m) => m.t0 > rewinds[0].t0) : moves.find((m) => m.beat > 0 || script.hookPly === undefined);
 checkPace({ rewind: rewinds[0]?.t0, firstMove: story?.t0, puzzle: !!script.beats[0].countdown, dry }, fail, note);
 
-const tl = { id, title: script.title, duration, pieces, startState, beats, moves, arrows, marks, rewinds, shots, greys, ask: { t: askAt, ...ask }, ...(countdowns.length ? { countdowns } : {}), ...(gags.length ? { gags } : {}), ...(script.side === "b" ? { side: "b" } : {}), ...(script.format === "duel" ? { format: "duel" } : {}), ...(script.opponent ? { opponent: script.opponent } : {}), ...(toppleAt ? { toppleAt } : {}) };
+const tl = { id, title: script.title, duration, pieces, startState, beats, moves, arrows, marks, rewinds, shots, greys, ask: { t: askAt, ...ask }, ...(countdowns.length ? { countdowns } : {}), ...(gags.length ? { gags } : {}), ...(script.side === "b" ? { side: "b" } : {}), ...(toppleAt ? { toppleAt } : {}) };
 // every gag seen on its square: the camera shows it, and doesn't move off it too soon
 await checkGagShots(tl, fail);
 // the comment sticker goes where it covers nothing the end is about (the mated king, the escape squares)

@@ -1,76 +1,69 @@
-// A battle reel's script -> voices + timeline. node scripts/battle-build.mjs <id> [--dry] [--look]
-// --dry (npm run battle:check) does everything but the voice: no key, no internet, made-up word times.
-// --look (with --dry) also writes that made-up timeline where the renderer reads it, so battle:stills can show the look
+// A promo's script -> voices + timeline. node scripts/promo-build.mjs <id> [--dry] [--look]
+// --dry (npm run promo:check) does everything but the voice: no key, no internet, made-up word times.
+// --look (with --dry) also writes that made-up timeline where the renderer reads it, so promo:stills can show the look
 //        before any voice is paid for (the next real build replaces it).
 // 1. replays the line with chess.js (an illegal move, or a beat that disagrees with the line, stops the build)
 // 2. voices every line: ElevenLabs when the key is set and the speaker has an `eleven` voice, otherwise the free local
 //    voice (Kokoro + faster-whisper, scripts/local-voice.py). Both are cached: only changed words cost anything.
-// 3. places every word, move, shot, pose and effect in time -> src/data/battles/<id>.json
-// The hook and the ending have their own rules (scripts/hooks.mjs, scripts/comment.mjs), and the captions file gets
-// its DM section from the script.
+// 3. places every word, move, shot, pose and effect in time -> src/data/promos/<id>.json
+// A promo follows its brief: the hook rules only advise (scripts/hooks.mjs), and it ends on the app, with no comment
+// sticker. It still needs an episode number of its own (scripts/comment.mjs).
 import { Chess } from "chess.js";
 import { createHash } from "node:crypto";
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { key, speak } from "./eleven.mjs";
 import { dims } from "./glb-dims.mjs";
-import { checkGagShots, placeAsk } from "./gag-check.mjs";
-import { checkGags, GAGS } from "./gags.mjs";
-import { askTime, checkEnding, syncCaptions } from "./comment.mjs";
-import { checkHook, checkPace } from "./hooks.mjs";
+import { checkNumber } from "./comment.mjs";
+import { checkHook } from "./hooks.mjs";
 
 const id = process.argv.slice(2).find((a) => !a.startsWith("--")), dry = process.argv.includes("--dry"), look = dry && process.argv.includes("--look");
-if (!/^[a-z0-9-]+$/.test(id ?? "")) throw new Error("usage: node scripts/battle-build.mjs <id>   (battles/<id>.json)");
-const script = JSON.parse(readFileSync(`battles/${id}.json`, "utf8"));
-if (script.id !== id) throw new Error(`battles/${id}.json says its id is ${script.id}`);
+if (!/^[a-z0-9-]+$/.test(id ?? "")) throw new Error("usage: node scripts/promo-build.mjs <id>   (promos/<id>.json)");
+const script = JSON.parse(readFileSync(`promos/${id}.json`, "utf8"));
+if (script.id !== id) throw new Error(`promos/${id}.json says its id is ${script.id}`);
 const fail = (m) => { throw new Error(`${id}: ${m}`); };
 const note = (m) => console.log(`note: ${m}`);
 const round = (x) => Math.round(x * 1000) / 1000;
 const norm = (w) => w.toLowerCase().replace(/[^\p{L}\p{N}+#-]/gu, "").replace(/[+#]$/, "");
 const sq = (s) => [s.charCodeAt(0) - 97, Number(s[1]) - 1];
-const LEAD = 0.12, GAP = 0.1, TAIL = 0.5, MOVE = 0.95, AFTER_CAPTURE = 0.3;
-// in the hall a hand moves the pieces: a little slower than a piece flying; a remembered move is quicker
-const HALL_MOVE = 0.9, FLASH_MOVE = 0.75;
+const LEAD = 0.12, GAP = 0.1, TAIL = 0.5, AFTER_CAPTURE = 0.3;
+// a hand moves the pieces; a remembered move is quicker
+const HAND_MOVE = 0.9, FLASH_MOVE = 0.75;
 
 // ---- what the script may say, checked before any voice is made
-const set = script.set ?? "park";
-if (!["park", "hall"].includes(set)) fail(`set is "park" or "hall", not "${set}"`);
-const hall = set === "hall";
-const SHOTS = ["face", "hero", "over", "board", "clash", "piece", "reveal", "drop", "top", "pin", "versus",
-  ...(hall ? ["hand", "clock", "sheet", "review", "flashback", "medium", "table", "phone"] : [])];
-const POSES = hall ? ["sit", "write", "think", "review", "phone", "slump"] : ["idle", "cane", "cross", "point", "cast", "summon", "laugh", "shock", "defeat"];
-const FX = ["banner", "technique", "impact", "mark", "power", "hush", "domain", "undomain", "counter", "stamp", "beam", "cta", "gag", ...(hall ? ["resign", "tap"] : [])];
+// the anime battles in the park are retired: a promo is always at the tournament table ("set": "hall" may stay)
+if (script.set !== undefined && script.set !== "hall") fail(`the anime battles ("set": "${script.set}") are retired: a promo is at the tournament table. Take "set" out`);
+// a battle never said "set" (the park was the default): its own effects and poses give an old battle script away
+const PARK_FX = ["banner", "technique", "impact", "mark", "power", "hush", "domain", "undomain", "counter", "stamp", "beam", "cta", "gag"];
+const PARK_POSES = ["idle", "cane", "cross", "point", "cast", "summon", "laugh", "shock", "defeat"];
+const park = script.beats.flatMap((b) => [...(b.fx ?? []).map((f) => f.type).filter((x) => PARK_FX.includes(x)), ...(b.poses ?? []).map((p) => p.pose).filter((x) => PARK_POSES.includes(x))]);
+if (park.length) fail(`"${park[0]}" belongs to the anime battles, and they're retired: a promo is at the tournament table and ends on the app (references/promo.md)`);
+const SHOTS = ["face", "piece", "hand", "clock", "sheet", "review", "flashback", "medium", "table", "phone"];
+const POSES = ["sit", "write", "think", "review", "phone", "slump"];
+const FX = ["resign", "tap"];
 const fighters = script.fighters ?? fail("no fighters");
 const who = Object.keys(fighters);
 if (who.length !== 2 || new Set(who.map((w) => fighters[w].side)).size !== 2) fail("two fighters, one playing White (side w) and one Black (side b)");
 for (const [w, f] of Object.entries(fighters)) {
   if (!existsSync(`public/opponents/${f.model}.glb`)) fail(`${w}: there's no public/opponents/${f.model}.glb`);
   if (!/^#[0-9a-f]{6}$/i.test(f.color ?? "")) fail(`${w}: color is a hex colour like #57e6a5`);
+  if (f.props !== undefined) fail(`${w}: "props" (the battles' cane and glasses) are retired: take them out`);
 }
 const one = (v, allowed, what) => { if (v !== undefined && !allowed.includes(v)) fail(`${what} is ${allowed.map((x) => `"${x}"`).join(" or ")}, not "${v}"`); };
 for (const [i, b] of script.beats.entries()) {
   one(b.by, ["narrator", ...who], `beat ${i}: by`);
   for (const s of b.shots ?? []) { one(s.type, SHOTS, `beat ${i}: shot type`); one(s.who, who, `beat ${i}: shot who`); }
   for (const p of b.poses ?? []) { one(p.who, who, `beat ${i}: pose who`); one(p.pose, POSES, `beat ${i}: pose`); }
-  for (const f of b.fx ?? []) {
-    one(f.type, FX, `beat ${i}: fx`); one(f.who, who, `beat ${i}: fx who`);
-    if (f.type === "gag") {
-      if (!f.icon) fail(`beat ${i}: a gag needs an icon: ${GAGS.join(", ")}`);
-      one(f.icon, GAGS, `beat ${i}: gag icon`);
-      if (f.square !== undefined && !/^[a-h][1-8]$/.test(f.square)) fail(`beat ${i}: a gag's "square" is a square like "f7", not "${f.square}"`);
-      if (f.square && f.who) fail(`beat ${i}: a gag goes on a square or on a fighter ("who"), not both`);
-    }
-  }
+  for (const f of b.fx ?? []) { one(f.type, FX, `beat ${i}: fx`); one(f.who, who, `beat ${i}: fx who`); }
   for (const m of b.moves ?? []) { one(m.badge, ["??", "!!", "!", "?", "?!"], `beat ${i}: badge`); if (m.flash && !script.flashback) fail(`beat ${i}: ${m.san} is a flashback move, but there's no "flashback"`); }
   for (const [w, h] of Object.entries(b.hot ?? {})) one(h, ["good", "bad", "gold"], `beat ${i}: hot "${w}"`);
   if ((b.show ?? b.say).split(" ").length !== b.say.split(" ").length) fail(`beat ${i}: say and show have different word counts`);
   for (const w of (b.show ?? b.say).split(" ")) if (w.length > 16) fail(`beat ${i}: "${w}" is too long for a caption`);
 }
-if (script.beats.flatMap((b) => b.fx ?? []).filter((f) => f.type === "cta").length > 1) fail(`one "cta": it pops the comment sticker, once, and it stays to the end`);
-// the hook and the ending (scripts/hooks.mjs, scripts/comment.mjs); a promo in the hall ends on the app instead
-const ask = checkEnding(script, `battles/${id}.json`, fail);
-checkHook(script, `battles/${id}.json`, hall ? "hall" : "battle", fail, note);
-if (hall && script.beats.some((b) => (b.fx ?? []).some((f) => f.type === "cta"))) fail(`"cta" is the park's comment sticker: a promo in the hall ends on the app`);
+if (script.comment) fail(`a promo ends on the app, so it has no comment sticker: take "comment" out`);
+// its own episode number (scripts/comment.mjs), and the hook (scripts/hooks.mjs: only advice, but never another video's hook)
+checkNumber(script, `promos/${id}.json`, fail);
+checkHook(script, `promos/${id}.json`, "promo", fail, note);
 
 // ---- chess: every ply, with stable piece ids ("wNb1" = the piece that started on b1)
 // "played": moves made before the reel starts (on the board and the scoresheets at the first frame, castling allowed);
@@ -100,7 +93,6 @@ const main = replay(script.fen, script.played, script.line, "line", false);
 const fb = script.flashback ? replay(script.flashback.fen, script.flashback.played, script.flashback.line, "flashback", true) : null;
 if (fb) for (const san of words(script.flashback.after)) { const m = fb.game.move(san); if (m.san !== san) fail(`flashback after: write ${san} as ${m.san}`); }
 const pieces = [...main.pieces, ...(fb?.pieces ?? [])], plies = main.plies;
-if (!hall && (script.played || fb)) fail(`"played" and "flashback" are for the hall ("set": "hall")`);
 
 // ---- voices: one take per line
 const speakerOf = (b) => (b.by && b.by !== "narrator" ? fighters[b.by].voice : script.narrator.voice);
@@ -138,9 +130,9 @@ else {
   const local = jobs.filter((j) => !j.eleven && !existsSync(`${j.out}.json`));
   if (local.length) {
     const kdir = process.env.KOKORO_DIR ?? "downloads/kokoro";
-    if (!existsSync(`${kdir}/kokoro-v1.0.onnx`)) fail(`the free local voice needs Kokoro's model in ${kdir} (see .agents/skills/chess-reel/references/battle.md), or set an ElevenLabs voice for every speaker`);
+    if (!existsSync(`${kdir}/kokoro-v1.0.onnx`)) fail(`the free local voice needs Kokoro's model in ${kdir} (see .agents/skills/chess-reel/references/promo.md), or set an ElevenLabs voice for every speaker`);
     writeFileSync(`voice-cache/${id}/jobs.json`, JSON.stringify(local));
-    const py = process.env.BATTLE_PYTHON ?? "python";
+    const py = process.env.PROMO_PYTHON ?? "python";
     const r = spawnSync(py, ["-I", "scripts/local-voice.py", `voice-cache/${id}/jobs.json`, kdir], { stdio: "inherit" });
     if (r.status) fail("the local voice failed (see above)");
   }
@@ -173,17 +165,15 @@ for (const [i, b] of script.beats.entries()) {
     if (!p || p.san !== m.san) fail(`beat ${i}: expected ${p?.san}${m.flash ? " (flashback)" : ""}, the script says ${m.san}`);
     const prev = moves.at(-1);
     const t0 = round(Math.max(at(m.at, m.san) - 0.12, free + (prev?.captured ? AFTER_CAPTURE : 0.12)));
-    const dur = p.mate ? 1.5 : m.flash ? FLASH_MOVE : hall ? HALL_MOVE : MOVE; // the last blow takes its time
+    const dur = p.mate ? 1.5 : m.flash ? FLASH_MOVE : HAND_MOVE; // a mate takes its time
     // a flashback's plies are numbered from 100, so they never share a number with the game's
     moves.push({ ...p, ply: m.flash ? 100 + fply : ply, beat: i, t0, t1: round(t0 + dur), ...(m.badge ? { badge: m.badge } : {}) });
     free = t0 + dur; if (m.flash) fply++; else ply++;
   }
   const end = Math.max(t + tk.duration, (b.moves?.length ? free + 0.15 : 0));
   cursor = 0;
-  for (const [k, s] of (b.shots ?? []).entries()) {
-    let st = s.at ? at(s.at, "shot") - 0.1 : t - 0.1;
-    const first = moves.find((m) => m.beat === i && m.t0 >= st - 0.01);
-    if (k === 0 && first && ["board", "clash"].includes(s.type)) st = Math.min(st, first.t0 - 0.5);
+  for (const s of b.shots ?? []) {
+    const st = s.at ? at(s.at, "shot") - 0.1 : t - 0.1;
     const { at: _a, ...rest } = s;
     shots.push({ ...rest, beat: i, t: round(Math.max(0, st)) });
   }
@@ -193,14 +183,7 @@ for (const [i, b] of script.beats.entries()) {
   cursor = 0;
   for (const f of b.fx ?? []) {
     const { at: _a, after, ...rest } = f;
-    let ft = f.after !== undefined ? t + tk.duration + after : at(f.at, f.type);
-    // a gag: on a fighter ("who"), or on a square (the one the beat's last move lands on, unless it says); it pops as
-    // that move lands unless it has its own word
-    if (f.type === "gag") {
-      const last = moves.filter((m) => m.beat === i).at(-1);
-      if (!f.who && !f.square) rest.square = last?.to ?? fail(`beat ${i}: say where the ${f.icon} gag goes ("square": "f7", or "who"): this beat has no move`);
-      if (f.at === undefined && f.after === undefined && last) ft = last.t0 + 0.88 * (last.t1 - last.t0) + 0.03;
-    }
+    const ft = f.after !== undefined ? t + tk.duration + after : at(f.at, f.type);
     fx.push({ ...rest, beat: i, t: round(ft) });
   }
   // the spliced video: the screen fills the frame on its word; each part starts on its word (or after the line)
@@ -220,26 +203,13 @@ for (const [i, b] of script.beats.entries()) {
 }
 if (ply !== plies.length) fail(`the beats stop at ply ${ply} of ${plies.length}`);
 if (fb && fply !== fb.plies.length) fail(`the beats stop at flashback ply ${fply} of ${fb.plies.length}`);
-// the end: the last line, a short hold, and the video loops back into the hook
+// the end: the last line and a short hold (a promo's clip usually runs past it, below)
 let duration = round(t - GAP + (script.tail ?? TAIL));
-// the comment sticker: on the "cta" effect's word, or the last line (the end holds a little longer if it must, to read
-// it). The domain ends in a white flash (src/battle/direct.ts: it peaks FLASH_PEAK after "undomain"): a sticker that
-// would pop under it pops at its peak instead, so the park comes back with the sticker already on it.
-const FLASH_PEAK = 0.12, undoAt = fx.find((f) => f.type === "undomain")?.t;
-const afterFlash = (t) => (undoAt !== undefined && t > undoAt - 0.1 && t < undoAt + FLASH_PEAK ? undoAt + FLASH_PEAK : t);
-let askAt;
-if (ask) { const a = askTime(beats, duration, fx.find((f) => f.type === "cta")?.t, fail, afterFlash); askAt = round(a.t); duration = round(a.duration); }
-// a badge shows over its piece for 1.9 s from the landing (src/battle/Overlay.tsx); every gag is over before the sticker
-checkGags(fx.filter((f) => f.type === "gag").map((f) => ({ icon: f.icon, on: f.square, t: f.t, beat: f.beat })),
-  moves.filter((m) => m.badge).map((m) => { const land = m.t0 + 0.88 * (m.t1 - m.t0); return { san: m.san, badge: m.badge, on: m.to, t0: land, t1: land + 1.9 }; }),
-  askAt ?? duration, fail);
-// the story gets going right after the hook (a promo in the hall takes its time on purpose)
-if (!hall) checkPace({ firstMove: moves[0]?.t0, dry }, fail, note);
 // a clip that holds past the last line sets the length (its last part plays out)
 if (clipTl?.end !== undefined) { if (clipTl.end < round(t - GAP)) fail(`the clip's hold ends before the last line does`); duration = clipTl.end; }
 if (clipTl) {
   const c = script.clip, src = `public/${c.src}`;
-  if (!existsSync(src)) fail(`the clip ${src} isn't there: put the video in public/${c.src.split("/").slice(0, -1).join("/")}/ (see the battle docs)`);
+  if (!existsSync(src)) fail(`the clip ${src} isn't there: put the video in public/${c.src.split("/").slice(0, -1).join("/")}/ (see references/promo.md)`);
   const r = spawnSync("ffprobe", ["-v", "error", "-show_entries", "format=duration:stream=width,height", "-of", "json", src], { encoding: "utf8" });
   const info = JSON.parse(r.stdout || "{}"), len = Number(info.format?.duration), v = info.streams?.find((x) => x.width);
   if (v && (v.width * 16 !== v.height * 9)) fail(`the clip is ${v.width}x${v.height}: it has to be 9:16`);
@@ -271,33 +241,24 @@ function props() {
   if (P.phone) { whoOk(P.phone.who, "phone"); const tap = fx.find((f) => f.type === "tap"); out.phone = { who: P.phone.who, ...(tap ? { tap: tap.t } : {}) }; }
   return out;
 }
-const domain = fx.find((f) => f.type === "domain"), undomain = fx.find((f) => f.type === "undomain");
 const tl = {
-  id, title: script.title, duration, format: "battle",
-  fighters: who.map((w) => ({ id: w, model: fighters[w].model, name: fighters[w].name, title: fighters[w].title, color: fighters[w].color, side: fighters[w].side, props: fighters[w].props ?? [], dims: dims(`public/opponents/${fighters[w].model}.glb`) })),
+  id, title: script.title, duration,
+  fighters: who.map((w) => ({ id: w, model: fighters[w].model, name: fighters[w].name, title: fighters[w].title, color: fighters[w].color, side: fighters[w].side, dims: dims(`public/opponents/${fighters[w].model}.glb`) })),
   pieces, plies: moves, beats, shots, poses, fx,
-  ...(domain ? { domain: [domain.t, undomain?.t ?? duration + 1] } : {}),
-  ...(hall ? { set: "hall", props: props() } : {}),
+  ...(script.props ? { props: props() } : {}),
   ...(fbShot ? { flashback: [fbShot.t, fbEnd] } : {}),
   ...(clipTl ? { clip: clipTl } : {}),
-  ...(ask ? { ask: { t: askAt, ...ask } } : {}),
 };
-// the captions file: its DM section written from the script, and the keyword asked for in the TikTok and Instagram captions
-for (const problem of syncCaptions(`battles/${id}.captions.txt`, script, ask)) fail(problem);
-// every gag seen on what it's about: in the shot, not cut away from too soon, not under a stamp or a banner
-await checkGagShots(tl, fail);
-// the comment sticker goes where it covers no one's face
-await placeAsk(tl, script.comment?.place, fail);
 if (dry) {
   mkdirSync("out/dry", { recursive: true }); writeFileSync(`out/dry/${id}.json`, JSON.stringify(tl));
   console.log(`${id} (dry): about ${Math.round(duration)}s, ${moves.length} moves, ${beats.length} lines`);
   if (!look) process.exit(0);
-  console.log("--look: made-up word times, for battle:stills only (build for real before rendering)");
+  console.log("--look: made-up word times, for promo:stills only (build for real before rendering)");
 }
-mkdirSync("src/data/battles", { recursive: true });
-writeFileSync(`src/data/battles/${id}.json`, JSON.stringify(tl, null, 1));
-const all = readdirSync("src/data/battles").filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -5));
-writeFileSync("src/data/battles/index.ts", `// generated by scripts/battle-build.mjs\nimport type { BattleTimeline } from "../../battle/types";\n` +
-  all.map((n, k) => `import b${k} from "./${n}.json";\n`).join("") + `\nexport const battles = [${all.map((_, k) => `b${k}`).join(", ")}] as unknown as BattleTimeline[];\n`);
+mkdirSync("src/data/promos", { recursive: true });
+writeFileSync(`src/data/promos/${id}.json`, JSON.stringify(tl, null, 1));
+const all = readdirSync("src/data/promos").filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -5));
+writeFileSync("src/data/promos/index.ts", `// generated by scripts/promo-build.mjs\nimport type { PromoTimeline } from "../../promo/types";\n` +
+  all.map((n, k) => `import p${k} from "./${n}.json";\n`).join("") + `\nexport const promos = [${all.map((_, k) => `p${k}`).join(", ")}] as unknown as PromoTimeline[];\n`);
 console.log(`${id}: ${duration}s, ${moves.length} moves, ${beats.length} lines`);
 for (const b of beats) console.log(b.t0.toFixed(2).padStart(6), b.t1.toFixed(2).padStart(6), (b.by === "narrator" ? "" : `[${b.by}] `) + b.words.map((w) => w.text).join(" "), "|", moves.filter((m) => m.beat === b.i).map((m) => `${m.san}@${m.t0}`).join(" "));

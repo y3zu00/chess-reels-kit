@@ -2,13 +2,12 @@
 // 2 seconds in, and 40% by second 5, while almost nobody left in the middle. So every hook is short, says what's at
 // stake, never greets or names the site, isn't another video's hook again, and the story gets moving right after it.
 // The overlays put the whole hook on screen from the first frame and the camera is already moving on it; this checks
-// the words. scripts/build.mjs and scripts/battle-build.mjs call it.
+// the words. scripts/build.mjs and scripts/promo-build.mjs call it.
 import { others, SAYS_SITE, words } from "./comment.mjs";
 
 export const HOOK_WORDS = 12;
-/** the whole hook fits on screen at once: the coach's bubble (three lines in smaller type), a duel's word tiles (three
- *  rows), a battle's captions (three lines) */
-export const HOOK_CHARS = { coach: 52, duel: 48, battle: 50 };
+/** the whole hook fits on screen at once: the coach's bubble, three lines in smaller type (src/phrases.ts, HOOK_MAX) */
+export const HOOK_CHARS = 52;
 /** the openers people scroll past: a greeting, throat-clearing, a question that only promises something */
 const OPENER = /^(hey|hi|hello|yo|welcome|today|so|ok|okay|alright|guys|in this video|let me|let's|have you ever|did you know|what's up|here's a|here is a)\b/i;
 /** a stake: a number, or a word that says something's won, lost or hidden */
@@ -27,28 +26,27 @@ export function sameHook(a, b) {
   return both / new Set([...cx, ...cy]).size >= 0.6;
 }
 
-/** The hook's words. `kind`: coach, duel, battle or hall (a promo in the hall follows its brief: only notes, and it
- *  mustn't repeat another video's hook). `note` prints advice that doesn't stop the build. */
+/** The hook's words. `kind`: coach, or promo (a promo in the hall follows its brief: only notes, and it mustn't repeat
+ *  another video's hook). `note` prints advice that doesn't stop the build. */
 export function checkHook(script, file, kind, fail, note) {
   const hook = script.beats[0], said = hook?.say ?? "", shown = hook?.show ?? said;
   if (!hook) fail("there are no beats");
-  const n = words(said).length, strict = kind !== "hall", say = strict ? fail : note;
+  const n = words(said).length, strict = kind === "coach", say = strict ? fail : note;
   if (n > HOOK_WORDS) say(`the hook is ${n} words: ${HOOK_WORDS} at most, so it's said in about 3 seconds and fits on screen whole ("Never fall for this.", "One wrong king move here, and it's mate in three.")`);
   if (OPENER.test(said.trim())) say(`the hook opens with "${said.match(OPENER)[0]}": open on the stake instead (style.md, "Hooks")`);
   if (strict && SAYS_SITE.test(said)) fail("the hook never says the site");
-  if (strict && shown.length > HOOK_CHARS[kind]) fail(`the hook shows ${shown.length} characters: it's on screen whole from the first frame, which holds ${HOOK_CHARS[kind]}. Say it in fewer words`);
+  if (strict && shown.length > HOOK_CHARS) fail(`the hook shows ${shown.length} characters: it's on screen whole from the first frame, which holds ${HOOK_CHARS}. Say it in fewer words`);
   if (!STAKE.test(said)) note(`the hook has no stake in it (a number, mate, a trap, a blunder, the queen…): "${said}"`);
   for (const o of others(file)) {
     const theirs = o.s.beats?.[0]?.say;
     if (theirs && sameHook(said, theirs)) fail(`the hook is too close to ${o.file}'s ("${theirs}"): every video opens its own way. Pick another kind of hook (style.md, "Hooks")`);
   }
-  // in an opening, what the hook points at shows by its fourth word: an arrow, a move, a mark or a gag on the board. A
-  // duel with an opponent may open on him instead (his face over the board, pushing in: src/anim.ts)
-  if (kind === "coach" || kind === "duel") {
+  // in an opening, what the hook points at shows by its fourth word: an arrow, a move, a mark or a gag on the board
+  if (kind === "coach") {
     const ats = [...(hook.moves ?? []), ...(hook.arrows ?? []), ...(hook.marks ?? []), ...(hook.gags ?? [])].map((x) => x.at).filter((a) => a !== undefined);
     const key = (w) => w.toLowerCase().replace(/[^\p{L}\p{N}+#-]/gu, "").replace(/[+#]$/, "");
     const idx = ats.map((a) => words(said).findIndex((w) => key(w) === key(a))).filter((i) => i >= 0);
-    if (!idx.length && !(kind === "duel" && script.opponent)) fail(`nothing happens on the board in the hook: give it an arrow, a move or a mark on one of its first four words (the king it mates, the piece it's about), so the board moves in the first second`);
+    if (!idx.length) fail(`nothing happens on the board in the hook: give it an arrow, a move or a mark on one of its first four words (the king it mates, the piece it's about), so the board moves in the first second`);
     if (idx.length && Math.min(...idx) > 3) fail(`the hook's first arrow, move or mark comes on word ${Math.min(...idx) + 1} ("${words(said)[Math.min(...idx)]}"): put it on one of the first four, so the board moves in the first second`);
   }
 }

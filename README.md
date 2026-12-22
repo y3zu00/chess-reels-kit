@@ -1,9 +1,10 @@
 # Chess reels kit
 
-Makes vertical 3D chess videos (1080×1920, for TikTok, Reels and Shorts) from a short script: real 3D board, narration,
-told one of two ways (a coach who says each line in a speech bubble, or a "you against him" duel with word tiles and
-a wide shot of the board), a camera that moves close to the action, music that lands on the checkmate, real
-emoji gags with their own sounds (🤢 off a bad move, a sizzling 🍳, a 💀…), and checks that catch mistakes before you post. Openings, traps (from either side of the board) and "your turn" puzzles.
+Makes vertical 3D chess videos (1080×1920, for TikTok, Reels and Shorts) from a short script: real 3D board, narration
+by a coach who says each line in a speech bubble, a camera that moves close to the action, music that lands on the
+checkmate, real emoji gags with their own sounds (🤢 off a bad move, a sizzling 🍳, a 💀…), and checks that catch
+mistakes before you post. Openings, traps (from either side of the board) and "your turn" puzzles. It also makes short
+[promos in a tournament hall](#promos).
 It also includes a skill that teaches an AI agent (Claude Code, Codex, Cursor, …) to make them.
 
 ![Frames from a finished video](docs/preview.jpg)
@@ -39,10 +40,9 @@ npm run video -- queen-blunder     # full quality, 10 to 20 minutes: videos/02 T
 ```
 
 A video is two files: `openings/<id>.json` (the script) and `openings/<id>.captions.txt` (the post captions).
-Four examples to copy: `queen-blunder` (a queen sacrifice, opening on the dramatic moment and rewinding),
-`mate-in-two` (a puzzle with a "your turn" timer), `blackburne-trap` (a trap filmed from Black's side) and
-`fishing-pole-trap` (the duel format: a hook with a move number over the opponent's face and the board, and a twist line
-to end on). Every video ends on its last line with a comment sticker ("Comment EIGHT and I'll send you the trap, move by
+Three examples to copy: `queen-blunder` (a queen sacrifice, opening on the dramatic moment and rewinding),
+`mate-in-two` (a puzzle with a "your turn" timer) and `blackburne-trap` (a trap filmed from Black's side). Every video
+ends on its last line with a comment sticker ("Comment EIGHT and I'll send you the trap, move by
 move 👇"), never an end card or the site's name: set up the auto-DM for the keyword before posting (the captions file's
 `COMMENT TO DM` section has the keyword and the message).
 A one-minute narration costs about 800 ElevenLabs credits, and only once: it's cached until the words change.
@@ -67,12 +67,32 @@ own terminal anyway. Set the key up yourself too, so it never passes through the
 and can't use Voice Library voices (like the example's) through the API: pick one of your account's default voices and
 put its id in the script. Paid plans don't have those limits.
 
-## Opponents (duel)
+## Promos
 
-A duel can seat a person across the board from you: add `"opponent": "vince"` to the script (or `"gloria"`, or `"theo"`).
-He looks at you during the hook, watches the board while you play, and holds his head in his hands at the end. Write
-"her" for Gloria. They're 3D people made with [MakeHuman](http://www.makehumancommunity.org)'s CC0 assets, posed in code
-(`src/opponent.ts`), so they're free to use. To make another one:
+Short promos for the app, told at a tournament table: two seated Grandmasters, a real board, a scoresheet the moves get
+written on, a chess clock, a flashback to an old blunder, and a phone that opens BlunderRep and hands over to a clip of
+the app (`public/clips/`, which you add yourself). Example: `promos/gm-scoresheet-promo.json` (the clip it uses is
+`public/clips/blunderrep-trailer-v2-9x16.mp4`). The voices can be free and local (Kokoro, no key:
+`npm run setup -- --kokoro`, then `pip install kokoro-onnx soundfile faster-whisper`), and the music and effects are made
+in code, so nothing needs a licence.
+
+```
+npm run promo:check  -- gm-scoresheet-promo           # free: the line, the props, the length
+npm run promo:build  -- gm-scoresheet-promo           # voices and timeline
+npm run promo:stills -- gm-scoresheet-promo 0.4 6 20  # a contact sheet of those moments
+npm run promo:audio  -- gm-scoresheet-promo           # effects, an original score fitted to the story, the mix
+npm run promo        -- gm-scoresheet-promo --samples=4   # → videos/07 Why GMs Write Every Move.mp4, and the in-app sound cut
+```
+
+The script format and the lessons are in [`.agents/skills/chess-reel/references/promo.md`](.agents/skills/chess-reel/references/promo.md).
+(The kit used to make two more formats, a duel with a person across the board and anime battles in a rainy park. They
+were retired in December 2026; the git history still has them.)
+
+### The players
+
+The promos' players (`vince`, `gloria`, `theo` in `public/opponents/`) are 3D people made with
+[MakeHuman](http://www.makehumancommunity.org)'s CC0 assets, posed in code (`src/promo/Fighter.ts`), so they're free to
+use. To make another one:
 
 1. Install [Blender](https://www.blender.org) 4.2 or newer (`brew install --cask blender` on a Mac).
 2. Add MakeHuman's add-on, [MPFB](https://extensions.blender.org/add-ons/mpfb/), and load its CC0 asset pack once:
@@ -83,33 +103,6 @@ He looks at you during the hook, watches the board while you play, and holds his
    ([the asset pack](https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip), about 280 MB)
 3. Add a recipe to `scripts/opponents.json` (body, skin, hair, clothes, eyes), then
    `blender --background --python scripts/make-opponent.py -- <name>` writes `public/opponents/<name>.glb`.
-
-## Battles
-
-The third format is an anime-style fight told as a chess game: two characters across a giant chess set in a rainy
-park, every move an attack, a "domain expansion" that makes the board colossal, the mate as the final blow. The voices
-can be free and local (Kokoro, no key: `npm run setup -- --kokoro`, then
-`pip install kokoro-onnx soundfile faster-whisper`), and the music and effects are made in code, so nothing needs a
-licence.
-
-```
-npm run battle:check  -- wrong-grandma            # free: the line, the names, the length
-npm run battle:build  -- wrong-grandma            # voices and timeline
-npm run battle:stills -- wrong-grandma 0.4 6 29   # a contact sheet of those moments
-npm run battle:audio  -- wrong-grandma            # effects, an original beat fitted to the story, the mix
-npm run battle        -- wrong-grandma            # → videos/, with music and without (to add a sound in the app)
-```
-
-The same engine also makes **promos in a tournament hall** (`"set": "hall"`): two seated Grandmasters, a real board, a
-scoresheet the moves get written on, a chess clock, a flashback to an old blunder, and a phone that opens BlunderRep
-and hands over to a clip of the app (`public/clips/`, which you add yourself). Example: `battles/gm-scoresheet-promo.json`
-(the clip it uses is `public/clips/blunderrep-trailer-v2-9x16.mp4`):
-
-```
-npm run battle -- gm-scoresheet-promo --samples=4   # → videos/07 Why GMs Write Every Move.mp4, and the in-app sound cut
-```
-
-The script format and the lessons are in [`.agents/skills/chess-reel/references/battle.md`](.agents/skills/chess-reel/references/battle.md).
 
 ## Make it yours
 
@@ -127,7 +120,7 @@ The example brand is BlunderRep's: please swap it for your own.
 |---|---|
 | `brand.json` | name, colours, logo, tagline, coach |
 | `openings/` | one script and one captions file per video |
-| `battles/` | the same for battle reels |
+| `promos/` | the same for the promos |
 | `scripts/` | build (voice and timing), music, verify, render |
 | `src/` | the 3D scene and the overlay (Remotion + three.js) |
 | `.agents/skills/chess-reel/` | the knowledge: format, writing, voice, look, music, checks, mistakes to avoid |

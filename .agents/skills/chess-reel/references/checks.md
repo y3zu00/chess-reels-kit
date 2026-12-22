@@ -10,13 +10,13 @@
 
 The build itself checks every gag (scripts/gag-check.mjs, style.md "Gags"): in a shot of what it's about, on it, in
 view for 1.1 s, clear of the big graphics, over before the comment sticker pops. It also places the sticker where it covers nothing
-that matters (the mated king, the escape squares, a fighter's face), and stops if there's nowhere clear.
+that matters (the mated king, the escape squares), and stops if there's nowhere clear.
 
 It can't judge taste. Look yourself, at full size, at: frame 1 (does it stop a scroll?), the hook, the rewind halfway,
 every capture, both badges, both big letterings, the mate, the king falling, the last line, and the comment sticker
 from its pop to the last frame. For each ask:
 - Is every file a to h visible? Is the name on the edge readable and level?
-- Is every gag plainly about its piece or its fighter, and does its sound land with it?
+- Is every gag plainly about its piece, and does its sound land with it?
 - Does anything cover a piece that matters? Is a badge clearly on its own piece?
 - Any specks, streaks, banding, blobs, half-faded pieces, text touching its box?
 - Does the caption say what the board shows at that moment?

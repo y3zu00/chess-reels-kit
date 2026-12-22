@@ -20,9 +20,7 @@ export type Beat = { i: number; t0: number; t1: number; audio: string; words: Wo
 /** the comment sticker at the end (src/Ask.tsx, scripts/comment.mjs): from `t` to the last frame it asks for `word`, and the
  *  owner's auto-DM sends `gift` (the moves, or the free scan). `style` picks its wording, `place` low or high on screen. */
 export type Ask = { t: number; word: string; gift: string; send: "line" | "scan"; style: "a" | "b" | "c"; place: "low" | "high" };
-export type Shot = { beat: number; t: number; involved: string[]; focus?: string; az?: number; el?: number; d?: number; ease?: number; push?: number; wide?: boolean; y?: number };
-/** how the video is told: "coach" (Coach Rep explains it in his speech bubble) or "duel" (you against him: word tiles, a wide shot of the desk to open and close) */
-export type Format = "coach" | "duel";
+export type Shot = { beat: number; t: number; involved: string[]; focus?: string; az?: number; el?: number; d?: number; ease?: number; push?: number; wide?: boolean };
 export type Timeline = {
   id: string; title: string; duration: number;
   pieces: { id: string; type: string; color: Color; home: Sq }[];
@@ -35,10 +33,6 @@ export type Timeline = {
   toppleAt?: number;
   /** whose side of the board the camera is on (White's unless the script says "b") */
   side?: Color;
-  /** the format ("coach" when it's left out) */
-  format?: Format;
-  /** a duel's opponent: public/opponents/<name>.glb (he sits across the desk; the wide shots face him) */
-  opponent?: string;
   /** "your turn" pauses: a timer counts down while the viewer looks for the move */
   countdowns?: { t0: number; t1: number }[];
   gags?: GagCue[];

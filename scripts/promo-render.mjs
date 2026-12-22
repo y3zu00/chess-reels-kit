@@ -1,4 +1,4 @@
-// build → sound → check → render → videos/: npm run battle -- <id>
+// build → sound → check → render → videos/: npm run promo -- <id>
 //   --draft        quick and rough (2 samples a frame), for checking timing: out/<id>-draft.mp4
 //   --keep         use the timeline and the mixes already made (no voice or audio rebuild)
 //   --samples=N    samples per frame (default 16): each is a whole render of the scene, for motion blur and soft edges
@@ -12,21 +12,21 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync 
 
 const args = process.argv.slice(2), id = args.find((a) => !a.startsWith("--")), draft = args.includes("--draft");
 const opt = (k, d) => Number(args.find((a) => a.startsWith(`--${k}=`))?.split("=")[1] ?? d);
-if (!/^[a-z0-9-]+$/.test(id ?? "") || !existsSync(`battles/${id}.json`)) throw new Error(`usage: npm run battle -- <id>   (battles/<id>.json), e.g. ${readdirSync("battles").filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -5)).join(", ")}`);
-if (process.env.CODEX_SANDBOX) { console.log(`Codex's sandbox can't open the browser that renders. Ask the owner to run this in their own terminal: npm run battle${draft ? ":draft" : ""} -- ${id}`); process.exit(1); }
+if (!/^[a-z0-9-]+$/.test(id ?? "") || !existsSync(`promos/${id}.json`)) throw new Error(`usage: npm run promo -- <id>   (promos/<id>.json), e.g. ${readdirSync("promos").filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -5)).join(", ")}`);
+if (process.env.CODEX_SANDBOX) { console.log(`Codex's sandbox can't open the browser that renders. Ask the owner to run this in their own terminal: npm run promo${draft ? ":draft" : ""} -- ${id}`); process.exit(1); }
 const samples = Math.trunc(opt("samples", draft ? 2 : 16)), concurrency = Math.trunc(opt("concurrency", 3));
 if (!(samples >= 1 && samples <= 64)) throw new Error("--samples must be 1 to 64");
 if (!(concurrency >= 1 && concurrency <= 16)) throw new Error("--concurrency must be 1 to 16");
 const run = (cmd, a) => { const r = spawnSync(cmd, a, { stdio: "inherit" }); if (r.error) throw r.error; if (r.status) process.exit(r.status); };
 const node = (...a) => run(process.execPath, a);
-const script = JSON.parse(readFileSync(`battles/${id}.json`, "utf8"));
-if (!existsSync(`battles/${id}.captions.txt`)) throw new Error(`write battles/${id}.captions.txt first (see .agents/skills/chess-reel/references/battle.md)`);
+const script = JSON.parse(readFileSync(`promos/${id}.json`, "utf8"));
+if (!existsSync(`promos/${id}.captions.txt`)) throw new Error(`write promos/${id}.captions.txt first (see .agents/skills/chess-reel/references/promo.md)`);
 
 mkdirSync("out", { recursive: true });
-if (!args.includes("--keep") || !existsSync(`src/data/battles/${id}.json`)) node("scripts/battle-build.mjs", id);
-if (!args.includes("--keep") || !existsSync(`public/${id}/mix.wav`)) node("scripts/battle-audio.mjs", id);
+if (!args.includes("--keep") || !existsSync(`src/data/promos/${id}.json`)) node("scripts/promo-build.mjs", id);
+if (!args.includes("--keep") || !existsSync(`public/${id}/mix.wav`)) node("scripts/promo-audio.mjs", id);
 node("node_modules/typescript/bin/tsc");
-const tl = JSON.parse(readFileSync(`src/data/battles/${id}.json`, "utf8"));
+const tl = JSON.parse(readFileSync(`src/data/promos/${id}.json`, "utf8"));
 
 // the picture, once, without sound; then each soundtrack laid under it
 const raw = `out/${id}-picture.mp4`;
@@ -62,7 +62,7 @@ if (draft) {
   mkdirSync("videos", { recursive: true });
   const full = `videos/${name}.mp4`, inApp = `videos/${name} (for in-app sound).mp4`;
   mux(`public/${id}/mix.wav`, full); mux(`public/${id}/mix-dry.wav`, inApp); rmSync(raw);
-  copyFileSync(`battles/${id}.captions.txt`, `videos/${name} - captions.txt`);
+  copyFileSync(`promos/${id}.captions.txt`, `videos/${name} - captions.txt`);
   check(full); check(inApp);
   console.log(`finished: ${full}\n          ${inApp}${script.sound?.inApp ? `   → add "${script.sound.inApp}" in the app` : ""}`);
 }

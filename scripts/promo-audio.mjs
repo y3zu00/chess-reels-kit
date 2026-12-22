@@ -1,21 +1,20 @@
-// The sound of a battle reel, made from its timeline. Nothing is downloaded, so there is nothing to license:
-//   - effects on every hit: pieces lifting and slamming, captures, badges, banners, the power, the domain, the mate …
-//   - an original phonk-style beat (808, cowbell riff, claps, hats) fitted to the story: a groove through the opening,
-//     a hush on the power, the drop on the domain, a break before the mate, the hit on it, an outro, and a last hit
-//     on the last word (the video then loops straight back into the hook)
+// The sound of a promo, made from its timeline. Nothing is downloaded, so there is nothing to license:
+//   - the room: wood on wood for the pieces, the clock's click, a pen on paper, the phone, a quiet hall
+//   - an original score fitted to the story: a tense pulse (a clock's tick, a heartbeat, a low drone, a bell motif), a
+//     cold memory for the flashback, a riser into the phone, a bright groove when the app takes the screen (its tempo
+//     fitted so the screen fills on a downbeat), and a last hit
 //   - the voices on top, with the music ducking under them
 // Writes, each at -14 LUFS with peaks under -1 dB (what TikTok, Reels and Shorts play at):
 //   public/<id>/mix.wav       voices + effects + music   (the normal video)
 //   public/<id>/mix-dry.wav   voices + effects, no music (to post with a sound added in the app, e.g. a trending song)
 //   public/music/<id>.wav     the music alone, to listen to
-// npm run battle:audio -- <id>
+// npm run promo:audio -- <id>
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { gagSound } from "./gags.mjs";
 
 const id = process.argv[2];
-if (!/^[a-z0-9-]+$/.test(id ?? "")) throw new Error("usage: npm run battle:audio -- <id>");
-const tl = JSON.parse(readFileSync(`src/data/battles/${id}.json`, "utf8"));
+if (!/^[a-z0-9-]+$/.test(id ?? "")) throw new Error("usage: npm run promo:audio -- <id>");
+const tl = JSON.parse(readFileSync(`src/data/promos/${id}.json`, "utf8"));
 const SR = 48000, LEN = Math.ceil((tl.duration + 0.2) * SR), TAU = Math.PI * 2;
 
 // ------------------------------------------------------------------ tools
@@ -114,17 +113,6 @@ function hat(open = false) {
   for (let i = 0; i < x.length; i++) { const t = i / SR; let s = 0; for (const f of HAT) s += sq(f * t); x[i] = ((s / 6) * 0.6 + noise() * 0.4) * Math.exp(-t * (open ? 11 : 75)); }
   return filt(filt(x, "hp", 7200), "hp", 7200);
 }
-/** the phonk cowbell: two square waves a fifth-and-a-bit apart (the 808's 540/800 Hz), band-passed and driven */
-function cowbell(f, dur = 0.3) {
-  const x = mono(dur + 0.2);
-  for (let i = 0; i < x.length; i++) {
-    const t = i / SR, env = Math.min(1, t / 0.002) * (0.75 * Math.exp(-t * 16) + 0.25 * Math.exp(-t * 3.2)) * (t > dur ? Math.max(0, 1 - (t - dur) / 0.2) : 1);
-    x[i] = (sq(f * t) * 0.6 + sq(f * 1.4818 * t) * 0.4) * env;
-  }
-  filt(x, "bp", f * 1.25, 1.1);
-  for (let i = 0; i < x.length; i++) x[i] = Math.tanh(x[i] * 2.5) * 0.7;
-  return filt(x, "lp", 5500);
-}
 function pad(notes, dur, cut = 900) {
   const x = mono(dur), vs = notes.flatMap((f) => [-0.07, 0, 0.08].map((d) => ({ f: f * 2 ** (d / 12), ph: rand() })));
   for (let i = 0; i < x.length; i++) {
@@ -188,9 +176,6 @@ function knock(f = 1800, decay = 60) {
 
 // ------------------------------------------------------------------ the effects
 const SFX = {
-  lift: () => scale(whoosh(0.32, 400, 2600), 0.8),
-  slam: () => sum(scale(thud(), 1), scale(knock(1700), 0.7), scale(knock(420, 40), 0.5)),
-  mate: () => sum(scale(boom(2.8, 78), 1), scale(crash(2.6), 0.55), scale(kick(1.6), 0.8), scale(knock(900, 30), 0.6)),
   shatter: () => {
     const x = mono(0.6);
     for (let k = 0; k < 40; k++) { const t0 = rand() * 0.22, f = 2000 + rand() * 5000, a = 0.15 + rand() * 0.2; for (let i = 0; i < 0.08 * SR; i++) { const j = Math.round(t0 * SR) + i; if (j < x.length) x[j] += Math.sin((TAU * f * i) / SR) * Math.exp(-(i / SR) * 45) * a; } }
@@ -205,34 +190,6 @@ const SFX = {
     return scale(filt(x, "lp", 1300), 0.7);
   },
   cut: () => scale(whoosh(0.12, 1500, 6000, 0.8), 0.6),
-  swoosh: () => whoosh(0.42, 300, 4000, 1.0),
-  impact: () => sum(scale(kick(1.4), 0.9), scale(crash(0.9), 0.4), scale(boom(0.9, 80), 0.5)),
-  power: () => {
-    const x = mono(1.6);
-    let a = 0, b = 0;
-    for (let i = 0; i < x.length; i++) {
-      const t = i / SR, u = t / 1.6, f = 55 * 2 ** u;
-      a += f / SR; b += (f * 1.5) / SR;
-      x[i] = (((a % 1) * 2 - 1) * 0.5 + ((b % 1) * 2 - 1) * 0.35 + (rand() < 0.002 + 0.01 * u ? noise() * 2 : 0)) * u ** 1.2 * Math.min(1, (1.6 - t) / 0.08);
-    }
-    return sum(filt(x, "lp", (t) => 200 * 15 ** (t / 1.6)), scale(whoosh(1.4, 200, 3000), 0.4));
-  },
-  glint: () => sum(bell(2637, 0.9), scale(bell(3951, 0.6), 0.5), scale(whoosh(0.2, 6000, 10000, 2), 0.3)),
-  domain: () => sum(scale(boom(3.6, 60), 1), scale(crash(3.2, 0.7), 0.5), scale(pad([220, 329.63, 493.88, 659.25], 3.4, 2600), 0.6)),
-  counter: () => {
-    const x = mono(1.6);
-    let t = 0;
-    for (let k = 0; k < 18; k++) { const f = 1200 * 2 ** (k / 18), j0 = Math.round(t * SR); for (let i = 0; i < 0.03 * SR; i++) if (j0 + i < x.length) x[j0 + i] += Math.sin((TAU * f * i) / SR) * Math.exp(-(i / SR) * 120) * 0.5; t += 0.09 * 0.93 ** k; }
-    const d = bell(1567.98, 0.7), j = Math.round(t * SR); for (let i = 0; i < d.length && j + i < x.length; i++) x[j + i] += d[i] * 0.5;
-    return x;
-  },
-  beam: () => {
-    const x = mono(0.9);
-    let ph = 0;
-    for (let i = 0; i < x.length; i++) { const t = i / SR; ph += (220 * (1 + 0.02 * Math.sin(TAU * 30 * t))) / SR; x[i] = (((ph % 1) * 2 - 1) * 0.6 + Math.sin(TAU * ph * 4) * 0.3) * Math.min(1, t / 0.04) * Math.min(1, (0.9 - t) / 0.3); }
-    return scale(filt(x, "lp", 2500), 0.7);
-  },
-  tick: () => { const x = mono(0.06); for (let i = 0; i < x.length; i++) { const t = i / SR; x[i] = (Math.sin(TAU * 2000 * t) * 0.6 + noise() * 0.3) * Math.exp(-t * 80); } return x; },
 };
 const made = {};
 const sfx = (name) => (made[name] ??= SFX[name]());
@@ -240,10 +197,9 @@ const sfx = (name) => (made[name] ??= SFX[name]());
 const land = (p) => p.t0 + 0.88 * (p.t1 - p.t0);
 const fxBus = bus(), fxSend = bus();
 const cue = (name, t, v, pan = 0, wet = 0) => { put(fxBus, sfx(name), t, v, pan); if (wet) put(fxSend, sfx(name), t, v * wet, pan); };
-const HALL = tl.set === "hall";
-// ------------------------------------------------------------------ the hall (a tournament hall: "set": "hall")
-// No phonk here: wood on wood, the clock's click, a pen on paper, a quiet room; under it a tense pulse (a clock's tick,
-// a heartbeat, a low drone), a cold memory for the flashback, and a bright groove when the app takes the screen.
+// ------------------------------------------------------------------ the hall
+// Wood on wood, the clock's click, a pen on paper, a quiet room; under it a tense pulse (a clock's tick, a heartbeat, a
+// low drone), a cold memory for the flashback, and a bright groove when the app takes the screen.
 const PULL = (x, a) => { const y = new Float32Array(x.length); for (let i = 0; i < x.length; i++) y[i] = x[x.length - 1 - i]; return scale(y, a); };
 const HSFX = {
   pick: () => sum(scale(knock(2600, 110), 0.25), scale(thud(150, 90, 0.05), 0.15)),
@@ -284,7 +240,7 @@ function scribble(dur) {
   }
   return scale(filt(filt(x, "bp", 4200, 0.9), "hp", 1800), 1.6);
 }
-/** the hall's own timings, worked out the way src/battle/direct.ts does (keep the two the same) */
+/** the hall's own timings, worked out the way src/promo/direct.ts does (keep the two the same) */
 function hallTimes() {
   const fighter = (side) => tl.fighters.find((f) => f.side === side);
   const writes = [];
@@ -404,155 +360,29 @@ function hallMusic() {
   mixInto(music, reverb(send, 0.8, 0.3), 1.0);
   mixInto(music, reverb(mem, 0.9, 0.2), 2.2); mixInto(music, mem, 0.5);
   scaleBy(music, (i) => ramp(i / SR, 0, 0.05) * (1 - ramp(i / SR, tl.duration - 0.8, tl.duration)));
-  return { music, HUSH: undefined, D0: undefined, info: `hall: ${(240 / BAR).toFixed(1)} bpm, bar ${BAR.toFixed(3)} s; the groove from ${fill.toFixed(2)} s, the end hit ${END.toFixed(2)} s` };
+  return { music, info: `hall: ${(240 / BAR).toFixed(1)} bpm, bar ${BAR.toFixed(3)} s; the groove from ${fill.toFixed(2)} s, the end hit ${END.toFixed(2)} s` };
 }
 
-if (HALL) hallEffects();
-else {
-for (const p of tl.plies) {
-  cue("lift", p.t0 - 0.02, 0.35, p.color === "w" ? -0.2 : 0.2);
-  cue(p.mate ? "mate" : "slam", land(p) - 0.01, p.mate ? 1 : 0.6, 0, p.mate ? 0.5 : 0.15);
-  if (p.captured) cue("shatter", land(p) + 0.01, 0.55, 0, 0.2);
-  if (p.badge) cue(p.badge.startsWith("!") ? "brilliant" : "blunder", land(p) + 0.05, 0.5, 0, 0.3);
-}
-tl.shots.forEach((s, i) => { if (i) cue("cut", s.t - 0.04, 0.16); });
-for (const f of tl.fx) {
-  if (f.type === "banner" || f.type === "technique") cue("swoosh", f.t - 0.05, f.type === "technique" ? 0.6 : 0.45);
-  if (f.type === "impact") cue("impact", f.t, f.big ? 0.8 : 0.55, 0, 0.2);
-  if (f.type === "power") { cue("power", f.t, 0.6); cue("glint", f.t + 0.05, 0.4, 0, 0.5); }
-  if (f.type === "domain") cue("domain", f.t + 0.02, 0.9, 0, 0.4);
-  if (f.type === "undomain") cue("swoosh", f.t, 0.5);
-  if (f.type === "counter") cue("counter", f.t + 0.25, 0.4);
-  if (f.type === "stamp") cue("swoosh", f.t - 0.02, 0.5);
-  if (f.type === "beam") cue("beam", f.t, 0.45);
-  if (f.type === "mark") cue("tick", f.t, 0.3);
-}
-if (tl.ask) cue("swoosh", tl.ask.t - 0.06, 0.45); // the comment sticker pops in
-}
-// the gags' own sounds, in either set (scripts/gags.mjs: made from code, in time with their stickers)
-for (const f of tl.fx) if (f.type === "gag") { put(fxBus, gagSound(f.icon), f.t, 1); put(fxSend, gagSound(f.icon), f.t, 0.15); }
-
-// ------------------------------------------------------------------ the music (the park: an original phonk-style beat)
-function parkMusic() {
-const fxAt = (type) => tl.fx.find((f) => f.type === type)?.t;
-const mate = tl.plies.find((p) => p.mate);
-const D0 = tl.domain?.[0] ?? fxAt("domain"), D1 = tl.domain?.[1] ?? fxAt("undomain"), M = mate ? land(mate) : undefined, POWER = fxAt("power");
-// the beat ends with a hit as the last word ends; only the hit's tail and a pad ring on into the loop
-const END = Math.min(tl.beats.at(-1).t1 + 0.04, tl.duration - 0.2);
-// a whole number of bars between the drop and the mate, so both land on a downbeat (about 120 bpm)
-let BAR = 2.0;
-if (D0 !== undefined && M !== undefined && M > D0 + 3) BAR = (M - D0) / Math.max(1, Math.round((M - D0) / 2));
-const ANCHOR = D0 ?? 0, O = ANCHOR - Math.ceil(ANCHOR / BAR) * BAR, STEP = BAR / 16;
-const barAt = (t) => Math.floor((t - O) / BAR), tb = (b) => O + b * BAR;
-const GROOVE = tb(barAt((tl.plies[0]?.t0 ?? 4) - 0.3));
-const HUSH = POWER !== undefined && D0 !== undefined && POWER < D0 ? POWER - 0.03 : undefined;
-const BREAK = M !== undefined ? M - BAR : undefined;
-const OUTRO = D1 !== undefined ? tb(barAt(D1 - 0.25 * BAR) + 1) : undefined;
-function section(t) {
-  if (t >= END - 0.01) return "end";
-  if (HUSH !== undefined && t >= HUSH && t < D0) return "hush";
-  if (D0 !== undefined && t >= D0 - 0.01) {
-    if (BREAK !== undefined && t >= BREAK - 0.01 && t < M - 0.01) return "break";
-    if (OUTRO === undefined || t < OUTRO - 0.01) return "drop";
-    return "outro";
-  }
-  return t < GROOVE - 0.01 ? "intro" : "groove";
-}
-const N = { E1: 41.2, G1: 49, A1: 55, Bb1: 58.27, C2: 65.41, E4: 329.63, G4: 392, A4: 440, Bb4: 466.16, C5: 523.25, D5: 587.33 };
-const RIFF = [[0, "A4", 2], [3, "A4", 2], [6, "C5", 2], [8, "A4", 2], [10, "G4", 1], [11, "A4", 2], [14, "E4", 2],
-  [16, "A4", 2], [19, "A4", 2], [22, "C5", 2], [24, "D5", 2], [26, "C5", 2], [28, "Bb4", 2], [30, "A4", 2]];
-const BASS = [[0, "A1", 6], [7, "A1", 2], [10, "A1", 4], [14, "G1", 2], [16, "A1", 6], [23, "A1", 2], [26, "C2", 3], [29, "Bb1", 3]];
-const CHORDS = [[220, 261.63, 329.63], [174.61, 220, 261.63]];
-const all = (n) => Array.from({ length: n }, (_, i) => i);
-const PAT = {
-  intro: { level: 0.7, kick: [0], clap: [], hat: [0, 4, 8, 12], open: [], riff: 0.5, cut: 1600, pad: 0.55, bass: 0.8 },
-  groove: { level: 0.72, kick: [0, 7, 10], clap: [4, 12], hat: all(16).filter((s) => s % 2 === 0 || s === 15), open: [14], riff: 0.75, cut: 5000, pad: 0.25, bass: 1 },
-  drop: { level: 1, kick: [0, 4, 8, 12], clap: [4, 12], hat: all(16), open: [2, 6, 10, 14], riff: 1, cut: 9000, pad: 0.35, bass: 1.1, octave: true },
-  outro: { level: 0.7, kick: [0, 10], clap: [4, 12], hat: all(16).filter((s) => s % 2 === 0), open: [], riff: 0.6, cut: 2400, pad: 0.4, bass: 0.9 },
-};
-const drums = bus(), low = bus(), keys = bus(), send = bus(), free = bus();
-const kicks = [];
-const playable = (t) => t > -0.05 && t < END - 0.005 && (HUSH === undefined || t < HUSH || t >= D0 - 0.005);
-const at0 = (t) => (t < 0 ? 0 : t);
-for (let b = 0; tb(b) < END; b++) {
-  const t0 = tb(b), sec = section(t0 + 0.01), P = PAT[sec], level = P?.level ?? 1;
-  const put = (bb, x, t, g, pan) => putAt(bb, x, t, g * level, pan); // every part of the bar at the section's level
-  if (sec === "break") {
-    // drums out, the riff dimming, a riser and a clap roll into the mate
-    put(free, riser(BAR), t0, 0.7);
-    put(free, reverseCymbal(1.3), M - 1.3, 0.6);
-    for (let s = 0; s < 16; s += s < 8 ? 2 : 1) put(drums, clap(), t0 + s * STEP, 0.15 + 0.4 * (s / 15), 0.1 * Math.sin(s));
-    for (let s = 0; s < 16; s += 4) put(drums, kick(0.8), t0 + s * STEP, 0.35 + 0.3 * (s / 12));
-    for (let s = 12; s < 16; s += 0.5) put(drums, clap(), t0 + s * STEP, 0.25 + 0.25 * ((s - 12) / 4));
-    for (const [st, n, len] of RIFF.filter((r) => r[0] < 16)) put(keys, filt(cowbell(N[n], len * STEP), "lp", 1200), t0 + st * STEP, 0.4);
-    put(free, pad(CHORDS[1], BAR, 700), t0, 0.25);
-    continue;
-  }
-  if (!P) continue;
-  const half = (b - barAt(0)) % 2; // which half of the two-bar riff
-  for (const s of P.kick) { const t = at0(t0 + s * STEP); if (!playable(t)) continue; put(drums, kick(s === 0 ? 1.2 : 1), t, s === 0 ? 0.95 : 0.8); kicks.push(t); }
-  for (const s of P.clap) { const t = t0 + s * STEP; if (!playable(t)) continue; put(drums, clap(), t, 0.55); put(send, clap(), t, 0.4); }
-  for (const s of P.hat) { const t = t0 + s * STEP; if (!playable(t)) continue; put(drums, hat(), t, (s % 4 === 2 ? 0.32 : 0.22) * (sec === "intro" ? 0.7 : 1), 0.3); }
-  if (sec === "drop" && b % 2 === 1) for (let s = 14; s < 16; s += 0.5) { const t = t0 + s * STEP; if (playable(t)) put(drums, hat(), t, 0.2, 0.3); }
-  for (const s of P.open) { const t = t0 + s * STEP; if (playable(t)) put(drums, hat(true), t, 0.16, -0.3); }
-  for (const [st, n, len] of BASS.filter((r) => Math.floor(r[0] / 16) === half)) {
-    const t = at0(t0 + (st % 16) * STEP); if (!playable(t)) continue;
-    put(low, bass(N[n], len * STEP, sec === "drop" ? 3.2 : 2.2), t, 0.75 * P.bass);
-  }
-  for (const [st, n, len] of RIFF.filter((r) => Math.floor(r[0] / 16) === half)) {
-    const t = t0 + (st % 16) * STEP; if (!playable(t)) continue;
-    const c = filt(cowbell(N[n], len * STEP), "lp", P.cut);
-    put(keys, c, t, 0.42 * P.riff, -0.15); put(send, c, t, 0.3 * P.riff);
-    if (P.octave) put(keys, filt(cowbell(N[n] * 2, len * STEP), "lp", P.cut), t, 0.16, 0.25);
-  }
-  if (playable(t0) || sec === "intro") put(keys, pad(CHORDS[Math.floor(b / 2) % 2], BAR + 0.3, sec === "drop" ? 1400 : 900), at0(t0), 0.3 * P.pad);
-}
-// the hush: everything stops on her power; a low drone and a reverse cymbal pull into the drop
-if (HUSH !== undefined) {
-  const len = D0 - HUSH, drone = mono(len);
-  for (let i = 0; i < drone.length; i++) { const t = i / SR; drone[i] = (Math.sin(TAU * 55 * t) * 0.6 + Math.sin(TAU * 82.4 * t) * 0.25) * Math.min(1, t / 0.3) * Math.min(1, (len - t) / 0.05); }
-  put(free, drone, HUSH + 0.05, 0.35);
-  put(free, reverseCymbal(Math.min(1.6, len)), D0 - Math.min(1.6, len), 0.5);
-  put(free, scale(riser(Math.min(1.6, len)), 0.6), D0 - Math.min(1.6, len), 0.3);
-}
-// the drop and the mate each start with a hit
-for (const t of [D0, M]) if (t !== undefined) { put(drums, crash(2.2), t, 0.35); put(low, bass(N.A1, BAR * 0.5, 3.5), t, 0.9); }
-// the last hit
-{ put(drums, kick(1.5), END, 1); put(drums, crash(2.4), END, 0.4); put(low, bass(N.A1, 1.6, 2.6), END, 0.85); put(keys, cowbell(N.A4, 0.6), END, 0.45); put(send, cowbell(N.A4, 0.6), END, 0.5); put(free, pad(CHORDS[0], Math.max(1, tl.duration - END), 1200), END, 0.2); }
-
-// sidechain: the keys breathe with the kick
-kicks.sort((a, b) => a - b);
-{ let k = 0; scaleBy(keys, (i) => { const t = i / SR; while (k + 1 < kicks.length && kicks[k + 1] <= t) k++; const d = kicks.length && kicks[k] <= t ? t - kicks[k] : 9; return 1 - 0.4 * Math.exp(-d / 0.09); }); }
-// a hard cut at the hush, so the silence lands
-const gate = (i) => { const t = i / SR; return HUSH === undefined ? 1 : 1 - ramp(t, HUSH, HUSH + 0.03) * (1 - ramp(t, D0 - 0.01, D0)); };
-for (const b of [drums, low, keys]) scaleBy(b, gate);
-const music = bus();
-mixInto(music, drums); mixInto(music, low); mixInto(music, keys); mixInto(music, free);
-mixInto(music, reverb(send, 0.82, 0.3), 1.2);
-// fade in from nothing and out at the very end
-scaleBy(music, (i) => ramp(i / SR, 0, 0.03) * (1 - ramp(i / SR, tl.duration - 0.7, tl.duration)));
-  return { music, HUSH, D0, info: `beat: ${(240 / BAR).toFixed(1)} bpm, bar ${BAR.toFixed(3)} s from ${O.toFixed(3)} s${D0 !== undefined ? `; drop ${D0.toFixed(2)} s` : ""}${M !== undefined ? `, mate ${M.toFixed(2)} s` : ""}` };
-}
-const score = HALL ? hallMusic() : parkMusic();
-const { music, HUSH, D0 } = score;
+hallEffects();
+const score = hallMusic();
+const { music } = score;
 
 // ------------------------------------------------------------------ or the owner's own track
-// battles/<id>.json "sound": { "file": "own-music/track.mp3", "start": 6.5 } puts a file the owner has the rights to
-// under the reel instead of the beat, from its second `start` at the reel's first frame. Or "drop": 61.4 instead of
-// "start": that second of the track lands on the domain's drop. "gain" sets its level (1 = as loud as the beat).
-// It dips through the hush before the domain and plays on to the end. Nobody downloads songs for this: the owner
-// adds the file (own-music/ is ignored by git, so it never reaches the repository).
-const own = JSON.parse(readFileSync(`battles/${id}.json`, "utf8")).sound ?? {};
+// promos/<id>.json "sound": { "file": "own-music/track.mp3", "start": 6.5 } puts a file the owner has the rights to
+// under the reel instead of the score, from its second `start` at the reel's first frame. "gain" sets its level (1 = as
+// loud as the score). It plays on to the end. Nobody downloads songs for this: the owner adds the file (own-music/ is
+// ignored by git, so it never reaches the repository).
+const own = JSON.parse(readFileSync(`promos/${id}.json`, "utf8")).sound ?? {};
 if (own.file) {
   if (!existsSync(own.file)) throw new Error(`${own.file} isn't there: put the track in own-music/ or remove "file" from "sound"`);
   const r = spawnSync("ffmpeg", ["-v", "error", "-i", own.file, "-f", "f32le", "-ac", "2", "-ar", String(SR), "-"], { maxBuffer: 1 << 30 });
   if (r.status || !r.stdout?.length) throw new Error(`ffmpeg couldn't read ${own.file}`);
   const f = new Float32Array(r.stdout.buffer.slice(r.stdout.byteOffset, r.stdout.byteOffset + r.stdout.length));
-  const shift = Math.round((own.start !== undefined ? -own.start : (D0 ?? 0) - (own.drop ?? 0)) * SR), frames = f.length / 2;
+  const shift = Math.round(-(own.start ?? 0) * SR), frames = f.length / 2;
   const fadeIn = shift < 0 ? 0.3 : 0.03; // the song plays on to the end and fades out quickly with the video
   for (let i = 0; i < LEN; i++) {
     const j = i - shift, t = i / SR;
-    const g = j < 0 || j >= frames ? 0 : ramp(t, 0, fadeIn) * (HUSH !== undefined && t >= HUSH && t < D0 ? 0.3 : 1) * (1 - ramp(t, tl.duration - 0.8, tl.duration));
+    const g = j < 0 || j >= frames ? 0 : ramp(t, 0, fadeIn) * (1 - ramp(t, tl.duration - 0.8, tl.duration));
     music.L[i] = g ? f[2 * j] * g : 0;
     music.R[i] = g ? f[2 * j + 1] * g : 0;
   }

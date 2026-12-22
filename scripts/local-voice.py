@@ -1,4 +1,4 @@
-# The free, offline voice for battle reels when there's no ElevenLabs key: Kokoro (Apache-2.0) speaks each line, then
+# The free, offline voice for the promos when there's no ElevenLabs key: Kokoro (Apache-2.0) speaks each line, then
 # faster-whisper (MIT) finds when every word is said, so the captions and moves can be placed on the words.
 #   python scripts/local-voice.py <jobs.json> <kokoro dir>
 # jobs.json: [{ "text": "...", "words": ["...", ...], "voice": "am_michael", "speed": 1.1, "out": "voice-cache/x/abc" }]

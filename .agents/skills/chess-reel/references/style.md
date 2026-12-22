@@ -70,18 +70,16 @@ sounds are made on this computer (scripts/gags.mjs), so they cost nothing:
 | `skull` | a move that dies, a king that's lost | 💀 rattling on each click; bony clicks |
 | `fire` | a sacrifice, a move that's on fire | 🔥 flickering, sparks flying off; a whoosh and a roar |
 | `eyes` | something suspicious | 👀 glance one way, then the other, then blink; two blips |
-| `salt` | whoever is salty | 🧂 tipped over them, shaken three times, salt falling; three shakes |
-| `sweat` | whoever is nervous | 😰 trembling, with a gulp; a plink |
+| `salt` | the side that's salty (on its king) | 🧂 tipped over it, shaken three times, salt falling; three shakes |
+| `sweat` | the side that's nervous (on its king) | 😰 trembling, with a gulp; a plink |
 
 - **Two to four a video**, on the real moments, each one a pun on what's said ("Now fry it.", "That move stinks.").
   Never two at once, and never on a piece wearing a badge at the time: they'd fight for the eye.
-- **On a piece** (the coach: `on`; a battle: `square`) it stands on the piece's top; the 🤢 and the steam rise off
-  it. **On a fighter** (battles: `who`) it sits beside the head, or on its edge in a close-up.
+- **On a piece** (`on`) it stands on the piece's top; the 🤢 and the steam rise off it.
 - **The build makes sure each one is seen**, and stops with the reason and what to change if it isn't. It pops in a
-  shot of what it's about (in a battle: that fighter's own shot, or a shot of the board for a piece); it sits on it,
-  not pushed off it by the captions, the bubble or the apps' buttons; it stays in view for at least 1.1 s before the
-  camera moves on or cuts; it never shares the screen with a stamp, a counter, a banner, a technique card or the
-  comment sticker; and it's over before the sticker pops. The usual fix is an earlier `at` word, or another line.
+  shot of what it's about; it sits on it, not pushed off it by the bubble or the apps' buttons; it stays in view for at
+  least 1.1 s before the camera moves on; it never shares the screen with another gag or with a badge on the same
+  square; and it's over before the comment sticker pops. The usual fix is an earlier `at` word, or another line.
   `node scripts/gag-check.mjs <id>` shows where each gag stands.
 
 ## Hooks that fit the format
@@ -98,11 +96,9 @@ Each kind below is a shape: write your own words, never another video's hook aga
 | Puzzle | Can you find mate in three? |
 | Mistake | This is why you're stuck. |
 | Challenge | Your opponent just blundered. Can you see it? |
-| Duel | Give him a free knight. Mate him on move eight. |
 
 ## Layout (1080×1920)
 
 - Top 180 px and bottom 380 px belong to the apps' own buttons and text: nothing important there.
 - The coach's bubble runs from y 186 to 450 (one or two lines); the board's far edge sits under it, near y 580.
-- A duel's word tiles start at y 196 (one or two rows); the board's far edge sits under them, near y 425.
 - The right edge between y 850 and 1500 sits under TikTok's icons; keep text left of x 960 there.

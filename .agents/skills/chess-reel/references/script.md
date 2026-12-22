@@ -19,9 +19,8 @@ ending: [The ending](#the-ending).
 either a `rewind` beat takes it back to the start (a hook), or the beats play on from there (a puzzle from a famous
 game). Leave both out to start from move one. Other optional fields: `fen` starts from any position (then `line` is the
 moves from there, and caption move numbers follow the FEN), `side: "b"` films from Black's side (the viewer's moves stay
-green), `music` ("mountain-king", the default, or "turca"), `tail` (seconds after the last line, default 0.5, 1 at most), `format`
-("coach", the default, or "duel": see [Two formats](#two-formats)), and for a duel `opponent` (a person across the desk:
-"vince", "gloria", "theo", or one you make; see the README).
+green), `music` ("mountain-king", the default, or "turca"), and `tail` (seconds after the last line, default 0.5, 1 at
+most). The retired duel's `format` and `opponent` stop the build.
 `openings/mate-in-two.json` is a puzzle and `openings/blackburne-trap.json` is played from Black's side.
 
 Each beat is one spoken line:
@@ -43,7 +42,7 @@ Each beat is one spoken line:
 | `topple` | the king falls after this beat (give it `"pause": 1.25`) |
 | `ask` | `true`: the comment sticker pops as this line starts, instead of on the last line; one beat at most. Usually leave it out ([The ending](#the-ending)) |
 | `pause` | extra silence after, in seconds |
-| `cam` | `focus` (square, "center", or "opponent": close on his face), `az`, `el`, `d`, `y`, `push`, `ease`, `wide` (the wide shot of the desk): overrides the camera; usually leave it out |
+| `cam` | `focus` (a square, or "center"), `az`, `el`, `d`, `push`, `ease`, `wide` (the wide shot of the desk): overrides the camera; usually leave it out |
 | `solo` | its own voice take, left out of the take of the rest: for a name that's mispronounced in the full one, or a new hook on a video that's already voiced (only the hook's characters cost credits) |
 
 `at` words are matched in order, ignoring case and punctuation. The build fails loudly on a wrong word, an illegal move,
@@ -52,27 +51,10 @@ beats that don't follow the line, or a value it doesn't know (a mood, tone, badg
 `voice` is `{ id, name, model, seed }`, plus `settings` if you want ElevenLabs voice settings. Any change to it, even
 the name, makes a new take of the whole narration, which costs its credits again.
 
-## Two formats
+## The coach
 
-**The coach** (the default) explains the game in his speech bubble; `mood` sets his face. Any hook works.
-
-**A duel** (`"format": "duel"`) is you against him. Word tiles at the top instead of the bubble; with an opponent the
-camera opens on his head and shoulders over the board, already pushing in, while the hook plays, swoops into the board
-for the first move, and pulls back to a wide shot of the desk for the last line. `openings/fishing-pole-trap.json` is
-one. Write it like this:
-
-- **Hook: a strange instruction and a payoff with a move number.** "Give him a free knight. Mate him on move eight."
-  No moves in the hook: it plays over his face and the start position. Without an opponent the hook needs an arrow or a
-  mark on one of its first four words, like a coach's ([The hook](#the-hook)).
-- **You against him,** one short sentence per move. Name the moment: "That is the mistake."
-- **One comment line, early:** "Know the name of this trap? Drop it in the comments." Then keep the name out of the
-  post's first line.
-- **A twist line to end on, after the proof:** "He took the knight. You took the king." It plays over the pull-back,
-  and the comment sticker pops on it.
-- **Seat an opponent** (`"opponent": "vince"`): the opening and closing shots face him, he looks at you during the hook
-  and puts his head in his hands for the last line. Match the words to him: "her" for Gloria. One face close-up can sell
-  a moment (`"cam": { "focus": "opponent" }` on "He can't believe his luck"), but keep the moves on the board.
-- `mood` does nothing in a duel. A caption line holds 24 characters (the coach's bubble: 28).
+Coach Rep explains the game in his speech bubble (a line holds 28 characters); `mood` sets his face. Any hook works.
+The promos in the hall have their own script: [promo.md](promo.md).
 
 ## Writing
 
@@ -91,13 +73,12 @@ The first line. On the owner's 29-second reel a quarter of the viewers were gone
 almost nobody left in the middle: the hook decides most of a video's numbers. Kinds of hooks that work: style.md,
 "Hooks". The build (`scripts/hooks.mjs`) stops on a hook that:
 
-- is over 12 words (about 3 seconds), or shows more than fits on screen at once: 52 characters in the coach's bubble, 48
-  in a duel's tiles, 50 in a battle's captions. The whole hook is on screen from the first frame;
+- is over 12 words (about 3 seconds), or shows more than fits on screen at once: 52 characters in the coach's bubble.
+  The whole hook is on screen from the first frame;
 - opens with a greeting or throat-clearing ("Hey", "So", "Today", "In this video", "Did you know");
 - says the site;
 - is too close to another video's hook (the same first three words, or mostly the same words);
-- in the coach format, or a duel without an opponent, has no arrow, move or mark on one of its first four words. The
-  board moves in the first second.
+- has no arrow, move or mark on one of its first four words. The board moves in the first second.
 
 It notes a hook with no stake in it (a number, mate, a trap, the queen…). The story gets going straight after: the
 rewind by 5 seconds and the story's first move by 8 (a puzzle has no first-move limit). Before the voice is made these

@@ -19,7 +19,7 @@ src/data
 .DS_Store
 public/textures
 public/*/mix*.wav
-# tracks the owner has the rights to, for "sound": { "file" } in a battle script
+# tracks the owner has the rights to, for "sound": { "file" } in a promo script
 own-music
-# videos spliced into promos ("clip" in a battle script): the owner puts them there
+# videos spliced into promos ("clip" in a promo script): the owner puts them there
 public/clips

@@ -1,17 +1,14 @@
-import type { Ask, Color, Hot, Sq, Word } from "../types";
+// A promo's timeline (scripts/promo-build.mjs writes it): a story told at a tournament table.
+import type { Color, Hot, Sq, Word } from "../types";
 
 export type Side = Color;
-export type PoseName = "idle" | "cane" | "cross" | "point" | "cast" | "summon" | "laugh" | "shock" | "defeat"
-  // seated, at a tournament table (the "hall" set)
-  | "sit" | "write" | "think" | "review" | "phone" | "slump";
-export type ShotType = "face" | "hero" | "over" | "board" | "clash" | "piece" | "reveal" | "drop" | "top" | "pin" | "versus"
-  // the hall set
-  | "hand" | "clock" | "sheet" | "review" | "flashback" | "medium" | "table" | "phone";
-/** where the story happens: a giant chess set in a rainy park (the anime fights), or a tournament hall (seated, a real board) */
-export type SetName = "park" | "hall";
+/** seated at the table (src/promo/direct.ts, POSES) */
+export type PoseName = "sit" | "write" | "think" | "review" | "phone" | "slump";
+export type ShotType = "face" | "piece" | "hand" | "clock" | "sheet" | "review" | "flashback" | "medium" | "table" | "phone";
 
 export type Dims = { head: number[]; neck: number[]; chest: number[]; pelvis: number[]; shoulderL: number[]; shoulderR: number[]; handL: number[]; footL: number[] };
-export type Fighter = { id: string; model: string; name: string; title: string; color: string; side: Side; props: string[]; dims: Dims };
+/** a player (the scripts call them "fighters") */
+export type Fighter = { id: string; model: string; name: string; title: string; color: string; side: Side; dims: Dims };
 export type Ply = {
   san: string; color: Color; type: string; piece: string; from: string; to: string; captured: string | null;
   check: boolean; mate: boolean; king?: string; checkers?: string[];
@@ -22,10 +19,8 @@ export type Ply = {
 export type Line = { i: number; by: string; t0: number; t1: number; audio: string; words: Word[]; hot: Record<string, Hot> };
 export type Shot = { type: ShotType; beat: number; t: number; who?: string; side?: number; close?: boolean; low?: boolean; focus?: string[]; from?: Side; square?: string };
 export type PoseKey = { who: string; pose: PoseName; t: number };
-export type Fx = { type: string; beat: number; t: number; who?: string; title?: string; name?: string; text?: string; square?: string; squares?: string[];
-  from?: string | number; to?: string | number; label?: string; tag?: string; big?: boolean;
-  /** a gag's sticker (src/Gag.tsx): on the piece on `square`, or beside `who`'s head */
-  icon?: string };
+/** "resign": `who` tips their king over (towards `square`, if it names one); "tap": the phone's app is opened */
+export type Fx = { type: "resign" | "tap"; beat: number; t: number; who?: string; square?: string };
 
 /** a scoresheet: the printed form, the moves already on it (in the player's hand), what gets written during the reel */
 export type Sheet = {
@@ -55,18 +50,13 @@ export type Clip = {
   parts: { t: number; from: number }[];
 };
 
-export type BattleTimeline = {
-  id: string; title: string; duration: number; format: "battle";
-  set?: SetName;
+export type PromoTimeline = {
+  id: string; title: string; duration: number;
   fighters: Fighter[];
   pieces: { id: string; type: string; color: Color; home: Sq; flash?: boolean }[];
   plies: Ply[]; beats: Line[]; shots: Shot[]; poses: PoseKey[]; fx: Fx[];
-  /** the domain: when the world turns into the giant board, and when it turns back */
-  domain?: [number, number];
   props?: Props;
   /** when the board shows the flashback's pieces instead of the game's */
   flashback?: [number, number];
   clip?: Clip;
-  /** the comment sticker at the end (src/Ask.tsx); a hall promo has none */
-  ask?: Ask;
 };

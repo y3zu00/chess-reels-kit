@@ -31,8 +31,8 @@ export const screenY = (p: [number, number, number], pos: [number, number, numbe
 };
 export const EDGE = 4.68; // the board's edge as the camera frames it, from its centre (the printed top; the rim's angled face runs on to 4.75)
 const LOW_Y = 1540; // nothing that matters goes under the apps' buttons at the bottom
-/** where the board's far edge sits: just under the coach's bubble, or just under the duel's word tiles */
-const FAR_Y = { coach: 580, duel: 425 };
+/** where the board's far edge sits: just under the coach's bubble */
+const FAR_Y = 580;
 
 type CamShot = { t: number; x: number; y: number; z: number; az: number; el: number; d: number; ease: number; push: number; wide?: boolean };
 type Pose = { x: number; y: number; z: number; rx: number; rz: number; ry: number; s: number };
@@ -281,33 +281,16 @@ export class Anim {
       const lim = Math.max(0, EDGE - across(d) / 2 + (d < 28 ? 0.3 : 0)); // never much table beside the board
       const x = clamp(cx, -lim, lim), y = (pt: number, z: number) => { const tg: [number, number, number] = [x, 0.2, z]; return screenY([x, 0, pt], orbit(tg, az + flip, el, d), tg); };
       const deep = zs.some((q) => -near * q > 2.4); // action on the far two ranks: room for the pieces' heads under the captions
-      let z = solve((z) => y(-near * EDGE, z), FAR_Y[this.tl.format ?? "coach"] + (deep ? 130 : 0));
+      let z = solve((z) => y(-near * EDGE, z), FAR_Y + (deep ? 130 : 0));
       const front = near > 0 ? Math.max(...zs) + 0.8 : Math.min(...zs) - 0.8;
-      const low = zs.length > 0 && y(front, z) > LOW_Y;
-      if (low) z = solve((z) => y(front, z), LOW_Y);
-      // squeezed (a duel only): the action runs from the near side to the far ranks, and its far end would sit under the word tiles
-      const farY = zs.length ? y(near > 0 ? Math.min(...zs) : Math.max(...zs), z) : Infinity;
-      return { x, z, squeezed: low && deep && this.tl.format === "duel" && farY < 470 };
+      if (zs.length > 0 && y(front, z) > LOW_Y) z = solve((z) => y(front, z), LOW_Y);
+      return { x, z };
     };
     const open = { x: 0, y: 0.2, z: 0, az: 0, el: 60, d: 31, ease: 1, push: 0, wide: false };
     let prev = open;
-    // a duel opens on a wide, low shot of the desk (the hook plays over it) and pulls back to it for the last line
-    const duel = this.tl.format === "duel";
-    const last = this.tl.shots.at(-1)?.beat;
     return (this.cached = this.tl.shots.map((s, i) => {
-      if (s.focus === "opponent" && this.tl.opponent) { // close on his face
-        const shot = { t: s.t, x: 0, y: s.y ?? 6.8, z: -near * 10.8, az: s.az ?? 0, el: s.el ?? 9, d: s.d ?? 16, ease: s.ease ?? 1.2, push: s.push ?? 0.04, wide: true };
-        prev = { ...open, wide: true };
-        return shot;
-      }
-      if (s.wide ?? (duel && (i === 0 || s.beat === last) && !s.focus && s.d === undefined)) {
-        // with an opponent the wide shot faces him across the board, at about eye level; without one it looks down across
-        // the desk. The hook's is closer, his head and shoulders over the board, and pushes in harder: a face and the
-        // board from the first frame, and never a still picture
-        const hookShot = i === 0;
-        const shot = this.tl.opponent
-          ? { t: s.t, x: 0, y: s.y ?? (hookShot ? 5.4 : 4.2), z: -near * 4.5, az: s.az ?? (hookShot ? -7 : 7), el: s.el ?? (hookShot ? 12 : 15), d: s.d ?? (hookShot ? 34 : 52), ease: s.ease ?? 1.7, push: s.push ?? (hookShot ? 0.1 : 0.05), wide: true }
-          : { t: s.t, x: 0, y: 0.3, z: 0, az: s.az ?? (i === 0 ? -20 : 18), el: s.el ?? 28, d: s.d ?? 42, ease: s.ease ?? 1.7, push: s.push ?? 0.06, wide: true };
+      if (s.wide) { // the wide shot (a script's "cam": { "wide": true }): low, looking down across the desk
+        const shot = { t: s.t, x: 0, y: 0.3, z: 0, az: s.az ?? (i === 0 ? -20 : 18), el: s.el ?? 28, d: s.d ?? 42, ease: s.ease ?? 1.7, push: s.push ?? 0.06, wide: true };
         prev = { ...open, wide: true };
         return shot;
       }
@@ -322,11 +305,7 @@ export class Anim {
         const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
         d = center ? s.d ?? 31 : s.d ?? (s.focus ? 23 : clamp(Math.max(x1 - x0 + 3.4, (z1 - z0 + 2.6) * 0.62) / 0.3014, 21, 31));
         el = s.el ?? (d < 26 ? 62 : 60);
-        let f = center ? frame(0, [], d, az, el) : frame((x0 + x1) / 2, zs, d, az, el);
-        // action from one end of the board to the other (a rook down the whole file): step back until all of it fits
-        // between the word tiles and the apps' buttons, rather than pushing its far end under the tiles
-        while (f.squeezed && s.d === undefined && d < 31) { d = Math.min(31, d + 1); el = s.el ?? (d < 26 ? 62 : 60); f = frame((x0 + x1) / 2, zs, d, az, el); }
-        ({ x, z } = f);
+        ({ x, z } = center ? frame(0, [], d, az, el) : frame((x0 + x1) / 2, zs, d, az, el));
       }
       const shot = { t: s.t, x, y: 0.2, z, az, el, d, ease: s.ease ?? (after ? 1.6 : 1.1), push: s.push ?? 0.025 };
       prev = { ...shot, wide: false };

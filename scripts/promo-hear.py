@@ -1,5 +1,5 @@
-# Hear a finished battle mix and compare it with the script, word by word (can every line be heard over the music?):
-#   python -I scripts/battle-hear.py public/<id>/mix.wav src/data/battles/<id>.json
+# Hear a finished promo mix and compare it with the script, word by word (can every line be heard over the music?):
+#   python -I scripts/promo-hear.py public/<id>/mix.wav src/data/promos/<id>.json
 # Spelling differences show up as "missed" ("caro can" for Caro-Kann, "10" for "ten"): read the list, don't just count.
 import json, re, sys
 from faster_whisper import WhisperModel

@@ -1,5 +1,5 @@
-// A contact sheet of a battle reel, to check the look without rendering it all:
-//   npm run battle:stills -- <id> <seconds> …  [--samples=4] [--scale=0.4] [--cols=6]   → out/<id>-stills.png
+// A contact sheet of a promo, to check the look without rendering it all:
+//   npm run promo:stills -- <id> <seconds> …  [--samples=4] [--scale=0.4] [--cols=6]   → out/<id>-stills.png
 // Bundles once and keeps one browser open, so a dozen frames take a minute, not ten.
 import { bundle } from "@remotion/bundler";
 import { openBrowser, renderStill, selectComposition } from "@remotion/renderer";
@@ -10,7 +10,7 @@ import { resolve } from "node:path";
 const args = process.argv.slice(2), id = args[0], times = args.slice(1).filter((a) => !a.startsWith("--"));
 const opt = (k, d) => Number(args.find((a) => a.startsWith(`--${k}=`))?.split("=")[1] ?? d);
 const samples = opt("samples", 4), scale = opt("scale", 0.4), cols = opt("cols", 6);
-if (!/^[a-z0-9-]+$/.test(id ?? "") || !times.length) throw new Error("usage: npm run battle:stills -- <id> 1.5 12 30");
+if (!/^[a-z0-9-]+$/.test(id ?? "") || !times.length) throw new Error("usage: npm run promo:stills -- <id> 1.5 12 30");
 mkdirSync("out/stills", { recursive: true });
 const serveUrl = await bundle({ entryPoint: resolve("src/index.ts"), publicDir: resolve("public") });
 const browser = await openBrowser("chrome", { chromiumOptions: { gl: "angle" } });
