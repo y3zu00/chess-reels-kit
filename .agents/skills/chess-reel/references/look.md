@@ -32,7 +32,21 @@ ask for a wide shot (`"cam": { "wide": true }`: 28° up, `d` 42, 20° to the sid
 further out and 5° round, settling over 1.2 s (`HOOK_PUSH`, `HOOK_TURN`, `HOOK_IN` in `src/anim.ts`), so the first
 frames are never a still picture. Usually leave `cam` out of scripts.
 
-**Floor and light (the site's backdrop):** no desk and no props. The board stands on the site's `ChessFloor`: night
+**Two looks.** `"look"` in `brand.json` (or in one script) picks one. **`plain`** is the default since 30 December 2026:
+the owner asked for the look of the early December videos, with the motion of the chess reels that do best on Instagram.
+**`coach`** is Coach Rep on the site's floor; everything below that isn't under "Plain" describes it.
+
+**Plain** (`src/Plain.tsx`): near-black, no mascot, floor lines, rays, confetti or gags (the build stops on `gags`; set
+`"look": "coach"` to use them). Inter, one large title card for the hook, then up to 24 characters at a time on small dark
+tiles. The motion, all in `src/anim.ts`:
+- It opens with a swoop (`SWOOP`): from further out, lower and round to the side, down onto the board in about a second.
+- The camera swings 8 to 13° from side to side with the beats and never quite rests. The whole near edge stays in shot.
+- Squares light up yellow and orange in turn as a piece crosses them, and stay lit until the next move. Knights walk
+  their L. This replaces the arrow before each move; arrows in the script (threats, ideas) still draw.
+- The web address is printed large on the board's near edge, and the coordinates sit in the squares' corners. The
+  comment card is placed so it covers neither the address nor the mated king.
+
+**Floor and light (coach look, the site's backdrop):** no desk and no props. The board stands on the site's `ChessFloor`: night
 squares (`bg`, `floorCheck`), one board square each and lined up with the board so it looks set into an endless floor,
 thin charcoal lines (`floorLine`), and now and then a square that lights up green and fades (the site's twinkle, driven by
 the frame's time). A soft green light pools round the board and far out everything fades to night, so a wide shot never

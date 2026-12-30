@@ -78,6 +78,11 @@ export async function placeAsk(tl, wanted, fail) {
   if (!tl.ask) return;
   const m = await load(), seen = new m.Anim(tl);
   const covers = (place) => m.coachAskCovers(seen, W, H, place);
+  if (seen.plain && !wanted) { // the plain look: just under or just over the web address on the board's edge, if there's a clear spot
+    const tops = [...Array.from({ length: 8 }, (_, i) => 1276 + i * 18), ...Array.from({ length: 16 }, (_, i) => 1258 - i * 18)];
+    const top = tops.find((y) => !m.coachAskCovers(seen, W, H, "low", y, true));
+    if (top !== undefined) { tl.ask.place = "low"; tl.ask.top = top; return; }
+  }
   const hits = [];
   for (const place of wanted ? [wanted] : ["low", "high"]) {
     const hit = covers(place);

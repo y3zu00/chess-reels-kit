@@ -109,7 +109,7 @@ use. To make another one:
 Everything that says whose video it is lives in **`brand.json`**: `name` (in coloured parts), `domain` (printed after the
 name, like ".com"), `url` (the site the comment DM's links go to), `spoken` (how the address sounds, so the checks can
 catch it in a transcript: the videos never say it), `logo`, the coach's name and his `moods` (the tag and ring colour for
-each face), and every colour. The board's frame prints the logo, the name and the domain. The coach is drawn from
+each face), `look` ("plain", the default, or "coach" for the mascot, his bubble and the gags), and every colour. The board's frame prints the logo, the name and the domain. The coach is drawn from
 `public/rep/<mood>.svg` (one file per face; `moods` in `brand.json` picks which face each script mood uses).
 Put your square logo at `public/img/logo.png` (1024×1024; `logoCorner` is how round its corners are, 0 for square).
 The example brand is BlunderRep's: please swap it for your own.

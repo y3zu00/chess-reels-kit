@@ -17,7 +17,7 @@ ending: [The ending](#the-ending).
 
 `line` is the whole game in exact SAN (checks and mates included). `hookPly` opens the video after that many half-moves:
 either a `rewind` beat takes it back to the start (a hook), or the beats play on from there (a puzzle from a famous
-game). Leave both out to start from move one. Other optional fields: `fen` starts from any position (then `line` is the
+game). Leave both out to start from move one. Other optional fields: `look` ("plain", the default in brand.json, or "coach", which the gags need), `fen` starts from any position (then `line` is the
 moves from there, and caption move numbers follow the FEN), `side: "b"` films from Black's side (the viewer's moves stay
 green), `music` ("mountain-king", the default, or "turca"), and `tail` (seconds after the last line, default 0.5, 1 at
 most). The retired duel's `format` and `opponent` stop the build.

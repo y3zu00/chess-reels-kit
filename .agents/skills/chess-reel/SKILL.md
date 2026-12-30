@@ -15,6 +15,9 @@ example `promos/gm-scoresheet-promo.json`. Their videos come out twice, with and
 trending sound in the app. Those are the only two kinds: the duel and the anime battle were retired in December 2026,
 and the builds stop on their fields.
 
+Videos wear the **plain** look by default (black, title card, word tiles, swooping camera, lit move trails); `"look":
+"coach"` in a script brings Coach Rep, his bubble and the gags. See [references/look.md](references/look.md), "Two looks".
+
 ## Steps
 
 1. **Pick the line.** A short forced finish (7 to 12 moves) with one shocking moment beats a deep theory line.

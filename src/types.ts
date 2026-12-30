@@ -19,7 +19,7 @@ export type Word = { text: string; key: string; t0: number; t1: number };
 export type Beat = { i: number; t0: number; t1: number; audio: string; words: Word[]; mood: Mood; hot: Record<string, Hot>; stamp?: string; stampTone?: "good" | "bad"; ask?: boolean };
 /** the comment sticker at the end (src/Ask.tsx, scripts/comment.mjs): from `t` to the last frame it asks for `word`, and the
  *  owner's auto-DM sends `gift` (the moves, or the free scan). `style` picks its wording, `place` low or high on screen. */
-export type Ask = { t: number; word: string; gift: string; send: "line" | "scan"; style: "a" | "b" | "c"; place: "low" | "high" };
+export type Ask = { t: number; word: string; gift: string; send: "line" | "scan"; style: "a" | "b" | "c"; place: "low" | "high"; top?: number };
 export type Shot = { beat: number; t: number; involved: string[]; focus?: string; az?: number; el?: number; d?: number; ease?: number; push?: number; wide?: boolean };
 export type Timeline = {
   id: string; title: string; duration: number;
