@@ -10,6 +10,7 @@
   "logoCorner": 0,
   "coach": "Coach Rep",
   "mascot": "rep",
+  "look": "plain",
   "moods": {
     "idle": { "rep": "idle", "ring": "#c9d1d9", "label": "Ready" },
     "good": { "rep": "happy", "ring": "#3fb950", "label": "Good read" },

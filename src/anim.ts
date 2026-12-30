@@ -33,6 +33,8 @@ export const EDGE = 4.68; // the board's edge as the camera frames it, from its 
 const LOW_Y = 1540; // nothing that matters goes under the apps' buttons at the bottom
 /** where the board's far edge sits: just under the coach's bubble */
 const FAR_Y = 580;
+/** ...and in the plain look, whose captions are one row: higher, so the board is bigger on screen */
+const PLAIN_FAR_Y = 470;
 
 type CamShot = { t: number; x: number; y: number; z: number; az: number; el: number; d: number; ease: number; push: number; wide?: boolean };
 type Pose = { x: number; y: number; z: number; rx: number; rz: number; ry: number; s: number };
@@ -281,7 +283,7 @@ export class Anim {
       const lim = Math.max(0, EDGE - across(d) / 2 + (d < 28 ? 0.3 : 0)); // never much table beside the board
       const x = clamp(cx, -lim, lim), y = (pt: number, z: number) => { const tg: [number, number, number] = [x, 0.2, z]; return screenY([x, 0, pt], orbit(tg, az + flip, el, d), tg); };
       const deep = zs.some((q) => -near * q > 2.4); // action on the far two ranks: room for the pieces' heads under the captions
-      let z = solve((z) => y(-near * EDGE, z), FAR_Y + (deep ? 130 : 0));
+      let z = solve((z) => y(-near * EDGE, z), (this.tl.look === "plain" ? PLAIN_FAR_Y + (deep ? 60 : 0) : FAR_Y + (deep ? 130 : 0)));
       const front = near > 0 ? Math.max(...zs) + 0.8 : Math.min(...zs) - 0.8;
       if (zs.length > 0 && y(front, z) > LOW_Y) z = solve((z) => y(front, z), LOW_Y);
       return { x, z };
@@ -306,6 +308,9 @@ export class Anim {
         d = center ? s.d ?? 31 : s.d ?? (s.focus ? 23 : clamp(Math.max(x1 - x0 + 3.4, (z1 - z0 + 2.6) * 0.62) / 0.3014, 21, 31));
         el = s.el ?? (d < 26 ? 62 : 60);
         ({ x, z } = center ? frame(0, [], d, az, el) : frame((x0 + x1) / 2, zs, d, az, el));
+        // the plain look keeps its captions off the board: a shot too tall for the space steps back until it fits
+        const clear = () => { const tg: [number, number, number] = [x, 0.2, z]; return screenY([x, 0, -near * EDGE], orbit(tg, az + flip, el, d), tg) >= PLAIN_FAR_Y - 25; };
+        while (this.tl.look === "plain" && !center && s.d === undefined && d < 34 && !clear()) { d += 0.5; ({ x, z } = frame((x0 + x1) / 2, zs, d, az, el)); }
       }
       const shot = { t: s.t, x, y: 0.2, z, az, el, d, ease: s.ease ?? (after ? 1.6 : 1.1), push: s.push ?? 0.025 };
       prev = { ...shot, wide: false };

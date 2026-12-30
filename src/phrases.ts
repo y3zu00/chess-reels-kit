@@ -5,6 +5,8 @@ import type { Beat, Timeline, Word } from "./types";
 export const key = (w: string) => w.toLowerCase().replace(/[^\p{L}\p{N}+#-]/gu, "").replace(/[+#]$/, "");
 /** the longest caption line: Coach Rep's bubble holds two lines of up to 28 characters */
 export const MAX_LINE = 28;
+/** the plain look shows one row of word tiles: fewer words at a time */
+export const PLAIN_LINE = 24;
 /** the hook is on screen whole from the first frame, in smaller type when it's long: the bubble holds three lines of it
  *  (scripts/hooks.mjs keeps it to this) */
 export const HOOK_MAX = 52;
@@ -13,7 +15,7 @@ export const HOOK_MAX = 52;
 export type Phrase = { words: Word[]; t0: number; t1: number; beat: Beat; stamp: boolean; hook?: boolean };
 /** what's said, a few words at a time: cut at punctuation, and in half when a piece is still too long to read at a glance */
 export const phrases = (tl: Timeline): Phrase[] => {
-  const out: Phrase[] = [], MAX = MAX_LINE;
+  const out: Phrase[] = [], MAX = tl.look === "plain" ? PLAIN_LINE : MAX_LINE;
   tl.beats.forEach((beat) => {
     // the hook stays whole: the first frame (the thumbnail, and what a scroller sees first) says the whole stake at once
     if (beat.i === 0 && beat.words.length && !beat.stamp && beat.words.map((w) => w.text).join(" ").length <= HOOK_MAX) {

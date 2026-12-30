@@ -146,6 +146,12 @@ const BADGE: Record<string, { face: string; lip: string; ink: string }> = {
   "??": { face: BRAND.blunderBadge, lip: BRAND.blunderBadgeLip, ink: "#ffffff" },
 };
 
+/** the plain look's: flat, with a white ring */
+const PLAIN_BADGE: typeof BADGE = {
+  "!!": { face: "#2dd4a7", lip: "#2dd4a7", ink: "#04231a" }, "!": { face: "#2dd4a7", lip: "#2dd4a7", ink: "#04231a" },
+  "?": { face: "#e68a2e", lip: "#e68a2e", ink: "#ffffff" }, "??": { face: "#b4272f", lip: "#b4272f", ink: "#ffffff" },
+};
+
 /** move badges, pinned to the piece that earned them */
 export const Badges: React.FC<{ anim: Anim; t: number; width: number; height: number; font: string }> = ({ anim, t, width, height, font }) => {
   const on = anim.badges(t);
@@ -156,10 +162,10 @@ export const Badges: React.FC<{ anim: Anim; t: number; width: number; height: nu
     const p = new THREE.Vector3(q.x - 0.3, q.y + TALL[type] * 1.04, q.z).project(cam);
     const u = t - b.t0, out = ramp(t, b.end, b.end + 0.2);
     const s = interpolate(u, [0, 0.14, 0.26, 0.36], [0, 1.25, 0.94, 1], { ...clampOpt, easing: Easing.out(Easing.quad) }) * (1 - out * 0.5);
-    const k = BADGE[b.kind] ?? BADGE["!"], size = 96;
+    const k = (anim.tl.look === "plain" ? PLAIN_BADGE : BADGE)[b.kind] ?? BADGE["!"], size = 96;
     return (
       <div key={b.piece + b.t0} style={{ position: "absolute", left: ((p.x + 1) / 2) * width - size / 2, top: ((1 - p.y) / 2) * height - size / 2, width: size, height: size, borderRadius: "50%", display: "grid", placeItems: "center", opacity: 1 - out, transform: `scale(${s})`,
-        background: k.face, border: `4px solid ${BRAND.depth}`, boxShadow: `inset 0 -9px 0 ${k.lip}`, color: k.ink, fontFamily: font, fontWeight: 900, fontSize: 52, lineHeight: 1, paddingBottom: 6 }}>{b.kind}</div>
+        background: k.face, border: `4px solid ${anim.tl.look === "plain" ? "#ffffff" : BRAND.depth}`, boxShadow: `inset 0 -9px 0 ${k.lip}`, color: k.ink, fontFamily: font, fontWeight: 900, fontSize: 52, lineHeight: 1, paddingBottom: 6 }}>{b.kind}</div>
     );
   })}</>;
 };

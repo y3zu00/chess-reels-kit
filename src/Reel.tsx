@@ -1,4 +1,5 @@
 import { Audio } from "@remotion/media";
+import { loadFont as loadInter } from "@remotion/google-fonts/Inter";
 import { loadFont } from "@remotion/google-fonts/Nunito";
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AbsoluteFill, Sequence, cancelRender, continueRender, delayRender, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
@@ -6,11 +7,13 @@ import { Anim, ramp } from "./anim";
 import { BRAND, ChessScene } from "./ChessScene";
 import { Ask, askTop } from "./Ask";
 import { Badges, Captions, Gags } from "./Overlay";
+import { PlainAsk, PlainCaptions } from "./Plain";
 import { Rays } from "./Rays";
 import { phrases } from "./phrases";
 import type { Timeline } from "./types";
 
-const inter = loadFont("normal", { weights: ["700", "800", "900"], subsets: ["latin"] }); // the brand's font: Nunito, like the site
+const plainFont = loadInter("normal", { weights: ["700", "800", "900"], subsets: ["latin"] });
+const brandFont = loadFont("normal", { weights: ["700", "800", "900"], subsets: ["latin"] }); // the brand's font: Nunito, like the site
 
 /** silent: no narration, music or effects (a look-only preview from `npm run preview`, before any voice is made) */
 export type ReelProps = { tl: Timeline; samples: number; silent?: boolean };
@@ -18,7 +21,7 @@ export type ReelProps = { tl: Timeline; samples: number; silent?: boolean };
 export const Reel: React.FC<ReelProps> = ({ tl, samples, silent }) => {
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
-  const t = frame / fps;
+  const t = frame / fps, plain = tl.look === "plain", inter = plain ? plainFont : brandFont;
   const anim = useMemo(() => new Anim(tl), [tl]);
   const ref = useRef<HTMLCanvasElement>(null);
   const [scene, setScene] = useState<ChessScene | null>(null);
@@ -33,7 +36,7 @@ export const Reel: React.FC<ReelProps> = ({ tl, samples, silent }) => {
       if (alive) setScene(made);
     })().catch((e) => cancelRender(e));
     return () => { alive = false; made?.dispose(); };
-  }, [anim, width, height]);
+  }, [anim, width, height, inter]);
 
   useLayoutEffect(() => {
     if (!scene) return;
@@ -44,11 +47,11 @@ export const Reel: React.FC<ReelProps> = ({ tl, samples, silent }) => {
   return (
     <AbsoluteFill style={{ backgroundColor: BRAND.bg }}>
       <canvas ref={ref} width={width} height={height} style={{ width, height }} />
-      <Rays t={t} color={BRAND.glow} opacity={0.45} length={1.9} />
+      {plain ? null : <Rays t={t} color={BRAND.glow} opacity={0.45} length={1.9} />}
       <Gags anim={anim} t={t} width={width} height={height} />
-      <Captions anim={anim} t={t} font={inter.fontFamily} />
+      {plain ? <PlainCaptions anim={anim} t={t} font={inter.fontFamily} /> : <Captions anim={anim} t={t} font={inter.fontFamily} />}
       <Badges anim={anim} t={t} width={width} height={height} font={inter.fontFamily} />
-      {tl.ask ? <Ask ask={tl.ask} t={t} font={inter.fontFamily} top={askTop(tl.ask.place)} /> : null}
+      {tl.ask && plain ? <PlainAsk ask={tl.ask} t={t} font={inter.fontFamily} top={askTop(tl.ask.place)} /> : tl.ask ? <Ask ask={tl.ask} t={t} font={inter.fontFamily} top={askTop(tl.ask.place)} /> : null}
       {silent ? null : <Soundtrack anim={anim} fps={fps} />}
     </AbsoluteFill>
   );

@@ -23,6 +23,8 @@ export type Ask = { t: number; word: string; gift: string; send: "line" | "scan"
 export type Shot = { beat: number; t: number; involved: string[]; focus?: string; az?: number; el?: number; d?: number; ease?: number; push?: number; wide?: boolean };
 export type Timeline = {
   id: string; title: string; duration: number;
+  /** how it's dressed: "plain" (src/Plain.tsx, the default in brand.json) or "coach" (Coach Rep on the site's floor) */
+  look?: "plain" | "coach";
   pieces: { id: string; type: string; color: Color; home: Sq }[];
   startState: Record<string, Sq>;
   beats: Beat[]; moves: Move[]; arrows: Arrow[];

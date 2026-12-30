@@ -7,6 +7,7 @@ import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { FullScreenQuad } from "three/examples/jsm/postprocessing/Pass.js";
 import { Anim, FOV, SCREEN_LIFT, clamp, ramp, smooth, sq, world } from "./anim";
+import { PLAIN } from "./Plain";
 import type { Timeline, Tone } from "./types";
 
 // The dome light is one random direction per sample, so it must be diffuse only: its highlights would show as specks.
@@ -112,7 +113,8 @@ export class ChessScene {
     this.scene.environment = pm.fromEquirectangular(env).texture;
     this.scene.environmentIntensity = 0.26;
     this.scene.environmentRotation.set(0, 2.2, 0);
-    this.scene.background = lin(BRAND.bg);
+    const plain = tl.look === "plain";
+    this.scene.background = lin(plain ? PLAIN.bg : BRAND.bg);
 
     // ---- lights: jittered per sample in render()
     for (const [l, size, ext] of [[this.key, 2048, 12], [this.dome, 1024, 14]] as const) {
@@ -149,7 +151,10 @@ export class ChessScene {
           gl_FragColor = vec4(col, 1.); }`,
     });
     this.floor = floorMat;
-    const table = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), floorMat);
+    // the plain look: nothing but dark, with a faint pool of teal on the near side of the board
+    const plainMat = new THREE.ShaderMaterial({ uniforms: { bg: { value: lin(PLAIN.bg) }, pool: { value: lin(PLAIN.pool) }, near: { value: near } }, vertexShader: floorMat.vertexShader,
+      fragmentShader: `uniform vec3 bg, pool; uniform float near; varying vec2 vW; void main(){ float r = length((vW - vec2(0., 5.5 * near)) * vec2(.85, 1.)); gl_FragColor = vec4(mix(pool, bg, smoothstep(1., 10., r)), 1.); }` });
+    const table = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), plain ? plainMat : floorMat);
     const shade = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), new THREE.ShadowMaterial({ opacity: 0.5 }));
     shade.rotation.x = -Math.PI / 2; shade.position.y = -H + 0.002; shade.receiveShadow = true;
     this.scene.add(shade);
@@ -162,7 +167,7 @@ export class ChessScene {
     shape.lineTo(-E + R, E); shape.quadraticCurveTo(-E, E, -E, E - R); shape.lineTo(-E, -E + R); shape.quadraticCurveTo(-E, -E, -E + R, -E);
     const print = this.framePrint(logo.image as HTMLImageElement, labelFont);
     print.anisotropy = aniso; print.repeat.set(1 / (2 * PRINT), 1 / (2 * PRINT)); print.offset.set(0.5, 0.5);
-    const slate = { color: lin(BRAND.frame), roughness: 0.5, clearcoat: 0.55, clearcoatRoughness: 0.28, envMapIntensity: 0.5, specularIntensity: 0.5 };
+    const slate = { color: lin(plain ? PLAIN.frame : BRAND.frame), roughness: 0.5, clearcoat: 0.55, clearcoatRoughness: 0.28, envMapIntensity: 0.5, specularIntensity: 0.5 };
     const top = new THREE.Mesh(new THREE.ShapeGeometry(shape, 12), new THREE.MeshPhysicalMaterial({ ...slate, color: lin("#ffffff"), map: print }));
     top.rotation.x = -Math.PI / 2; top.position.y = -0.0015; top.receiveShadow = true;
     // the rim: a rounded crest, a 45-degree edge that catches the room's light, straight sides, a small foot that tucks in
@@ -181,11 +186,11 @@ export class ChessScene {
     this.scene.add(top, edge);
     const inlay = new THREE.Mesh(new THREE.PlaneGeometry(8.1, 8.1), new THREE.MeshPhysicalMaterial({ color: lin(BRAND.glow), emissive: lin(BRAND.glow), emissiveIntensity: 0.18, roughness: 0.35, clearcoat: 0.6, envMapIntensity: 0.6 }));
     inlay.rotation.x = -Math.PI / 2; inlay.position.y = -0.0008; inlay.receiveShadow = true;
-    this.scene.add(inlay);
+    if (!plain) this.scene.add(inlay);
     const grain = this.paperGrain(); grain.anisotropy = aniso;
     for (let f = 0; f < 8; f++) for (let r = 0; r < 8; r++) {
       const light = (f + r) % 2 === 1;
-      const base = lin(light ? BRAND.lightSquare : BRAND.darkSquare);
+      const base = lin(plain ? (light ? PLAIN.light : PLAIN.dark) : light ? BRAND.lightSquare : BRAND.darkSquare);
       const mat = new THREE.MeshPhysicalMaterial({ color: base.clone(), map: grain, roughness: 0.72, clearcoat: 0.22, clearcoatRoughness: 0.4, specularIntensity: 0.35, envMapIntensity: 0.6, emissive: lin("#000000") });
       const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
       m.rotation.x = -Math.PI / 2; m.position.set(f - 3.5, 0, 3.5 - r); m.receiveShadow = true;
@@ -239,7 +244,7 @@ export class ChessScene {
     }
     for (const a of tl.arrows) this.addRibbon(a.from, a.to, a.tone, this.isKnightHop(a.from, a.to), true, 0.1, (t) => ({ p: smooth((t - a.t0) / 0.45), a: t < a.t0 ? 0 : 1 - ramp(t, a.t1 - 0.25, a.t1) }));
 
-    if (this.anim.mate) {
+    if (this.anim.mate && !plain) {
       const n = 210, geo = new THREE.PlaneGeometry(0.15, 0.24);
       this.confetti = new THREE.InstancedMesh(geo, new THREE.MeshPhysicalMaterial({ side: THREE.DoubleSide, roughness: 0.5, emissiveIntensity: 0.2 }), n);
       const cols = BRAND.confetti.map(lin);
@@ -253,7 +258,7 @@ export class ChessScene {
   private framePrint(logo: HTMLImageElement, font: string) {
     const N = 4096, k = N / (2 * PRINT), c = document.createElement("canvas"); c.width = c.height = N;
     const g = c.getContext("2d")!, mid = ((BORDER[0] + BORDER[1]) / 2) * k, black = this.anim.tl.side === "b";
-    g.fillStyle = BRAND.frame; g.fillRect(0, 0, N, N);
+    g.fillStyle = this.anim.tl.look === "plain" ? PLAIN.frame : BRAND.frame; g.fillRect(0, 0, N, N);
     g.translate(N / 2, N / 2);
     if (black) g.rotate(Math.PI); // printed for the player sitting at the other end
     const at = (x: number) => x * k;
