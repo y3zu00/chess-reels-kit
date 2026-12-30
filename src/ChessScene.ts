@@ -24,7 +24,7 @@ import type { Timeline, Tone } from "./types";
 
 const SCALE = 1 / 0.057888; // the model's square, in metres, becomes 1 unit
 export const BRAND = brand.colors;
-export const TONES: Record<Tone, string> = { white: BRAND.you, black: BRAND.them, danger: BRAND.danger, last: BRAND.lastMove };
+export const TONES: Record<Tone, string> = { white: BRAND.you, black: BRAND.them, danger: BRAND.danger, last: BRAND.lastMove, trail: "#f08c1a" };
 const lin = (hex: string) => new THREE.Color(hex);
 const halton = (i: number, b: number) => { let f = 1, r = 0; for (; i > 0; i = Math.floor(i / b)) { f /= b; r += f * (i % b); } return r; };
 const rnd = (n: number) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
@@ -186,7 +186,7 @@ export class ChessScene {
     this.scene.add(top, edge);
     const inlay = new THREE.Mesh(new THREE.PlaneGeometry(8.1, 8.1), new THREE.MeshPhysicalMaterial({ color: lin(BRAND.glow), emissive: lin(BRAND.glow), emissiveIntensity: 0.18, roughness: 0.35, clearcoat: 0.6, envMapIntensity: 0.6 }));
     inlay.rotation.x = -Math.PI / 2; inlay.position.y = -0.0008; inlay.receiveShadow = true;
-    if (!plain) this.scene.add(inlay);
+    if (!plain) this.scene.add(inlay); else this.squarePrint(labelFont);
     const grain = this.paperGrain(); grain.anisotropy = aniso;
     for (let f = 0; f < 8; f++) for (let r = 0; r < 8; r++) {
       const light = (f + r) % 2 === 1;
@@ -238,7 +238,7 @@ export class ChessScene {
       const s0 = m.t0 - m.lead;
       // the viewer's own moves are green, the other side's amber, whichever colour the viewer plays
       const tone: Tone = m.color === (tl.side ?? "w") ? "white" : "black";
-      this.addRibbon(m.from, m.to, tone, m.type === "n", true, 0.1, (t) => ({ p: smooth((t - s0) / Math.max(m.lead, 0.22)), a: t < s0 ? 0 : 1 - ramp(t, m.t1 - 0.06, m.t1 + 0.2) }));
+      if (!plain) this.addRibbon(m.from, m.to, tone, m.type === "n", true, 0.1, (t) => ({ p: smooth((t - s0) / Math.max(m.lead, 0.22)), a: t < s0 ? 0 : 1 - ramp(t, m.t1 - 0.06, m.t1 + 0.2) }));
       this.addRing(m.to, m.t1 - 0.03, tone, !!m.captured);
       if (m.check) for (const c of m.checkers ?? []) this.addRibbon(c, m.king!, "danger", this.pieceTypeAt(tl, c, m.t1) === "n", true, 0.095, (t) => ({ p: smooth((t - m.t1 - 0.05) / 0.35), a: t < m.t1 ? 0 : m.mate ? 1 - ramp(t, this.anim.toppleAt - 0.4, this.anim.toppleAt) : 1 - ramp(t, end - 0.1, end + 0.2) }));
     }
@@ -261,6 +261,16 @@ export class ChessScene {
     g.fillStyle = this.anim.tl.look === "plain" ? PLAIN.frame : BRAND.frame; g.fillRect(0, 0, N, N);
     g.translate(N / 2, N / 2);
     if (black) g.rotate(Math.PI); // printed for the player sitting at the other end
+    if (this.anim.plain) { // the plain look: the web address, big, in the middle of the edge nearest the viewer (its coordinates are on the squares)
+      const parts = [...(brand.name as [string, string][]), [brand.domain, brand.name[0][1]] as [string, string]], size = Math.round(0.37 * k), L = 0.38 * k, gap = 0.1 * k;
+      g.font = `900 ${size}px ${font}`; g.letterSpacing = `${-0.02 * size}px`; g.textAlign = "left"; g.textBaseline = "alphabetic";
+      const widths = parts.map(([s]) => g.measureText(s).width);
+      let x = -(L + gap + widths.reduce((a, b) => a + b, 0)) / 2;
+      g.drawImage(logo, x, mid - L / 2, L, L); x += L + gap;
+      parts.forEach(([s, col], i) => { g.fillStyle = col; g.fillText(s, x, mid + size * 0.36); x += widths[i]; });
+      const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace;
+      return map;
+    }
     const at = (x: number) => x * k;
     g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = BRAND.framePrint;
     g.font = `700 ${Math.round(0.27 * k)}px ${font}`;
@@ -282,6 +292,22 @@ export class ChessScene {
     g.restore();
     const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace;
     return map;
+  }
+
+  /** the plain look's coordinates: small, in the corners of the near rank's and the left file's squares */
+  private squarePrint(font: string) {
+    const N = 2048, k = N / 8, black = this.anim.tl.side === "b", c = document.createElement("canvas"); c.width = c.height = N;
+    const g = c.getContext("2d")!;
+    if (black) { g.translate(N, N); g.rotate(Math.PI); }
+    g.font = `800 ${Math.round(0.21 * k)}px ${font}`; g.textBaseline = "alphabetic";
+    for (let i = 0; i < 8; i++) {
+      g.fillStyle = i % 2 ? PLAIN.dark : PLAIN.light; g.textAlign = "right"; g.fillText((black ? "hgfedcba" : "abcdefgh")[i], (i + 0.95) * k, 7.94 * k);
+      g.fillStyle = i % 2 ? PLAIN.light : PLAIN.dark; g.textAlign = "left"; g.fillText((black ? "12345678" : "87654321")[i], 0.05 * k, (i + 0.21) * k);
+    }
+    const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = this.r.capabilities.getMaxAnisotropy();
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), new THREE.MeshStandardMaterial({ map, transparent: true, depthWrite: false, roughness: 0.8, envMapIntensity: 0.6 }));
+    m.rotation.x = -Math.PI / 2; m.position.y = 0.004; m.receiveShadow = true;
+    this.scene.add(m);
   }
 
   /** A ring swept around a shape's outline: each strip is a run of [out, y, normal out, normal up] profile points, smooth
@@ -433,7 +459,7 @@ export class ChessScene {
       const v = sqs.get(name);
       s.mat.color.copy(s.base);
       s.mat.emissive.setRGB(0, 0, 0);
-      if (v) { tmp.set(TONES[v.tone]); s.mat.color.lerp(tmp, v.k * 0.9); s.mat.emissive.copy(tmp).multiplyScalar(v.k * (v.tone === "last" ? 0.06 : 0.2)); }
+      if (v) { tmp.set(TONES[v.tone]); s.mat.color.lerp(tmp, v.k * 0.9); s.mat.emissive.copy(tmp).multiplyScalar(v.k * (v.tone === "last" || v.tone === "trail" ? 0.06 : 0.2)); }
     }
     for (const r of this.ribbons) { const { p, a } = r.show(t); r.mesh.visible = a > 0.004; r.ghost.visible = r.mesh.visible && r.mat.uniforms.head.value > 0; for (const m of [r.mat, r.gmat]) { m.uniforms.p.value = p; m.uniforms.a.value = a; } }
     for (const r of this.rings) { const k = (t - r.t) / (r.strong ? 0.6 : 0.5); r.mesh.visible = k > 0 && k < 1; r.mat.uniforms.k.value = clamp(k); }

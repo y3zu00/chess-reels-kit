@@ -12,6 +12,12 @@ export const FOV = 22; // a longer lens: the near squares don't dwarf the far on
 const LONG = Math.tan((30 * Math.PI) / 360) / Math.tan((FOV * Math.PI) / 360); // the shots' distances are written for a 30 degree lens
 /** the hook's move-in: the camera starts this much further out (and HOOK_TURN degrees round), settling over HOOK_IN seconds */
 const HOOK_PUSH = 0.12, HOOK_TURN = 5, HOOK_IN = 1.2;
+/** the plain look opens with a swoop instead: from further out, lower and round to the side, down onto the board */
+const SWOOP = { push: 0.48, turn: -26, drop: 24, time: 1.05 };
+/** when smooth() reaches x */
+const unsmooth = (x: number) => { let [lo, hi] = [0, 1]; for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (smooth(m) < x) lo = m; else hi = m; } return (lo + hi) / 2; };
+/** the corner of a knight's L: the long leg first */
+const corner = (a: [number, number], b: [number, number]): [number, number] => (Math.abs(b[0] - a[0]) > Math.abs(b[1] - a[1]) ? [b[0], a[1]] : [a[0], b[1]]);
 export const ASPECT = 9 / 16;
 export const SCREEN_LIFT = -0.018; // the board fills the middle: the coach speaks above it, the apps' buttons sit over the table below it
 
@@ -44,6 +50,7 @@ const rest = (x: number, z: number, s = 1): Pose => ({ x, y: 0, z, rx: 0, ry: 0,
 export class Anim {
   private segs: Record<string, Seg[]> = {};
   mate?: Move;
+  get plain() { return this.tl.look === "plain"; }
 
   constructor(readonly tl: Timeline) {
     for (const p of tl.pieces) {
@@ -90,7 +97,14 @@ export class Anim {
     const dx = bx - a.x, dz = bz - a.z, dist = Math.hypot(dx, dz);
     const h = m.type === "n" ? 1.15 : m.captured ? 0.42 + dist * 0.03 : 0.16 + dist * 0.03;
     const [ux, uz] = [dx / dist, dz / dist];
-    this.segs[m.piece].push({ t0: m.t0, t1: m.t1, at: (k) => {
+    if (this.plain && m.type === "n") { // the plain look's knight walks its L, two squares then one, over whatever is in the way
+      const [cx, cz] = corner([a.x, a.z], [bx, bz]);
+      const along = (e: number) => { const s = e * 3; return s < 2 ? [lerp(a.x, cx, s / 2), lerp(a.z, cz, s / 2)] : [lerp(cx, bx, s - 2), lerp(cz, bz, s - 2)]; };
+      this.segs[m.piece].push({ t0: m.t0, t1: m.t1, at: (k) => {
+        const e = smooth(k), ps = [-0.05, 0, 0.05].map((q) => along(clamp(e + q * Math.min(1, e * 20, (1 - e) * 20)))); // a rounded corner
+        return { ...rest((ps[0][0] + ps[1][0] + ps[2][0]) / 3, (ps[0][1] + ps[1][1] + ps[2][1]) / 3), y: Math.pow(Math.sin(Math.PI * e), 0.7) * 1.15 };
+      } });
+    } else this.segs[m.piece].push({ t0: m.t0, t1: m.t1, at: (k) => {
       const e = smooth(k);
       // leans into the move, lands upright
       const lean = Math.sin(Math.PI * 2 * clamp(k * 1.0)) * 0.085;
@@ -196,9 +210,16 @@ export class Anim {
     const out = new Map<string, { tone: Tone; k: number }>();
     const put = (s: string, tone: Tone, k: number) => { const c = out.get(s); if (k > 0.004 && (!c || k > c.k || tone === "danger")) out.set(s, { tone, k }); };
     for (const m of this.tl.moves) {
-      const end = this.until(m.t0), off = 1 - ramp(t, end - 0.05, end + 0.25);
+      const end = this.until(m.t0), off = this.plain && end === Infinity ? 1 : 1 - ramp(t, end - 0.05, end + 0.25);
+      if (this.plain) { // every square on the way lights up as the piece crosses it, and stays lit until the next move
+        this.path(m).forEach((s, i, all) => put(s, i % 2 ? "trail" : "last", (i ? (() => {
+          const at = lerp(m.t0, m.t1, unsmooth((i - 0.5) / (all.length - 1)));
+          return ramp(t, at - 0.03, at + 0.07);
+        })() : ramp(t, m.t0 - 0.12, m.t0)) * off * 0.9));
+      } else {
       put(m.from, "last", ramp(t, m.t0 - 0.08, m.t0 + 0.12) * off * 0.62);
       put(m.to, "last", ramp(t, m.t0 + 0.05, m.t0 + 0.28) * off * 0.78);
+      }
       if (m.check && m.king) put(m.king, "danger", ramp(t, m.t1 - 0.02, m.t1 + 0.15) * (m.mate ? 1 : off));
     }
     for (const m of this.tl.marks) m.squares.forEach((s, i) => put(s, "danger", ramp(t, m.t0 + i * 0.13, m.t0 + i * 0.13 + 0.22) * (1 - ramp(t, m.t1 - 0.4, m.t1)) * 0.96));
@@ -207,6 +228,16 @@ export class Anim {
       // an arrow's target shows the arrow's colour, over whatever the last move left there
       const k = ramp(t, a.t0 + 0.3, a.t0 + 0.5) * (1 - ramp(t, a.t1 - 0.25, a.t1));
       if (k > 0.004) { const c = out.get(a.to); out.set(a.to, k < 0.5 && c ? { tone: c.tone, k: c.k * (1 - 2 * k) } : { tone: a.tone, k: c ? (k - 0.5) * 1.7 : k * 0.8 }); }
+    }
+    return out;
+  }
+
+  /** the squares a move crosses, from its first to its last (a knight's L) */
+  private path(m: Move): string[] {
+    const a = sq(m.from), b = sq(m.to), stops = m.type === "n" ? [a, corner(a, b), b] : [a, b], out = [m.from];
+    for (let i = 1; i < stops.length; i++) {
+      const [p, q] = [stops[i - 1], stops[i]], n = Math.max(Math.abs(q[0] - p[0]), Math.abs(q[1] - p[1]));
+      for (let k = 1; k <= n; k++) out.push(String.fromCharCode(97 + p[0] + Math.round(((q[0] - p[0]) * k) / n)) + (p[1] + Math.round(((q[1] - p[1]) * k) / n) + 1));
     }
     return out;
   }
@@ -236,10 +267,11 @@ export class Anim {
     }
     // the hook: the camera is already moving on the first frame, pushing in and turning a little as it settles, so the
     // opening never sits still (a quarter of the viewers decide in the first two seconds)
-    const hook = Math.pow(Math.max(0, 1 - t / HOOK_IN), 3);
-    const az = ((cur.az + HOOK_TURN * hook + 0.7 * Math.sin(t * 0.42) + (this.tl.side === "b" ? 180 : 0)) * Math.PI) / 180;
-    const el = ((cur.el + 0.5 * Math.sin(t * 0.31 + 1)) * Math.PI) / 180;
-    let d = cur.d * LONG * (1 + HOOK_PUSH * hook) * (1 - 0.012 * Math.sin(t * 0.37));
+    const swoop = this.plain ? 1 - smooth((t + 0.15) / (SWOOP.time + 0.15)) : 0; // +0.15: already moving on the first frame
+    const hook = this.plain ? 0 : Math.pow(Math.max(0, 1 - t / HOOK_IN), 3), sway = this.plain ? 1.8 : 0.7; // the plain look's camera never rests
+    const az = ((cur.az + HOOK_TURN * hook + SWOOP.turn * swoop + sway * Math.sin(t * 0.42) + (this.tl.side === "b" ? 180 : 0)) * Math.PI) / 180;
+    const el = ((cur.el - SWOOP.drop * swoop + 0.5 * Math.sin(t * 0.31 + 1)) * Math.PI) / 180;
+    let d = cur.d * LONG * (1 + HOOK_PUSH * hook + SWOOP.push * swoop) * (1 - 0.012 * Math.sin(t * 0.37));
     let sx = 0, sy = 0;
     // the big moments: a quick push in and a small shake as the piece lands (the mate has its own, below)
     for (const p of this.punches) {
@@ -254,7 +286,7 @@ export class Anim {
       sx = a * Math.sin(u * 61); sy = a * Math.cos(u * 53);
       d *= 1 - 0.03 * Math.exp(-u * 5) * Math.sin(Math.min(u * 9, Math.PI));
     }
-    const target: [number, number, number] = [cur.x + sx, cur.y + sy, cur.z];
+    const target: [number, number, number] = [cur.x * (1 - swoop) + sx, cur.y + sy, cur.z * (1 - swoop)];
     const pos: [number, number, number] = [target[0] + d * Math.sin(az) * Math.cos(el), target[1] + d * Math.sin(el), target[2] + d * Math.cos(az) * Math.cos(el)]; // = orbit()
     return { pos, target };
   }
@@ -271,7 +303,7 @@ export class Anim {
   private autoShots(): CamShot[] {
     if (this.cached) return this.cached;
     const near = this.tl.side === "b" ? -1 : 1, flip = near < 0 ? 180 : 0; // which way is towards the camera
-    const azs = [-5, 4.5, -4, 5, -4.5, 4, -5, 4.5];
+    const azs = this.plain ? [-9, 11, -13, 8, -11, 13, -8, 12] : [-5, 4.5, -4, 5, -4.5, 4, -5, 4.5]; // the plain look swings from side to side with the moves
     const across = (d: number) => 0.3014 * d; // squares visible across the frame at a distance d
     const solve = (f: (z: number) => number, want: number) => { // the target depth that puts a point at a height on screen
       let [lo, hi] = [-6, 6];
@@ -281,7 +313,9 @@ export class Anim {
     };
     const frame = (cx: number, zs: number[], d: number, az: number, el: number) => {
       const lim = Math.max(0, EDGE - across(d) / 2 + (d < 28 ? 0.3 : 0)); // never much table beside the board
-      const x = clamp(cx, -lim, lim), y = (pt: number, z: number) => { const tg: [number, number, number] = [x, 0.2, z]; return screenY([x, 0, pt], orbit(tg, az + flip, el, d), tg); };
+      const x = clamp(cx, -lim, lim), y = (pt: number, z: number) => { const tg: [number, number, number] = [x, 0.2, z]; const Y = (px: number) => screenY([px, 0, pt], orbit(tg, az + flip, el, d), tg);
+        // turned further, the board's far edge slopes: what counts is the higher of the two ends you can see
+        return this.plain && pt === -near * EDGE ? Math.min(...[-1, 1].map((s) => Y(clamp(x + (s * across(d)) / 2, -EDGE, EDGE)))) : Y(x); };
       const deep = zs.some((q) => -near * q > 2.4); // action on the far two ranks: room for the pieces' heads under the captions
       let z = solve((z) => y(-near * EDGE, z), (this.tl.look === "plain" ? PLAIN_FAR_Y + (deep ? 60 : 0) : FAR_Y + (deep ? 130 : 0)));
       const front = near > 0 ? Math.max(...zs) + 0.8 : Math.min(...zs) - 0.8;
@@ -305,11 +339,11 @@ export class Anim {
         const p = s.focus && !center ? [world(s.focus)] : s.involved.map(world);
         const xs = p.map((q) => q[0]), zs = p.map((q) => q[1]);
         const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
-        d = center ? s.d ?? 31 : s.d ?? (s.focus ? 23 : clamp(Math.max(x1 - x0 + 3.4, (z1 - z0 + 2.6) * 0.62) / 0.3014, 21, 31));
-        el = s.el ?? (d < 26 ? 62 : 60);
+        d = center ? s.d ?? 31 : s.d ?? (s.focus && !this.plain ? 23 : clamp(Math.max(x1 - x0 + 3.4, (z1 - z0 + 2.6) * 0.62) / 0.3014, this.plain ? 28.5 : 21, 31)); // the plain look keeps the near edge, and the web address on it, in the picture
+        el = s.el ?? (d < 26 ? 62 : this.plain ? 58 : 60);
         ({ x, z } = center ? frame(0, [], d, az, el) : frame((x0 + x1) / 2, zs, d, az, el));
         // the plain look keeps its captions off the board: a shot too tall for the space steps back until it fits
-        const clear = () => { const tg: [number, number, number] = [x, 0.2, z]; return screenY([x, 0, -near * EDGE], orbit(tg, az + flip, el, d), tg) >= PLAIN_FAR_Y - 25; };
+        const clear = () => { const tg: [number, number, number] = [x, 0.2, z]; return Math.min(...[-1, 1].map((s) => screenY([clamp(x + (s * across(d)) / 2, -EDGE, EDGE), 0, -near * EDGE], orbit(tg, az + flip, el, d), tg))) >= PLAIN_FAR_Y - 25; };
         while (this.tl.look === "plain" && !center && s.d === undefined && d < 34 && !clear()) { d += 0.5; ({ x, z } = frame((x0 + x1) / 2, zs, d, az, el)); }
       }
       const shot = { t: s.t, x, y: 0.2, z, az, el, d, ease: s.ease ?? (after ? 1.6 : 1.1), push: s.push ?? 0.025 };

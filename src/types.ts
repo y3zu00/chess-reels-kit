@@ -1,5 +1,5 @@
 export type Color = "w" | "b";
-export type Tone = "white" | "black" | "danger" | "last";
+export type Tone = "white" | "black" | "danger" | "last" | "trail";
 export type Mood = "idle" | "good" | "great" | "blunder" | "thinking" | "inaccuracy";
 export type Hot = "good" | "bad" | "gold";
 export type Sq = [number, number];
